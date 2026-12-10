@@ -515,7 +515,9 @@ function desenharMarcas() {
       <button class="btn-sec" type="button" data-editar="${esc(m.id)}">Editar</button>
     </div>`).join("");
 }
-$("listaMarcas").addEventListener("click", (e) => { const b = e.target.closest("[data-editar]"); if (b) abrirForm(b.dataset.editar); });
+// Se a lista de plataformas não veio no login (falha de rede passageira), busca de novo antes de abrir o cadastro
+async function garantirPlats() { if (platsLigadas.length) return; try { const j = await api("/marcas"); marcas = j.marcas || marcas; platsLigadas = j.plataformas || []; } catch {} }
+$("listaMarcas").addEventListener("click", async (e) => { const b = e.target.closest("[data-editar]"); if (b) { await garantirPlats(); abrirForm(b.dataset.editar); } });
 $("listaMarcas").addEventListener("change", async (e) => {
   const c = e.target.closest("[data-ativa]"); if (!c) return;
   const m = marcas.find((x) => x.id === c.dataset.ativa); if (!m) return;
@@ -524,7 +526,7 @@ $("listaMarcas").addEventListener("change", async (e) => {
   catch (er) { c.checked = !c.checked; aviso(er.message); }
   c.disabled = false; desenharMarcas();
 });
-$("novaMarca").addEventListener("click", () => abrirForm(null));
+$("novaMarca").addEventListener("click", async () => { await garantirPlats(); abrirForm(null); });
 
 let form = null; // { id_antigo, excluir }
 function abrirForm(id) {
@@ -535,7 +537,7 @@ function abrirForm(id) {
     <h2>${m ? `Editar ${esc(m.nome)}` : "Nova marca"}</h2>
     <div class="dupla">
       <label class="rot">Nome da marca<input class="campo" name="nome" required maxlength="60" value="${esc(m?.nome || "")}" placeholder="Ex.: Toyota"></label>
-      <label class="rot">Grupo ou concessionária <span class="dica">(opcional)</span><input class="campo" name="grupo" maxlength="60" value="${esc(m?.grupo || "")}"></label>
+      <label class="rot">Grupo ou concessionária (opcional)<input class="campo" name="grupo" maxlength="60" value="${esc(m?.grupo || "")}"></label>
       <label class="rot">Cor da marca<span class="cor-linha"><input type="color" name="corPicker" value="${esc(m?.cor || "#5B6472")}" aria-label="Escolher cor"><input class="campo" name="cor" maxlength="7" value="${esc(m?.cor || "")}" placeholder="#EB0A1E"></span></label>
       <label class="rot">Como chamar as conversões<input class="campo" name="conversao" maxlength="30" value="${esc(m?.conversao || "leads")}" placeholder="leads, contatos, vendas…"></label>
     </div>
