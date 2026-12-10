@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<!-- tema: claro -->
 <meta charset="UTF-8">
 <!-- marca-aplicada: {"cor_destaque": "#1473E6", "tingir_fundo": false} -->
+<meta name="theme-color" content="#F3F5F9">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Resultados · Maggi Toyota</title>
@@ -497,6 +499,49 @@
   .vb-aviso { color: var(--ruim); font-weight: 700; font-size: 13px; margin: 0 0 10px; }
   @media (max-width: 720px) { .vb-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (prefers-reduced-motion: reduce) { .vb-cartao.alerta { animation: none; } }
+
+  /* ================= Tema claro (Empresas Maggi): fundo branco, texto escuro, azul #1473E6 ================= */
+  :root {
+    --noite: #F3F5F9; --grafite: #FFFFFF; --grafite-2: #F1F4F9; --linha: #E1E6EE;
+    --ouro: #1473E6; --ouro-claro: #0F5FC2; --ouro-profundo: #0B4A99;
+    --branco: #171717; --cinza: #5B6676; --bom: #0B8043; --ruim: #D93025;
+  }
+  body { background: var(--noite); color: var(--branco); }
+  .cartao, .resumo { box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.04); }
+  .cartao { background-image: none; }
+  .resumo { background: #FFFFFF; }
+  .resumo::before { background: linear-gradient(180deg, #5FA2F2, #1473E6 45%, #0B4A99); }
+  .chip:hover, .ev-met:hover { border-color: #B9C6D8; }
+  .chip[aria-pressed="true"], .personalizado button { color: #FFFFFF; background: #1473E6; border-color: #1473E6; box-shadow: 0 4px 14px rgba(20,115,230,.25); }
+  .personalizado button:hover { box-shadow: 0 6px 18px rgba(20,115,230,.32); }
+  .personalizado input { color-scheme: light; }
+  .alternar button[aria-pressed="true"] { background: #E8F1FD; color: #0F5FC2; box-shadow: inset 0 0 0 1px rgba(20,115,230,.45); }
+  @media (hover: hover) {
+    .cartao:hover, .resumo:hover { background-color: #FFFFFF; border-color: rgba(20,115,230,.45); box-shadow: 0 12px 28px -14px rgba(16,24,40,.25), 0 0 0 1px rgba(20,115,230,.10); }
+    .resumo:hover { background: #FFFFFF; }
+    .cartao:hover .rotulo, .cartao:hover .etapa .desc { color: var(--cinza); }
+  }
+  .kpi::before { box-shadow: none; opacity: 1; }
+  .kpi .valor, .etapa.final .num, .kpi.saldo .valor, .kpi.saldo.baixo .valor { text-shadow: none; }
+  .barra i { box-shadow: none; background: linear-gradient(90deg, #0B4A99, #1473E6 60%, #5FA2F2); }
+  .ajuda button, .ev-met .ev-check { border-color: #9AA4B2; }
+  .ajuda .balao, .dica-mapa { background: #FFFFFF; color: #171717; border-color: #C9D6E8; box-shadow: 0 10px 28px rgba(16,24,40,.14); }
+  .ev-met[aria-pressed="true"] { background: #EEF4FD; }
+  .ev-met[aria-pressed="true"] .ev-check::after { border-color: #FFFFFF; }
+  .selo-ativo { border-color: #D5DEEA; }
+  .orcamento { background: #F7F9FC; }
+  .orcamento.acima .orc-pct { color: #A15C00; }
+  .escala i { background: linear-gradient(90deg, #DCE8F8, #78AAF0, #1473E6, #0B4A99); }
+  .serp, .post { border: 1px solid #E1E6EE; }
+  .vb-barra { background: #E6EBF2; }
+  .vb-barra .vb-ideal { background: rgba(23,23,23,.35); }
+  .posicao, .erro-tela button { color: #FFFFFF; }
+  .mapa-cartao path { stroke: #FFFFFF; }
+  .mapa-cartao path.sel { stroke: #171717; }
+  .aviso { box-shadow: none; background: #EEF4FD; color: #0B4A99; }
+  .tabela-wrap { scrollbar-color: rgba(20,115,230,.35) transparent; }
+  .tag, .selo-ativo { box-shadow: none; }
+  .credito-mapa { color: #7A8494; }
 </style>
 </head>
 <body>
@@ -1261,7 +1306,7 @@ function renderOrcamento(dados, t, per) {
   box.className = `orcamento ${cls}`;
   box.innerHTML = `
     <div class="orc-linha">Orçamento: <b>${fBRL.format(o.diaria)}/dia</b> <span>(${nCamp}${o.sem_diaria ? `, ${o.sem_diaria} com verba total` : ""})</span> <span data-ajuda="orcamento"></span></div>
-    <div class="orc-barra" role="img" aria-label="Gasto ${fPct.format(pct)} da verba diária"><i style="width:${Math.min(100, pct * 100)}%${pct > 1 ? ";background:#E9C46A" : ""}"></i></div>
+    <div class="orc-barra" role="img" aria-label="Gasto ${fPct.format(pct)} da verba diária"><i style="width:${Math.min(100, pct * 100)}%${pct > 1 ? ";background:#C99A06" : ""}"></i></div>
     <div class="orc-linha">${diaUnico
       ? `${per.atual.de === hoje ? "Previsto até agora" : "Era para gastar"} <b>${fBRL.format(previsto)}</b> · gastou <b>${fBRL.format(t.invest)}</b>`
       : `Gasto médio <b>${fBRL.format(media)}/dia</b> <span>(em ${nDias === 1 ? "1 dia" : `${nDias} dias`} com anúncio no ar)</span>`} · <span class="orc-pct">${txtDif}</span></div>`;
@@ -1529,8 +1574,8 @@ const nConv = (n) => plural(n, CONFIG.nomeConversao.replace(/s$/, ""), CONFIG.no
 const geoFormata = (v) => (geo.metrica === "invest" ? fBRL.format(v) : geo.metrica === "conv" ? nConv(v) : plural(v, "impressão", "impressões"));
 
 function corEscala(f) {
-  if (f <= 0) return "#232733";
-  const paradas = [[58, 50, 32], [158, 104, 29], [214, 164, 58], [242, 207, 107]];
+  if (f <= 0) return "#E6EBF2";
+  const paradas = [[214, 229, 248], [120, 170, 240], [20, 115, 230], [11, 74, 153]];
   const x = Math.min(1, Math.max(0, f)) * (paradas.length - 1);
   const i = Math.min(paradas.length - 2, Math.floor(x)), t = x - i;
   const c = paradas[i].map((v, j) => Math.round(v + (paradas[i + 1][j] - v) * t));
@@ -1566,7 +1611,7 @@ function pintarMapa() {
   $("mapa").querySelectorAll("path").forEach((p) => {
     const e = geo.estados.find((x) => x.uf === p.dataset.uf);
     const v = e ? val(e) : 0;
-    p.style.fill = e && (e.impressoes > 0 || e.invest > 0) ? corEscala(Math.max(0.06, Math.sqrt(v / max))) : "#232733";
+    p.style.fill = e && (e.impressoes > 0 || e.invest > 0) ? corEscala(Math.max(0.06, Math.sqrt(v / max))) : "#E6EBF2";
     p.classList.toggle("vazio-uf", !e);
     p.classList.toggle("sel", geo.estado === p.dataset.uf);
   });
@@ -1828,7 +1873,7 @@ function graficoHora(horas, val) {
   graficos.hora = new Chart($("gHora"), {
     type: "bar",
     data: { labels: horas.map((h) => `${h.hora}h`), datasets: [{ data: valores, borderRadius: 4, maxBarThickness: 22,
-      backgroundColor: valores.map((v) => (v > 0 && v === max ? "#1978EB" : v > 0 && v >= corte ? "#095CAB" : "#3A3F4D")) }] },
+      backgroundColor: valores.map((v) => (v > 0 && v === max ? "#1978EB" : v > 0 && v >= corte ? "#78AAF0" : "#D5DEEA")) }] },
     options: {
       maintainAspectRatio: false,
       plugins: {
@@ -1840,7 +1885,7 @@ function graficoHora(horas, val) {
       },
       scales: {
         x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, autoSkipPadding: 6 } },
-        y: { grid: { color: "#232733" }, border: { display: false }, beginAtZero: true, ticks: { maxTicksLimit: 5, precision: horaMetrica === "invest" ? undefined : 0, callback: (v) => (horaMetrica === "invest" ? fBRL0.format(v) : v) } },
+        y: { grid: { color: "#EDF1F6" }, border: { display: false }, beginAtZero: true, ticks: { maxTicksLimit: 5, precision: horaMetrica === "invest" ? undefined : 0, callback: (v) => (horaMetrica === "invest" ? fBRL0.format(v) : v) } },
       },
     },
   });
@@ -1882,24 +1927,24 @@ function renderLeituras({ t, a, comp, semana, grupos, palavras, disp, nomeConv }
 /* ---------- Gráficos ---------- */
 function baseChart() {
   if (!window.Chart) return false;
-  Chart.defaults.color = "#A3A8B5";
+  Chart.defaults.color = "#5B6676";
   Chart.defaults.font.family = "Geist, Segoe UI, Arial, sans-serif";
   Chart.defaults.font.size = 11;
-  Chart.defaults.borderColor = "#2C303C";
+  Chart.defaults.borderColor = "#E1E6EE";
   return true;
 }
-const tooltipBase = { backgroundColor: "#0F1320", borderColor: "#054F95", borderWidth: 1, titleFont: { family: "Geist", weight: "600" }, padding: 10, displayColors: true, boxPadding: 4 };
+const tooltipBase = { backgroundColor: "#FFFFFF", borderColor: "#C9D6E8", borderWidth: 1, titleColor: "#171717", bodyColor: "#3C4654", footerColor: "#1473E6", titleFont: { family: "Geist", weight: "600" }, padding: 10, displayColors: true, boxPadding: 4 };
 
 /* ---------- Evolução dia a dia (gráfico com indicadores escolhidos) ---------- */
 // cor: cada indicador tem sempre a mesma cor. menor: true quando cair é bom.
 const EV_METRICAS = [
   { id: "impressoes", nome: "Impressões", cor: "#9C8CF0", fmt: (v) => fNum.format(v), dia: (g) => g.impressoes },
   { id: "cliques", nome: "Cliques", cor: "#5CB6E8", fmt: (v) => fNum.format(v), dia: (g) => g.cliques },
-  { id: "conv", nome: null, cor: "#FFFFFF", fmt: (v) => conv(v), dia: (g) => g.conv },
+  { id: "conv", nome: null, cor: "#171717", fmt: (v) => conv(v), dia: (g) => g.conv },
   { id: "invest", nome: "Investimento", cor: "#1978EB", fmt: (v) => fBRL.format(v), dia: (g) => g.invest },
   { id: "cpa", nome: null, cor: "#EE8E6E", fmt: (v) => fBRL.format(v), dia: (g) => div(g.invest, g.conv), menor: true },
   { id: "cpc", nome: "Custo por clique", cor: "#4CC2A4", fmt: (v) => fBRL.format(v), dia: (g) => div(g.invest, g.cliques), menor: true },
-  { id: "ctr", nome: "Taxa de clique", cor: "#E9C46A", fmt: (v) => fPct.format(v), dia: (g) => div(g.cliques, g.impressoes) },
+  { id: "ctr", nome: "Taxa de clique", cor: "#C99A06", fmt: (v) => fPct.format(v), dia: (g) => div(g.cliques, g.impressoes) },
   { id: "tx", nome: "Taxa de conversão", cor: "#D98AD6", fmt: (v) => fPct.format(v), dia: (g) => div(g.conv, g.cliques) },
 ];
 const EV_PADRAO = ["impressoes", "cliques", "conv", "invest"];
@@ -1956,7 +2001,7 @@ const pluginFimDeSemana = {
     const { ctx, chartArea, scales: { x } } = chart;
     if (!dias.length || !x) return;
     const passo = dias.length > 1 ? x.getPixelForValue(1) - x.getPixelForValue(0) : chartArea.width;
-    ctx.save(); ctx.fillStyle = "rgba(255,255,255,.035)";
+    ctx.save(); ctx.fillStyle = "rgba(16,24,40,.035)";
     dias.forEach((d, i) => { const w = paraData(d).getUTCDay(); if (w === 0 || w === 6) ctx.fillRect(x.getPixelForValue(i) - passo / 2, chartArea.top, passo, chartArea.height); });
     ctx.restore();
   },
@@ -2076,7 +2121,7 @@ const pluginGuia = {
     const ativo = chart.tooltip?.getActiveElements?.() || [];
     if (!ativo.length) return;
     const { ctx, chartArea } = chart; const x = ativo[0].element.x;
-    ctx.save(); ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+    ctx.save(); ctx.strokeStyle = "rgba(16,24,40,.25)"; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
     ctx.beginPath(); ctx.moveTo(x, chartArea.top); ctx.lineTo(x, chartArea.bottom); ctx.stroke(); ctx.restore();
   },
 };
@@ -2092,12 +2137,12 @@ function graficoDiario() {
   const serie = (m, mapa, lista) => lista.map((d) => (d ? m.dia(mapa.get(d) || vazio) : null));
   const datasets = [];
   metricas.forEach((m) => {
-    datasets.push({ label: evNome(m), _m: m, data: serie(m, porDia, dias), borderColor: m.cor, backgroundColor: m.cor, borderWidth: 2.2, pointRadius: dias.length > 20 ? 0 : 2.5, pointHoverRadius: 5, pointHoverBorderWidth: 2, pointHoverBorderColor: "#0A0E1A", cubicInterpolationMode: "monotone", yAxisID: m.id, spanGaps: true });
+    datasets.push({ label: evNome(m), _m: m, data: serie(m, porDia, dias), borderColor: m.cor, backgroundColor: m.cor, borderWidth: 2.2, pointRadius: dias.length > 20 ? 0 : 2.5, pointHoverRadius: 5, pointHoverBorderWidth: 2, pointHoverBorderColor: "#FFFFFF", cubicInterpolationMode: "monotone", yAxisID: m.id, spanGaps: true });
     if (mostrarAnt) datasets.push({ label: `${evNome(m)} (anterior)`, _m: m, _ant: true, data: serie(m, porDiaAnt, diasAnt), borderColor: m.cor + "73", backgroundColor: m.cor + "73", borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 3, cubicInterpolationMode: "monotone", yAxisID: m.id, spanGaps: true });
   });
   const escalas = { x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 10 } } };
   metricas.forEach((m, i) => {
-    escalas[m.id] = { display: i === 0 ? "auto" : false, position: "left", beginAtZero: true, grace: "8%", grid: { color: "#232733", drawTicks: false }, border: { display: false }, ticks: { display: false } };
+    escalas[m.id] = { display: i === 0 ? "auto" : false, position: "left", beginAtZero: true, grace: "8%", grid: { color: "#EDF1F6", drawTicks: false }, border: { display: false }, ticks: { display: false } };
   });
 
   graficos.diario = new Chart($("gDiario"), {
@@ -2112,7 +2157,7 @@ function graficoDiario() {
         marcas: { dias },
         legend: { display: false },
         tooltip: {
-          ...tooltipBase, padding: 12, bodySpacing: 6, usePointStyle: true, footerColor: "#57A0FF", footerFont: { family: "Geist", weight: "500", size: 11 }, footerMarginTop: 8,
+          ...tooltipBase, padding: 12, bodySpacing: 6, usePointStyle: true, footerColor: "#1473E6", footerFont: { family: "Geist", weight: "500", size: 11 }, footerMarginTop: 8,
           filter: (c) => !c.dataset._ant,
           callbacks: {
             title: (c) => { const i = c[0].dataIndex; return `${diaSemanaCurto(dias[i])}, ${dataCurta(dias[i])}`; },
@@ -2143,13 +2188,13 @@ function graficoSemana(rotulos, valores) {
   graficos.semana = new Chart($("gSemana"), {
     type: "bar",
     data: { labels: rotulos, datasets: [{ label: CONFIG.nomeConversao, data: valores, borderRadius: 6, maxBarThickness: 34,
-      backgroundColor: valores.map((v) => (v === max && max > 0 ? "#1978EB" : "#3A3F4D")) }] },
+      backgroundColor: valores.map((v) => (v === max && max > 0 ? "#1978EB" : "#D5DEEA")) }] },
     options: {
       maintainAspectRatio: false,
       plugins: { legend: { display: false }, tooltip: { ...tooltipBase, displayColors: false, callbacks: { label: (c) => ` ${conv(c.raw)} ${CONFIG.nomeConversao}` } } },
       scales: {
         x: { grid: { display: false } },
-        y: { grid: { color: "#232733" }, border: { display: false }, beginAtZero: true, ticks: { precision: 0, maxTicksLimit: 5 } },
+        y: { grid: { color: "#EDF1F6" }, border: { display: false }, beginAtZero: true, ticks: { precision: 0, maxTicksLimit: 5 } },
       },
     },
   });
