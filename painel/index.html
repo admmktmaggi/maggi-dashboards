@@ -303,13 +303,13 @@ function quadroLogo(m, extra = "") {
 }
 document.title = `${CONFIG.nome} · Maggi`;
 
-/* ---------- Sessão (token salvo no aparelho por 30 dias) ---------- */
-const CHAVE_TOKEN = "maggi-painel-token";
+/* ---------- Sessão: a senha é pedida toda vez que o painel é aberto (o login fica só na memória da página) ---------- */
+try { localStorage.removeItem("maggi-painel-token"); localStorage.removeItem("painel-marcas-token"); } catch {} // apaga logins salvos por versões antigas
 let tokenMem = null;
 const token = {
-  get() { try { const t = JSON.parse(localStorage.getItem(CHAVE_TOKEN) || "null"); return t && t.expira > Date.now() ? t.token : null; } catch { return tokenMem; } },
-  set(t, expira) { tokenMem = t; try { localStorage.setItem(CHAVE_TOKEN, JSON.stringify({ token: t, expira })); } catch {} },
-  limpar() { tokenMem = null; try { localStorage.removeItem(CHAVE_TOKEN); } catch {} },
+  get() { return tokenMem && tokenMem.expira > Date.now() ? tokenMem.token : null; },
+  set(t, expira) { tokenMem = { token: t, expira }; },
+  limpar() { tokenMem = null; },
 };
 async function api(caminho, opcoes = {}) {
   const r = await fetch(CONFIG.api + caminho, { ...opcoes, headers: { "Content-Type": "application/json", ...(token.get() ? { Authorization: `Bearer ${token.get()}` } : {}), ...(opcoes.headers || {}) } });
