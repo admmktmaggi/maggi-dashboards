@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<!-- maximum-scale=1: o iPhone não dá zoom sozinho ao tocar num campo (o zoom deixava rolagem para o lado) -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/png" href="../assets/favicon.png">
+<link rel="apple-touch-icon" href="../assets/favicon.png">
+<title>Painel de Performance · Maggi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* ===== Cores e letras do painel (troque aqui pela identidade da Magi) ===== */
+  :root {
+    --fundo: #F3F5F9;      /* fundo da página (claro) */
+    --sup: #FFFFFF;        /* cartões */
+    --sup2: #F1F4F9;       /* campos, linhas internas */
+    --linha: #E1E6EE;
+    --texto: #171717;
+    --cinza: #5B6676;
+    --acento: #1473E6;     /* azul Empresas Maggi */
+    --acento-txt: #FFFFFF;
+    --acento-suave: #E8F1FD;
+    --bom: #0B8043;
+    --alerta: #A15C00;
+    --ruim: #D93025;
+    --raio: 14px;
+    --sombra: 0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.04);
+    --letra: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; overflow-x: clip; max-width: 100%; }
+  body { background: var(--fundo); color: var(--texto); font: 15px/1.45 var(--letra); -webkit-font-smoothing: antialiased; }
+  button, input, select { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* Botões e campos */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--acento); color: var(--acento-txt); font-weight: 700; cursor: pointer; text-decoration: none; white-space: nowrap; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .btn-sec { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--linha); background: transparent; color: var(--texto); font-weight: 600; cursor: pointer; text-decoration: none; white-space: nowrap; }
+  .btn-sec:hover { border-color: var(--acento); color: var(--acento); }
+  .btn:hover:not(:disabled) { filter: brightness(1.07); }
+  .btn-perigo { border-color: rgba(240,96,93,.45); color: var(--ruim); }
+  .campo { width: 100%; min-height: 42px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--linha); background: var(--sup2); color: var(--texto); }
+  .campo:focus, .btn:focus-visible, .btn-sec:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+  label.rot { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--cinza); min-width: 0; }
+  .dica { font-size: 12.5px; color: var(--cinza); font-weight: 400; }
+
+  /* Login */
+  .login { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; }
+  .login-caixa { width: min(380px, 100%); background: var(--sup); border: 1px solid var(--linha); border-radius: 20px; padding: 28px 24px; display: grid; gap: 16px; box-shadow: 0 12px 32px rgba(16,24,40,.08); border-top: 4px solid var(--acento); }
+  .login-logo { height: 58px; width: auto; justify-self: start; }
+  .login-caixa h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -.01em; }
+  .login-caixa p { margin: 0; color: var(--cinza); }
+  .erro { color: var(--ruim); font-size: 14px; }
+
+  /* Topo */
+  .topo { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 12px 22px; background: rgba(255,255,255,.94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--linha); border-top: 3px solid var(--acento); }
+  .topo-tit { flex: 1; min-width: 0; display: grid; }
+  .topo-tit b { font-size: 18px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topo-tit small { color: var(--cinza); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topo-nav { display: flex; gap: 4px; }
+  .topo-nav button { min-height: 38px; padding: 0 14px; border-radius: 999px; border: 0; background: transparent; color: var(--cinza); font-weight: 600; cursor: pointer; }
+  .topo-nav button[aria-current="page"] { background: var(--acento-suave); color: var(--acento); }
+  .topo-logo { height: 34px; width: auto; display: block; flex: none; }
+  .ico { min-width: 40px; min-height: 40px; border-radius: 999px; border: 1px solid var(--linha); background: transparent; color: var(--texto); cursor: pointer; font-size: 18px; line-height: 1; }
+
+  .conteudo { padding: 22px; max-width: 1400px; margin: 0 auto; min-width: 0; }
+
+  /* Filtros */
+  .fbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 18px; }
+  .fbar .rot { flex: 0 1 190px; }
+  .fbar .rot.busca { flex: 1 1 220px; }
+  .fbar .acoes { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+  .atualizado { color: var(--cinza); font-size: 13px; }
+
+  /* Resumo */
+  .resumo { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 8px; }
+  .bloco { background: var(--sup); border: 1px solid var(--linha); border-radius: var(--raio); padding: 16px 18px; min-width: 0; box-shadow: var(--sombra); }
+  .bloco span { display: block; color: var(--cinza); font-size: 13px; font-weight: 600; }
+  .bloco b { display: block; font-size: 26px; font-weight: 800; letter-spacing: -.02em; margin-top: 4px; overflow-wrap: anywhere; }
+  .bloco small { display: block; color: var(--cinza); font-size: 12.5px; margin-top: 2px; }
+  .nota { color: var(--cinza); font-size: 13px; margin: 6px 2px 18px; }
+
+  /* Cards das marcas */
+  .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 14px; }
+  .marca { position: relative; display: grid; align-content: start; gap: 12px; background: var(--sup); border: 1px solid var(--linha); border-radius: var(--raio); padding: 16px 16px 14px 22px; min-width: 0; overflow: hidden; box-shadow: var(--sombra); cursor: pointer; text-align: left; width: 100%; color: inherit; }
+  .marca::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--cor, var(--linha)); }
+  .marca:hover { border-color: #B9C6D8; box-shadow: 0 4px 14px rgba(16,24,40,.08); }
+  .m-topo { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .m-sigla { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 18px; background: var(--cor, var(--sup2)); color: var(--cor-txt, #fff); }
+  .m-nome { flex: 1; min-width: 0; }
+  .m-nome b { display: block; font-size: 19px; font-weight: 800; letter-spacing: -.01em; overflow-wrap: anywhere; }
+  .m-nome small { color: var(--cinza); font-size: 13px; }
+  .estado { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--linha); }
+  .estado.ok { background: var(--bom); } .estado.at { background: var(--alerta); } .estado.er { background: var(--ruim); }
+  .plat { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--linha); min-width: 0; }
+  .p-nome { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; }
+  .p-nome b { font-size: 14px; font-weight: 700; }
+  .st { font-size: 12px; font-weight: 600; color: var(--cinza); }
+  .st.ok { color: var(--bom); } .st.at { color: var(--alerta); } .st.er { color: var(--ruim); }
+  .p-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; min-width: 0; }
+  .p-nums div { min-width: 0; }
+  .p-nums span { display: block; font-size: 11.5px; color: var(--cinza); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .p-nums b { display: block; font-size: 16px; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
+  .var { display: block; font-size: 11.5px; font-weight: 600; color: var(--cinza); }
+  .var.sobe-bom, .var.desce-bom { color: var(--bom); } .var.sobe-ruim, .var.desce-ruim { color: var(--ruim); }
+  .carregando { color: var(--cinza); font-size: 13px; }
+  .vazio { color: var(--cinza); padding: 28px; text-align: center; border: 1px dashed var(--linha); border-radius: var(--raio); }
+
+  /* Tela da marca (dash embutido) */
+  .abas { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+  .abas button { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--linha); background: transparent; color: var(--cinza); font-weight: 700; cursor: pointer; }
+  .abas button[aria-pressed="true"] { background: var(--acento); color: var(--acento-txt); border-color: transparent; }
+  .abas .btn-sec { margin-left: auto; }
+  .dash-moldura { border: 1px solid var(--linha); border-radius: var(--raio); overflow: hidden; background: var(--sup); }
+  #dash { display: block; width: 100%; height: calc(100dvh - 170px); min-height: 560px; border: 0; background: var(--fundo); }
+
+  /* Tela Marcas (cadastro) */
+  .cab-marcas { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .cab-marcas p { margin: 0; color: var(--cinza); max-width: 640px; }
+  .linha-marca { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px; background: var(--sup); border: 1px solid var(--linha); border-radius: var(--raio); margin-bottom: 10px; min-width: 0; }
+  .linha-marca .m-nome { flex: 1 1 200px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--sup2); color: var(--cinza); white-space: nowrap; }
+  .chip.on { color: var(--texto); }
+  .chave { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--cinza); cursor: pointer; }
+  .chave input { width: 18px; height: 18px; accent-color: var(--acento); }
+
+  /* Janela (nova marca / editar) */
+  .modal { position: fixed; inset: 0; z-index: 50; background: rgba(15,23,42,.45); display: grid; place-items: center; padding: 16px; }
+  .janela { box-shadow: 0 20px 50px rgba(16,24,40,.2); width: min(620px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; background: var(--sup); border: 1px solid var(--linha); border-radius: 18px; padding: 22px; display: grid; gap: 16px; }
+  .janela h2 { margin: 0; font-size: 20px; font-weight: 800; }
+  .dupla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .cor-linha { display: flex; gap: 8px; } .cor-linha input[type=color] { width: 48px; min-width: 48px; height: 42px; padding: 2px; border-radius: 10px; border: 1px solid var(--linha); background: var(--sup2); }
+  fieldset { border: 1px solid var(--linha); border-radius: 12px; padding: 14px; margin: 0; display: grid; gap: 12px; min-width: 0; }
+  legend { padding: 0 6px; font-weight: 700; }
+  .rodape-janela { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .rodape-janela .direita { margin-left: auto; display: flex; gap: 8px; }
+  .confirmar { background: rgba(240,96,93,.08); border: 1px solid rgba(240,96,93,.35); border-radius: 12px; padding: 12px 14px; display: grid; gap: 10px; }
+
+  .aviso { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 60; background: var(--acento); color: var(--acento-txt); font-weight: 600; padding: 12px 18px; border-radius: 12px; box-shadow: 0 10px 30px rgba(16,24,40,.18); max-width: calc(100vw - 32px); width: max-content; text-align: center; }
+
+  /* ===== Celular: tudo cabe na largura da tela, sem rolagem para o lado ===== */
+  @media (max-width: 900px) {
+    .topo { padding: 10px 14px; }
+    .topo-nav button { padding: 0 10px; }
+    .conteudo { padding: 16px 14px; overflow-x: clip; }
+    .resumo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bloco { padding: 12px 14px; } .bloco b { font-size: 20px; }
+    .grade { grid-template-columns: minmax(0, 1fr); }
+    .fbar .rot, .fbar .rot.busca { flex: 1 1 140px; }
+    .fbar .acoes { width: 100%; margin-left: 0; justify-content: space-between; }
+    .dupla { grid-template-columns: minmax(0, 1fr); }
+    .abas .btn-sec { margin-left: 0; }
+    #dash { min-height: 480px; }
+    .topo-tit small { display: none; }
+    .topo-logo { height: 26px; }
+  }
+  @media (max-width: 520px) {
+    .topo-logo { display: none; }
+    /* letra 16 nos campos: o iPhone não dá zoom ao tocar */
+    .campo, select.campo, #senha { font-size: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+
+<div id="login" class="login" hidden>
+  <form id="formLogin" class="login-caixa">
+    <img class="login-logo" src="logo.png" alt="Empresas Maggi" onerror="this.remove()">
+    <h1 class="nomePainel">Painel de Performance</h1>
+    <p>Resultados de Google Ads e Meta Ads das marcas que a gente cuida.</p>
+    <label class="rot">Senha<input id="senha" class="campo" type="password" autocomplete="current-password" required></label>
+    <button class="btn" type="submit" id="entrar">Entrar</button>
+    <p id="loginErro" class="erro" hidden></p>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header class="topo">
+    <button id="voltar" class="ico" type="button" aria-label="Voltar para a visão geral" hidden>←</button>
+    <img class="topo-logo" src="logo.png" alt="Empresas Maggi" onerror="this.remove()">
+    <div class="topo-tit"><b id="titulo">Visão geral</b><small id="subtitulo"></small></div>
+    <nav class="topo-nav" aria-label="Menu">
+      <button type="button" data-ir="inicio" aria-current="page">Visão geral</button>
+      <button type="button" data-ir="marcas">Marcas</button>
+      <button type="button" id="sair">Sair</button>
+    </nav>
+  </header>
+
+  <main class="conteudo">
+    <!-- Visão geral -->
+    <section id="telaInicio">
+      <div class="fbar">
+        <label class="rot">Período
+          <select id="fPeriodo" class="campo">
+            <option value="0">Hoje (parcial)</option>
+            <option value="1" selected>Ontem</option>
+            <option value="7">Últimos 7 dias</option>
+            <option value="15">Últimos 15 dias</option>
+            <option value="30">Últimos 30 dias</option>
+            <option value="mes">Este mês</option>
+            <option value="mesant">Mês passado</option>
+          </select>
+        </label>
+        <label class="rot">Plataforma
+          <select id="fPlat" class="campo">
+            <option value="todas">Todas</option>
+            <option value="google">Google Ads</option>
+            <option value="meta">Meta Ads</option>
+            <option value="organico">Instagram</option>
+          </select>
+        </label>
+        <label class="rot busca">Buscar marca<input id="fBusca" class="campo" type="search" placeholder="Nome da marca ou grupo"></label>
+        <div class="acoes"><span class="atualizado" id="atualizadoEm"></span><button class="btn-sec" type="button" id="atualizar">↻ Atualizar</button></div>
+      </div>
+      <div class="resumo" id="resumo"></div>
+      <p class="nota" id="notaPeriodo"></p>
+      <div class="grade" id="grade"></div>
+    </section>
+
+    <!-- Uma marca: o dash de cada plataforma -->
+    <section id="telaMarca" hidden>
+      <div class="abas" id="abas"></div>
+      <div class="dash-moldura" id="moldura"><iframe id="dash" title="Dash da marca" loading="lazy"></iframe></div>
+    </section>
+
+    <!-- Cadastro das marcas -->
+    <section id="telaMarcas" hidden>
+      <div class="cab-marcas">
+        <p>Cada marca aparece na visão geral quando está ligada. Para ligar uma marca nova, crie os dashes dela primeiro e depois cole os links aqui.</p>
+        <button class="btn" type="button" id="novaMarca">+ Nova marca</button>
+      </div>
+      <div id="listaMarcas"></div>
+    </section>
+  </main>
+</div>
+
+<div id="modal" class="modal" hidden>
+  <form id="formMarca" class="janela" novalidate></form>
+</div>
+<div id="aviso" class="aviso" role="status" hidden></div>
+
+<script>
+/* =================== Configuração (o Claude ajusta na instalação) =================== */
+const CONFIG = {
+  api: "https://maggi-painel.adm-maggi.workers.dev", // worker do painel no Cloudflare da Maggi
+  nome: "Painel de Performance",                      // nome que aparece no login e no topo
+};
+/* ==================================================================================== */
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const FUSO = "America/Sao_Paulo";
+const fBRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const fNum = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
+const fPct = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
+const PLATS = ["google", "meta", "organico"];
+const NOME_PLAT = { google: "Google Ads", meta: "Meta Ads", organico: "Instagram" };
+document.querySelectorAll(".nomePainel").forEach((e) => (e.textContent = CONFIG.nome));
+document.title = `${CONFIG.nome} · Maggi`;
+
+/* ---------- Sessão (token salvo no aparelho por 30 dias) ---------- */
+const CHAVE_TOKEN = "maggi-painel-token";
+let tokenMem = null;
+const token = {
+  get() { try { const t = JSON.parse(localStorage.getItem(CHAVE_TOKEN) || "null"); return t && t.expira > Date.now() ? t.token : null; } catch { return tokenMem; } },
+  set(t, expira) { tokenMem = t; try { localStorage.setItem(CHAVE_TOKEN, JSON.stringify({ token: t, expira })); } catch {} },
+  limpar() { tokenMem = null; try { localStorage.removeItem(CHAVE_TOKEN); } catch {} },
+};
+async function api(caminho, opcoes = {}) {
+  const r = await fetch(CONFIG.api + caminho, { ...opcoes, headers: { "Content-Type": "application/json", ...(token.get() ? { Authorization: `Bearer ${token.get()}` } : {}), ...(opcoes.headers || {}) } });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && caminho !== "/login") { sair(); throw new Error(j.erro || "Sessão expirada"); }
+  if (!r.ok) throw new Error(j.erro || `Erro ${r.status}`);
+  return j;
+}
+let avisoT = 0;
+function aviso(t) { const a = $("aviso"); a.textContent = t; a.hidden = false; clearTimeout(avisoT); avisoT = setTimeout(() => (a.hidden = true), 3800); }
+
+$("formLogin").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("entrar").disabled = true; $("loginErro").hidden = true;
+  try {
+    const j = await api("/login", { method: "POST", body: JSON.stringify({ senha: $("senha").value }) });
+    token.set(j.token, j.expira); $("senha").value = "";
+    iniciar();
+  } catch (er) { $("loginErro").textContent = er.message; $("loginErro").hidden = false; }
+  finally { $("entrar").disabled = false; }
+});
+function sair() { token.limpar(); $("app").hidden = true; $("login").hidden = false; }
+$("sair").addEventListener("click", sair);
+
+/* ---------- Datas e períodos ---------- */
+const hojeISO = () => new Intl.DateTimeFormat("en-CA", { timeZone: FUSO }).format(new Date());
+const somaDias = (iso, n) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const ultimoDia = (iso) => { const [y, m] = iso.split("-").map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
+const mesAntes = (iso) => somaDias(`${iso.slice(0, 7)}-01`, -1).slice(0, 7);
+const dataBR = (iso) => iso.split("-").reverse().slice(0, 2).join("/");
+const PERIODOS = {
+  0: { rot: "hoje", desc: "Hoje até agora (parcial), comparado com ontem inteiro." },
+  1: { rot: "ontem", desc: "Ontem, comparado com a média dos últimos 7 dias." },
+  7: { rot: "em 7 dias", desc: "Últimos 7 dias (sem hoje), comparados com os 7 dias anteriores." },
+  15: { rot: "em 15 dias", desc: "Últimos 15 dias (sem hoje), comparados com os 15 dias anteriores." },
+  30: { rot: "em 30 dias", desc: "Últimos 30 dias (sem hoje), comparados com os 30 dias anteriores." },
+  mes: { rot: "neste mês", desc: "Do dia 1 até hoje, comparado com os mesmos dias do mês passado." },
+  mesant: { rot: "no mês passado", desc: "Mês passado inteiro, comparado com o mês retrasado inteiro." },
+};
+function janelas(n) {
+  const hoje = hojeISO(), ontem = somaDias(hoje, -1);
+  if (n === "mes") { const m1 = mesAntes(hoje), dia = Math.min(+hoje.slice(8), +ultimoDia(`${m1}-01`).slice(8)); return { atual: [`${hoje.slice(0, 7)}-01`, hoje], base: [`${m1}-01`, `${m1}-${String(dia).padStart(2, "0")}`], div: 1 }; }
+  if (n === "mesant") { const m1 = mesAntes(hoje), m2 = mesAntes(`${m1}-01`); return { atual: [`${m1}-01`, ultimoDia(`${m1}-01`)], base: [`${m2}-01`, ultimoDia(`${m2}-01`)], div: 1 }; }
+  if (n === 0) return { atual: [hoje, hoje], base: [ontem, ontem], div: 1 };
+  if (n === 1) return { atual: [ontem, ontem], base: [somaDias(ontem, -6), ontem], div: 7 };
+  return { atual: [somaDias(ontem, -(n - 1)), ontem], base: [somaDias(ontem, -(2 * n - 1)), somaDias(ontem, -n)], div: 1 };
+}
+
+/* ---------- Estado ---------- */
+let marcas = [], platsLigadas = [], periodo = 1, filtroPlat = "todas", busca = "";
+const cache = {}; // periodo -> { "marca:plat": resultado }
+let fresco = false, ultimaBusca = 0;
+const ativas = () => marcas.filter((m) => m.ativa);
+const platsDe = (m) => PLATS.filter((p) => m[p]);
+
+/* ---------- Busca dos números (no máximo 4 pedidos ao mesmo tempo) ---------- */
+let rodando = 0; const fila = [];
+function emFila(fn) { return new Promise((ok, erro) => { fila.push({ fn, ok, erro }); puxarFila(); }); }
+function puxarFila() {
+  while (rodando < 4 && fila.length) {
+    const t = fila.shift(); rodando++;
+    t.fn().then(t.ok, t.erro).finally(() => { rodando--; puxarFila(); });
+  }
+}
+async function buscar(m, p, n) {
+  const jan = janelas(n);
+  const de = jan.base[0] < jan.atual[0] ? jan.base[0] : jan.atual[0], ate = jan.atual[1];
+  const q = new URLSearchParams({ marca: m.id, plat: p, de, ate });
+  if (fresco || ate >= hojeISO()) q.set("fresco", "1"); // período com hoje: direto da plataforma
+  try {
+    const j = await emFila(() => api(`/dados?${q}`));
+    const linhas = j.diario || [];
+    const entre = ([a, b]) => linhas.filter((l) => l.date >= a && l.date <= b);
+    const rot = PERIODOS[n].rot;
+    if (p === "organico") {
+      const somar = (ls) => ls.reduce((t, l) => ({ alcance: t.alcance + (+l.reach || 0), inter: t.inter + (+l.total_interactions || 0), seg: t.seg + (+l.follows || 0) - (+l.unfollows || 0) }), { alcance: 0, inter: 0, seg: 0 });
+      const o = somar(entre(jan.atual)), s = somar(entre(jan.base));
+      const media = { alcance: s.alcance / jan.div, inter: s.inter / jan.div, seg: s.seg / jan.div };
+      let status = ["ok", j.perfil?.seguidores ? `${fNum.format(j.perfil.seguidores)} seguidores` : "Ok"];
+      if (n !== 0 && o.alcance === 0) status = ["at", `Sem alcance ${rot}`];
+      return { ok: true, organico: true, atual: o, media, status };
+    }
+    const somar = (ls) => ls.reduce((t, l) => ({ invest: t.invest + (+l.spend || 0), conv: t.conv + (+l.conversions || 0), cliques: t.cliques + (+l.clicks || 0) }), { invest: 0, conv: 0, cliques: 0 });
+    const o = somar(entre(jan.atual)), s = somar(entre(jan.base));
+    const media = { invest: s.invest / jan.div, conv: s.conv / jan.div, cpa: s.conv && s.invest ? s.invest / s.conv : null };
+    let status = ["ok", "Rodando normal"];
+    if (o.invest === 0) status = n === 0 ? ["at", "Sem gasto hoje ainda"] : ["at", `Não gastou ${rot}`];
+    else if (n !== 0 && o.conv === 0 && media.cpa && o.invest >= media.cpa) status = ["at", "Gastou sem converter"];
+    else if (n !== 0 && o.conv && media.cpa && o.invest / o.conv > media.cpa * 1.6) status = ["at", "Custo acima da média"];
+    const erros = Object.values(j.erros || {}).filter(Boolean);
+    if (erros.length && status[0] === "ok") status = ["at", "Parte dos dados não veio"];
+    return { ok: true, atual: { ...o, cpa: o.conv && o.invest ? o.invest / o.conv : null }, media, status };
+  } catch (e) {
+    return { ok: false, erro: String(e.message || e), status: ["er", "Não carregou"] };
+  }
+}
+async function carregarPeriodo(n) {
+  const c = (cache[n] = cache[n] || {});
+  desenharInicio();
+  await Promise.all(ativas().flatMap((m) => platsDe(m).map(async (p) => {
+    const k = `${m.id}:${p}`;
+    if (c[k]?.ok) return;
+    c[k] = await buscar(m, p, n);
+    if (n === periodo) desenharInicio();
+  })));
+  ultimaBusca = Date.now();
+  $("atualizadoEm").textContent = `Atualizado às ${new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, hour: "2-digit", minute: "2-digit" }).format(new Date())}`;
+}
+async function atualizarTudo() {
+  const b = $("atualizar"); if (b.disabled) return;
+  b.disabled = true; b.textContent = "⏳ Atualizando…";
+  for (const k of Object.keys(cache)) delete cache[k];
+  fresco = true;
+  try { await carregarPeriodo(periodo); } finally { fresco = false; b.disabled = false; b.textContent = "↻ Atualizar"; }
+}
+$("atualizar").addEventListener("click", atualizarTudo);
+$("fPeriodo").addEventListener("change", (e) => { periodo = isNaN(+e.target.value) ? e.target.value : +e.target.value; carregarPeriodo(periodo); });
+$("fPlat").addEventListener("change", (e) => { filtroPlat = e.target.value; desenharInicio(); });
+$("fBusca").addEventListener("input", (e) => { busca = e.target.value.trim().toLowerCase(); desenharInicio(); });
+// Voltou para o painel depois de 10 min: busca de novo
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("app").hidden && tela === "inicio" && Date.now() - ultimaBusca > 10 * 60 * 1000) atualizarTudo(); });
+
+/* ---------- Visão geral ---------- */
+function variacao(atual, base, bomQuandoSobe) {
+  if (!base || atual == null) return "";
+  const d = (atual - base) / base;
+  if (!isFinite(d) || Math.abs(d) < 0.005) return `<span class="var">= estável</span>`;
+  const sobe = d > 0, classe = bomQuandoSobe == null ? "" : (sobe === bomQuandoSobe ? (sobe ? "sobe-bom" : "desce-bom") : (sobe ? "sobe-ruim" : "desce-ruim"));
+  return `<span class="var ${classe}">${sobe ? "▲" : "▼"} ${fPct.format(Math.abs(d) * 100)}%</span>`;
+}
+function linhaPlat(m, p) {
+  const r = (cache[periodo] || {})[`${m.id}:${p}`];
+  const cab = `<div class="p-nome"><b>${NOME_PLAT[p]}</b>${r ? `<span class="st ${r.status[0]}">${esc(r.status[1])}</span>` : ""}</div>`;
+  if (!r) return `<div class="plat">${cab}<div class="carregando">Buscando os números…</div></div>`;
+  if (!r.ok) return `<div class="plat">${cab}<div class="carregando" title="${esc(r.erro)}">${esc(r.erro).slice(0, 120)}</div></div>`;
+  const a = r.atual, md = r.media;
+  if (r.organico) return `<div class="plat">${cab}<div class="p-nums num">
+      <div><span>Alcance</span><b>${fNum.format(a.alcance)}</b>${variacao(a.alcance, md.alcance, true)}</div>
+      <div><span>Interações</span><b>${fNum.format(a.inter)}</b>${variacao(a.inter, md.inter, true)}</div>
+      <div><span>Seguidores</span><b>${a.seg >= 0 ? "+" : ""}${fNum.format(a.seg)}</b></div></div></div>`;
+  const conv = esc(m.conversao || "conversões");
+  return `<div class="plat">${cab}<div class="p-nums num">
+      <div><span>Investimento</span><b>${fBRL.format(a.invest)}</b>${variacao(a.invest, md.invest, null)}</div>
+      <div><span>${conv[0].toUpperCase() + conv.slice(1)}</span><b>${fNum.format(a.conv)}</b>${variacao(a.conv, md.conv, true)}</div>
+      <div><span>Custo por ${esc(singular(m.conversao))}</span><b>${a.cpa ? fBRL.format(a.cpa) : "—"}</b>${variacao(a.cpa, md.cpa, false)}</div></div></div>`;
+}
+function singular(c) { const s = String(c || "conversão").trim().toLowerCase(); return { "conversões": "conversão", leads: "lead", contatos: "contato", vendas: "venda", agendamentos: "agendamento", "visitas": "visita" }[s] || s.replace(/s$/, ""); }
+// Cor clara (ex.: amarelo da Renault): letra escura na sigla
+const corTxt = (hex) => { const m = /^#([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return "#fff"; const n = parseInt(m[1], 16), l = (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255; return l > 0.6 ? "#111317" : "#fff"; };
+const estiloCor = (m) => `--cor:${esc(m.cor || "")};--cor-txt:${corTxt(m.cor)}`;
+const sigla = (nome) => nome.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
+function estadoMarca(m) {
+  const st = platsDe(m).map((p) => (cache[periodo] || {})[`${m.id}:${p}`]?.status[0]).filter(Boolean);
+  return st.includes("er") ? "er" : st.includes("at") ? "at" : st.length ? "ok" : "";
+}
+function desenharInicio() {
+  if (tela !== "inicio") return;
+  const lista = ativas().filter((m) => (!busca || `${m.nome} ${m.grupo || ""}`.toLowerCase().includes(busca)) && (filtroPlat === "todas" || m[filtroPlat]));
+  const c = cache[periodo] || {};
+  // Resumo do período (soma das plataformas pagas das marcas na tela)
+  let inv = 0, conv = 0, faltam = 0, alerta = 0;
+  for (const m of lista) {
+    for (const p of platsDe(m).filter((p) => p !== "organico" && (filtroPlat === "todas" || p === filtroPlat))) { const r = c[`${m.id}:${p}`]; if (!r) faltam++; else if (r.ok) { inv += r.atual.invest; conv += r.atual.conv; } }
+    if (["at", "er"].includes(estadoMarca(m))) alerta++;
+  }
+  const rot = PERIODOS[periodo].rot, jan = janelas(periodo);
+  $("resumo").innerHTML = `
+    <div class="bloco"><span>Investimento ${rot}</span><b class="num">${fBRL.format(inv)}</b><small>Google + Meta</small></div>
+    <div class="bloco"><span>Conversões ${rot}</span><b class="num">${fNum.format(conv)}</b><small>soma das marcas</small></div>
+    <div class="bloco"><span>Custo por conversão</span><b class="num">${conv ? fBRL.format(inv / conv) : "—"}</b><small>média geral</small></div>
+    <div class="bloco"><span>Marcas no painel</span><b class="num">${lista.length}</b><small>${alerta ? `${alerta} pede${alerta > 1 ? "m" : ""} atenção` : "tudo em dia"}</small></div>`;
+  $("notaPeriodo").textContent = `${PERIODOS[periodo].desc} (${dataBR(jan.atual[0])}${jan.atual[0] !== jan.atual[1] ? ` a ${dataBR(jan.atual[1])}` : ""})${faltam ? ` · buscando ${faltam} dash${faltam > 1 ? "es" : ""}…` : ""}`;
+  if (!marcas.length) { $("grade").innerHTML = `<div class="vazio">Nenhuma marca cadastrada ainda. Vá em <b>Marcas</b> e clique em <b>+ Nova marca</b>.</div>`; return; }
+  if (!lista.length) { $("grade").innerHTML = `<div class="vazio">Nenhuma marca com esse filtro.</div>`; return; }
+  $("grade").innerHTML = lista.map((m) => {
+    const ps = platsDe(m).filter((p) => filtroPlat === "todas" || p === filtroPlat);
+    return `<button class="marca" type="button" data-marca="${esc(m.id)}" style="${estiloCor(m)}">
+      <div class="m-topo"><span class="m-sigla" aria-hidden="true">${esc(sigla(m.nome))}</span>
+        <div class="m-nome"><b>${esc(m.nome)}</b>${m.grupo ? `<small>${esc(m.grupo)}</small>` : ""}</div>
+        <span class="estado ${estadoMarca(m)}" title="Situação no período"></span></div>
+      ${ps.map((p) => linhaPlat(m, p)).join("")}
+    </button>`;
+  }).join("");
+}
+$("grade").addEventListener("click", (e) => { const b = e.target.closest("[data-marca]"); if (b) abrirMarca(b.dataset.marca); });
+
+/* ---------- Navegação ---------- */
+let tela = "inicio", atual = null, platAtual = null;
+function mostrar(t) {
+  tela = t;
+  $("telaInicio").hidden = t !== "inicio"; $("telaMarca").hidden = t !== "marca"; $("telaMarcas").hidden = t !== "marcas";
+  $("voltar").hidden = t !== "marca";
+  document.querySelectorAll("[data-ir]").forEach((b) => b.toggleAttribute("aria-current", b.dataset.ir === t));
+  document.querySelectorAll("[data-ir]").forEach((b) => b.dataset.ir === t && b.setAttribute("aria-current", "page"));
+  if (t !== "marca") { $("dash").src = "about:blank"; atual = null; }
+  window.scrollTo(0, 0);
+}
+function irInicio() {
+  mostrar("inicio"); $("titulo").textContent = "Visão geral"; $("subtitulo").textContent = CONFIG.nome;
+  history.replaceState(null, "", location.pathname);
+  desenharInicio(); carregarPeriodo(periodo);
+}
+function irMarcas() {
+  mostrar("marcas"); $("titulo").textContent = "Marcas"; $("subtitulo").textContent = "Quais aparecem no painel e os dashes de cada uma";
+  history.replaceState(null, "", "#marcas"); desenharMarcas();
+}
+function abrirMarca(id, plat) {
+  const m = marcas.find((x) => x.id === id); if (!m) return irInicio();
+  mostrar("marca"); atual = m;
+  $("titulo").textContent = m.nome; $("subtitulo").textContent = m.grupo || "Dashes da marca";
+  const ps = platsDe(m);
+  platAtual = ps.includes(plat) ? plat : ps[0];
+  $("abas").innerHTML = ps.map((p) => `<button type="button" data-plat="${p}" aria-pressed="${p === platAtual}">${NOME_PLAT[p]}</button>`).join("") + `<a class="btn-sec" id="novaAba" target="_blank" rel="noopener">Abrir em nova aba ↗</a>`;
+  abrirDash();
+}
+function abrirDash() {
+  const cfg = atual?.[platAtual]; if (!cfg) return;
+  history.replaceState(null, "", `#marca/${encodeURIComponent(atual.id)}/${platAtual}`);
+  document.querySelectorAll("[data-plat]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.plat === platAtual));
+  if (!cfg.url) { $("moldura").innerHTML = `<div class="vazio">Esse dash foi cadastrado sem o link. Em <b>Marcas</b>, edite a marca e cole o link do dash.</div>`; $("novaAba").hidden = true; return; }
+  if (!$("dash")) $("moldura").innerHTML = `<iframe id="dash" title="Dash da marca"></iframe>`;
+  $("dash").style.height = "";
+  $("dash").src = `${cfg.url}${cfg.url.includes("?") ? "&" : "?"}painel=1`;
+  $("novaAba").hidden = false; $("novaAba").href = cfg.url;
+}
+$("abas").addEventListener("click", (e) => { const b = e.target.closest("[data-plat]"); if (b) { platAtual = b.dataset.plat; abrirDash(); } });
+// O dash avisa a altura dele (só funciona quando o painel e os dashes estão no mesmo endereço do GitHub Pages)
+window.addEventListener("message", (e) => { if (e.origin === location.origin && ["mm-altura", "painel-altura"].includes(e.data?.tipo) && e.data.altura && $("dash")) $("dash").style.height = `${Math.max(480, e.data.altura)}px`; });
+$("voltar").addEventListener("click", irInicio);
+document.querySelectorAll("[data-ir]").forEach((b) => b.addEventListener("click", () => (b.dataset.ir === "marcas" ? irMarcas() : irInicio())));
+
+/* ---------- Cadastro das marcas ---------- */
+function desenharMarcas() {
+  if (!marcas.length) { $("listaMarcas").innerHTML = `<div class="vazio">Nenhuma marca ainda. Clique em <b>+ Nova marca</b> para ligar a primeira.</div>`; return; }
+  $("listaMarcas").innerHTML = marcas.map((m) => `<div class="linha-marca" style="${estiloCor(m)}">
+      <span class="m-sigla" aria-hidden="true">${esc(sigla(m.nome))}</span>
+      <div class="m-nome"><b>${esc(m.nome)}</b>${m.grupo ? `<small>${esc(m.grupo)}</small>` : ""}</div>
+      <div class="chips">${PLATS.map((p) => `<span class="chip${m[p] ? " on" : ""}">${m[p] ? "✓" : "—"} ${NOME_PLAT[p]}</span>`).join("")}</div>
+      <label class="chave"><input type="checkbox" data-ativa="${esc(m.id)}"${m.ativa ? " checked" : ""}> No painel</label>
+      <button class="btn-sec" type="button" data-editar="${esc(m.id)}">Editar</button>
+    </div>`).join("");
+}
+$("listaMarcas").addEventListener("click", (e) => { const b = e.target.closest("[data-editar]"); if (b) abrirForm(b.dataset.editar); });
+$("listaMarcas").addEventListener("change", async (e) => {
+  const c = e.target.closest("[data-ativa]"); if (!c) return;
+  const m = marcas.find((x) => x.id === c.dataset.ativa); if (!m) return;
+  c.disabled = true;
+  try { const j = await api("/marcas", { method: "POST", body: JSON.stringify({ marca: { ...m, ativa: c.checked } }) }); marcas = j.marcas; aviso(c.checked ? `${m.nome} aparece no painel ✓` : `${m.nome} saiu do painel`); }
+  catch (er) { c.checked = !c.checked; aviso(er.message); }
+  c.disabled = false; desenharMarcas();
+});
+$("novaMarca").addEventListener("click", () => abrirForm(null));
+
+let form = null; // { id_antigo, excluir }
+function abrirForm(id) {
+  const m = id ? marcas.find((x) => x.id === id) : null;
+  form = { id_antigo: m?.id || null, excluir: false };
+  const plats = PLATS.filter((p) => platsLigadas.includes(p) || m?.[p]);
+  $("formMarca").innerHTML = `
+    <h2>${m ? `Editar ${esc(m.nome)}` : "Nova marca"}</h2>
+    <div class="dupla">
+      <label class="rot">Nome da marca<input class="campo" name="nome" required maxlength="60" value="${esc(m?.nome || "")}" placeholder="Ex.: Toyota"></label>
+      <label class="rot">Grupo ou concessionária <span class="dica">(opcional)</span><input class="campo" name="grupo" maxlength="60" value="${esc(m?.grupo || "")}"></label>
+      <label class="rot">Cor da marca<span class="cor-linha"><input type="color" name="corPicker" value="${esc(m?.cor || "#5B6472")}" aria-label="Escolher cor"><input class="campo" name="cor" maxlength="7" value="${esc(m?.cor || "")}" placeholder="#EB0A1E"></span></label>
+      <label class="rot">Como chamar as conversões<input class="campo" name="conversao" maxlength="30" value="${esc(m?.conversao || "leads")}" placeholder="leads, contatos, vendas…"></label>
+    </div>
+    ${plats.map((p) => `<fieldset><legend>${NOME_PLAT[p]}</legend>
+      <label class="rot">Link do dash ${NOME_PLAT[p] === "Instagram" ? "do Instagram" : `do ${NOME_PLAT[p]}`}<input class="campo" name="url_${p}" inputmode="url" value="${esc(m?.[p]?.url || "")}" placeholder="https://…/codigo-da-marca/"><span class="dica" data-cod="${p}">${m?.[p]?.codigo ? `Código: ${esc(m[p].codigo)}` : "Deixe em branco se a marca não tem esse dash."}</span></label>
+    </fieldset>`).join("")}
+    ${plats.length ? "" : `<div class="confirmar">O worker ainda não tem nenhum endereço de API de dash (API_GOOGLE, API_META). Peça ao Claude para configurar.</div>`}
+    <label class="chave"><input type="checkbox" name="ativa"${!m || m.ativa ? " checked" : ""}> Mostrar no painel</label>
+    <p class="erro" id="formErro" hidden></p>
+    <div id="zonaExcluir"></div>
+    <div class="rodape-janela">
+      ${m ? `<button class="btn-sec btn-perigo" type="button" id="excluirMarca">Excluir marca</button>` : ""}
+      <div class="direita"><button class="btn-sec" type="button" id="cancelarForm">Cancelar</button><button class="btn" type="submit" id="salvarForm">Salvar</button></div>
+    </div>`;
+  $("modal").hidden = false;
+  $("formMarca").querySelector("[name=nome]").focus();
+}
+function fecharForm() { $("modal").hidden = true; form = null; }
+$("modal").addEventListener("click", (e) => { if (e.target === $("modal") || e.target.id === "cancelarForm") fecharForm(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("modal").hidden) fecharForm(); });
+$("formMarca").addEventListener("input", (e) => {
+  const f = $("formMarca");
+  if (e.target.name === "corPicker") f.cor.value = e.target.value.toUpperCase();
+  if (e.target.name === "cor" && /^#[0-9a-f]{6}$/i.test(e.target.value)) f.corPicker.value = e.target.value;
+  const p = (e.target.name || "").replace(/^url_/, "");
+  if (e.target.name?.startsWith("url_")) { const cod = codigoDoLink(e.target.value); f.querySelector(`[data-cod="${p}"]`).textContent = e.target.value.trim() ? (cod ? `Código: ${cod}` : "Não achei o código nesse link.") : "Deixe em branco se a marca não tem esse dash."; }
+});
+function codigoDoLink(link) { try { return new URL(link.trim()).pathname.split("/").filter((x) => x && !/\.html?$/i.test(x)).pop() || ""; } catch { return ""; } }
+$("formMarca").addEventListener("click", async (e) => {
+  if (e.target.id === "excluirMarca") {
+    $("zonaExcluir").innerHTML = `<div class="confirmar"><b>Excluir ${esc(marcas.find((m) => m.id === form.id_antigo)?.nome || "")} do painel?</b><span class="dica">Os dashes da marca continuam funcionando; ela só sai da lista. Para só esconder, desmarque "Mostrar no painel".</span><div class="rodape-janela"><button class="btn-sec btn-perigo" type="button" id="confirmaExcluir">Sim, excluir</button><button class="btn-sec" type="button" id="naoExcluir">Não</button></div></div>`;
+    return;
+  }
+  if (e.target.id === "naoExcluir") { $("zonaExcluir").innerHTML = ""; return; }
+  if (e.target.id === "confirmaExcluir") {
+    e.target.disabled = true;
+    try { const j = await api("/marcas/excluir", { method: "POST", body: JSON.stringify({ id: form.id_antigo }) }); marcas = j.marcas; fecharForm(); desenharMarcas(); aviso("Marca excluída"); }
+    catch (er) { aviso(er.message); e.target.disabled = false; }
+  }
+});
+$("formMarca").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target, erro = $("formErro");
+  const m = { id: form.id_antigo || undefined, id_antigo: form.id_antigo || undefined, nome: f.nome.value.trim(), grupo: f.grupo.value.trim(), cor: f.cor.value.trim(), conversao: f.conversao.value.trim(), ativa: f.ativa.checked };
+  const antigo = marcas.find((x) => x.id === form.id_antigo);
+  for (const p of PLATS) {
+    const campo = f[`url_${p}`]; if (!campo) { if (antigo?.[p]) m[p] = antigo[p]; continue; }
+    const url = campo.value.trim();
+    if (url) m[p] = { url, ...(antigo?.[p]?.api ? { api: antigo[p].api } : {}), ...(antigo?.[p] && antigo[p].url === url ? { codigo: antigo[p].codigo } : {}) };
+  }
+  $("salvarForm").disabled = true; erro.hidden = true;
+  try {
+    const j = await api("/marcas", { method: "POST", body: JSON.stringify({ marca: m }) });
+    marcas = j.marcas;
+    for (const k of Object.keys(cache)) for (const c of Object.keys(cache[k])) if (c.startsWith(`${j.marca.id}:`)) delete cache[k][c];
+    fecharForm(); desenharMarcas(); aviso(`${j.marca.nome} salva ✓`);
+  } catch (er) { erro.textContent = er.message; erro.hidden = false; $("salvarForm").disabled = false; }
+});
+
+/* ---------- Início ---------- */
+async function iniciar() {
+  if (!token.get()) { $("login").hidden = false; $("app").hidden = true; return; }
+  $("login").hidden = true; $("app").hidden = false;
+  try { const j = await api("/marcas"); marcas = j.marcas || []; platsLigadas = j.plataformas || []; }
+  catch (e) { if ($("app").hidden) return; aviso(e.message); }
+  // Só mostra o filtro das plataformas que existem
+  [...$("fPlat").options].forEach((o) => (o.hidden = o.value !== "todas" && !marcas.some((m) => m[o.value])));
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h === "marcas") return irMarcas();
+  if (h.startsWith("marca/")) { const [, id, p] = h.split("/"); return abrirMarca(id, p); }
+  irInicio();
+}
+iniciar();
+</script>
+</body>
+</html>
