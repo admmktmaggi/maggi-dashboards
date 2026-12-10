@@ -1,0 +1,2308 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<!-- marca-aplicada: {"cor_destaque": "#1473E6", "tingir_fundo": false} -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Resultados · Maggi Toyota</title>
+<link rel="icon" type="image/png" href="../assets/favicon.png">
+<link rel="apple-touch-icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<style>
+  :root {
+    --noite: #0A0E1A;
+    --grafite: #1A1D26;
+    --grafite-2: #232733;
+    --linha: #2C303C;
+    --ouro: #1978EB;
+    --ouro-claro: #57A0FF;
+    --ouro-profundo: #054F95;
+    --branco: #FFFFFF;
+    --cinza: #A3A8B5;
+    --bom: #7BC99A;
+    --ruim: #E58A7B;
+    --titulo: "Geist", "Segoe UI", Arial, sans-serif;
+    --texto: "Geist", "Segoe UI", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--noite);
+    color: var(--branco);
+    font-family: var(--texto);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .pagina { max-width: 1160px; margin: 0 auto; padding: 28px 20px 48px; }
+  h1, h2, h3 { font-family: var(--titulo); margin: 0; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--ouro-claro); outline-offset: 2px; }
+
+  /* Topo */
+  .topo { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .marca { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--branco); }
+  .marca img { height: 76px; width: auto; max-width: 260px; object-fit: contain; display: block; }
+  .marca-texto { font-family: var(--titulo); line-height: 1.1; }
+  .marca-texto b { display: block; font-weight: 800; letter-spacing: .06em; font-size: 15px; white-space: nowrap; }
+  .marca-texto span { display: block; color: var(--ouro); font-weight: 600; letter-spacing: .12em; font-size: 10px; white-space: nowrap; }
+  .atualizado { color: var(--cinza); font-size: 12px; font-weight: 300; text-align: right; }
+  .atualizado .ponto { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--bom); margin-right: 6px; vertical-align: 1px; }
+
+  .saudacao { margin-top: 36px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px; }
+  .saudacao h1 { font-size: clamp(30px, 5vw, 44px); font-weight: 700; line-height: 1.1; }
+  .saudacao p { margin: 6px 0 0; color: var(--cinza); }
+
+  /* Período */
+  .periodos { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    border: 1px solid var(--linha); background: var(--grafite); color: var(--cinza);
+    padding: 8px 14px; border-radius: 999px; cursor: pointer; font-size: 13px; font-weight: 500;
+  }
+  .chip:hover { color: var(--branco); border-color: #3A3F4D; }
+  .chip[aria-pressed="true"] { background: var(--ouro); border-color: var(--ouro); color: var(--noite); font-weight: 600; }
+  .comparar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 12px; font-size: 12px; color: var(--cinza); }
+  .alternar { display: inline-flex; padding: 3px; border: 1px solid var(--linha); background: var(--grafite); border-radius: 999px; }
+  .alternar button { border: 0; background: none; color: var(--cinza); padding: 5px 12px; border-radius: 999px; cursor: pointer; font-size: 12px; font-weight: 500; }
+  .alternar button:hover { color: var(--branco); }
+  .alternar button[aria-pressed="true"] { background: var(--grafite-2); color: var(--ouro-claro); box-shadow: inset 0 0 0 1px rgba(25,120,235,.45); }
+  .comparar .datas-comp { font-weight: 300; }
+  .personalizado { display: none; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; justify-content: flex-end; }
+  .personalizado.aberto { display: flex; }
+  .personalizado input {
+    background: var(--grafite); border: 1px solid var(--linha); color: var(--branco);
+    border-radius: 10px; padding: 7px 10px; font-family: var(--texto); color-scheme: dark;
+  }
+  .personalizado button { background: var(--ouro); color: var(--noite); border: 0; border-radius: 999px; padding: 8px 16px; font-family: var(--titulo); font-weight: 700; cursor: pointer; }
+
+  /* Resumo em frase */
+  .resumo {
+    margin-top: 28px; padding: 30px 32px; border-radius: 16px;
+    background: linear-gradient(160deg, #141826 0%, var(--grafite) 70%);
+    border: 1px solid var(--linha);
+    position: relative; overflow: hidden;
+  }
+  .resumo::before {
+    content: ""; position: absolute; left: 0; top: 24px; bottom: 24px; width: 3px; border-radius: 3px;
+    background: linear-gradient(180deg, #75B0FF, #1C7DED 40%, #095CAB);
+  }
+  .resumo .frase { font-family: var(--titulo); font-weight: 600; font-size: clamp(20px, 3vw, 28px); line-height: 1.35; max-width: 34ch; margin: 0; }
+  .resumo .frase strong { color: var(--ouro); font-weight: 800; white-space: nowrap; }
+  .resumo .sub { color: var(--cinza); margin: 12px 0 0; font-size: 14px; max-width: 70ch; }
+
+  /* Blocos */
+  .bloco { margin-top: 40px; }
+  .bloco-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .bloco-cab h2 { font-size: 19px; font-weight: 700; }
+  .bloco-cab p { margin: 2px 0 0; color: var(--cinza); font-size: 13px; }
+  .cartao { background: var(--grafite); border: 1px solid var(--linha); border-radius: 14px; padding: 20px; }
+  /* Relevo ao passar o mouse */
+  .cartao, .resumo {
+    transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease, background-color .25s ease;
+  }
+  @media (hover: hover) {
+    .cartao:hover, .resumo:hover {
+      transform: translateY(-4px);
+      background-color: #121921;
+      border-color: rgba(25,120,235,.55);
+      box-shadow: 0 14px 30px -12px rgba(0,0,0,.7), 0 0 0 1px rgba(25,120,235,.12), 0 8px 24px -10px rgba(25,120,235,.28);
+      position: relative; z-index: 2;
+    }
+    .resumo:hover { background: linear-gradient(160deg, #151A1E 0%, #121921 70%); }
+    .cartao:hover .rotulo, .cartao:hover .etapa .desc { color: #81A5D0; }
+    .cartao.tabela-cartao:hover { transform: translateY(-2px); }
+  }
+
+  /* KPIs principais */
+  .principais { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .kpi { padding: 22px 22px 20px; }
+  .kpi .rotulo { color: var(--cinza); font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  .kpi .valor { font-family: var(--titulo); font-weight: 800; font-size: clamp(30px, 4vw, 40px); line-height: 1.15; margin-top: 8px; color: var(--ouro); letter-spacing: -.01em; }
+  .kpi .explica { color: var(--cinza); font-size: 12px; font-weight: 300; margin-top: 10px; }
+  /* Saldo estimado (conta pré-paga no Pix) */
+  .principais.com-saldo { grid-template-columns: repeat(4, 1fr); }
+  .kpi.saldo .valor { color: var(--bom); }
+  .kpi.saldo.baixo .valor { color: var(--ruim); }
+  .saldo-add { display: inline-block; margin-top: 10px; color: var(--ouro); font-size: 13px; font-weight: 600; text-decoration: none; }
+  .saldo-add:hover { text-decoration: underline; }
+  .saldo-acoes { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; }
+  .saldo-acoes .saldo-add { margin-top: 0; }
+  .saldo-dias { font-size: 12px; font-weight: 500; margin-top: 6px; color: var(--cinza); }
+  .kpi.saldo.baixo .saldo-dias { color: var(--ruim); }
+  @media (max-width: 1180px) { .principais.com-saldo { grid-template-columns: repeat(2, 1fr); } }
+  .variacao { display: flex; flex-direction: column; gap: 2px; font-size: 12px; font-weight: 500; margin-top: 6px; line-height: 1.35; }
+  .variacao .linha-pct { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px; }
+  .variacao .dif { font-weight: 600; }
+  .variacao .antes { color: var(--cinza); font-weight: 300; font-size: 11px; }
+  .variacao .antes b { color: var(--branco); font-weight: 500; }
+  .variacao.bom { color: var(--bom); }
+  .variacao.ruim { color: var(--ruim); }
+  .variacao.neutro { color: var(--cinza); }
+  .variacao small { color: var(--cinza); font-weight: 300; }
+
+  /* Meta */
+  .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .meta-item .topo-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .meta-item h3 { font-size: 14px; font-weight: 600; }
+  .meta-item .pct { font-family: var(--titulo); font-weight: 800; color: var(--ouro); font-size: 22px; }
+  .barra { height: 8px; background: var(--grafite-2); border-radius: 99px; margin: 12px 0 10px; position: relative; overflow: hidden; }
+  .barra i { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: linear-gradient(90deg, #095CAB, #1C7DED 60%, #75B0FF); }
+  .meta-item p { margin: 0; color: var(--cinza); font-size: 12px; }
+
+  /* Funil */
+  .funil { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: stretch; gap: 0; }
+  .etapa { padding: 18px 20px; }
+  .etapa .num { font-family: var(--titulo); font-weight: 800; font-size: 30px; line-height: 1.1; }
+  .etapa .nome { font-weight: 500; margin-top: 4px; }
+  .etapa .desc { color: var(--cinza); font-size: 12px; font-weight: 300; }
+  .etapa.final .num { color: var(--ouro); }
+  .qualidade { margin-top: 10px; padding: 12px 16px; border: 1px dashed var(--linha); border-radius: 12px; font-size: 13px; color: var(--cinza); display: grid; gap: 8px; }
+  .qualidade .q-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+  .qualidade .q-titulo { color: var(--branco); font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+  .qualidade .q-titulo svg { width: 16px; height: 16px; color: var(--ouro); flex: none; }
+  .qualidade b { color: var(--branco); font-weight: 600; white-space: nowrap; }
+  .qualidade .q-bom { color: var(--bom); }
+  .qualidade .q-ruim { color: var(--ruim); }
+  .qualidade .q-barra { display: flex; height: 6px; border-radius: 999px; overflow: hidden; background: var(--grafite-2); }
+  .qualidade .q-barra i { display: block; height: 100%; }
+  .qualidade .q-nota { font-size: 12px; font-weight: 300; }
+  .passagem { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 10px; color: var(--cinza); font-size: 12px; text-align: center; min-width: 96px; }
+  .passagem svg { width: 40px; height: 14px; color: var(--ouro); margin-bottom: 4px; }
+  .passagem b { font-family: var(--titulo); color: var(--branco); font-size: 16px; display: block; }
+
+  /* Secundários */
+  .secundarios { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+  .sec { padding: 16px; }
+  .sec .rotulo { color: var(--cinza); font-size: 12px; display: flex; align-items: center; gap: 6px; }
+  .sec .valor { font-family: var(--titulo); font-weight: 700; font-size: 22px; margin-top: 4px; }
+
+  /* Gráficos */
+  .grafico { position: relative; height: 300px; }
+  .grafico.baixo { height: 250px; }
+  .duas { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .lista-barras { display: flex; flex-direction: column; gap: 14px; }
+  .lb-linha .lb-topo { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+  .lb-linha .lb-topo span:last-child { color: var(--cinza); white-space: nowrap; }
+  /* Celular: o rótulo da direita quebra linha em vez de empurrar a página para o lado */
+  .lb-linha .lb-topo span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  .duas > *, .secundarios > * { min-width: 0; }
+  @media (max-width: 359px) { html .secundarios { grid-template-columns: 1fr; } }
+  .sec .rotulo { flex-wrap: wrap; } /* o ⓘ desce de linha só quando o nome não cabe */
+  @media (max-width: 560px) { .lb-linha .lb-topo span:last-child { white-space: normal; text-align: right; } }
+  .lb-linha .barra { margin: 6px 0 0; height: 6px; }
+  .vazio { color: var(--cinza); font-size: 13px; padding: 24px 0; text-align: center; }
+
+  /* Leituras */
+  .leituras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .leitura { display: flex; gap: 12px; align-items: flex-start; }
+  .leitura svg { flex: none; width: 22px; height: 22px; color: var(--ouro); margin-top: 2px; }
+  .leitura p { margin: 0; font-size: 14px; }
+  .leitura p b { color: var(--ouro-claro); font-weight: 500; }
+
+  /* Tabela */
+  .tabela-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 620px; }
+  th { text-align: right; color: var(--cinza); font-weight: 500; padding: 10px 12px; border-bottom: 1px solid var(--linha); white-space: nowrap; }
+  th.ord { cursor: pointer; user-select: none; }
+  th.ord:hover { color: var(--branco); }
+  th.ord .seta { display: inline-block; margin-left: 5px; font-size: 10px; opacity: 0; }
+  th.ord[aria-sort] { color: var(--ouro); }
+  th.ord[aria-sort] .seta { opacity: 1; }
+  td { text-align: right; padding: 11px 12px; border-bottom: 1px solid var(--linha); white-space: nowrap; }
+  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+  td:first-child { color: var(--branco); font-weight: 500; white-space: normal; }
+  td:nth-child(2) { color: var(--cinza); }
+  tfoot td { font-family: var(--titulo); font-weight: 700; border-bottom: 0; color: var(--branco); }
+  /* Barra de rolagem fina e dourada (mesmo estilo do financeiro) */
+  .tabela-wrap { scrollbar-width: thin; scrollbar-color: rgba(25,120,235,.35) transparent; }
+  .tabela-wrap:hover { scrollbar-color: rgba(25,120,235,.6) transparent; }
+  .tabela-wrap::-webkit-scrollbar { height: 6px; width: 6px; }
+  .tabela-wrap::-webkit-scrollbar-track { background: transparent; }
+  .tabela-wrap::-webkit-scrollbar-thumb { background: rgba(25,120,235,.35); border-radius: 999px; }
+  .tabela-wrap:hover::-webkit-scrollbar-thumb { background: rgba(25,120,235,.6); }
+  .tabela-wrap::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+  /* Só no painel da agência: índice de qualidade e parcela de impressões (a cliente nunca vê) */
+  .col-qs { display: none; }
+  html.no-painel .col-qs { display: table-cell; }
+  .qs { display: inline-block; min-width: 34px; text-align: center; font-weight: 600; border-radius: 6px; padding: 1px 6px; border: 1px solid var(--linha); }
+  .qs small { font-weight: 400; color: var(--cinza); font-size: 10px; }
+  .qs.bom { color: var(--bom); border-color: rgba(123,201,154,.45); }
+  .qs.med { color: var(--ouro-claro); border-color: rgba(25,120,235,.45); }
+  .qs.ruim { color: var(--ruim); border-color: rgba(229,138,123,.45); }
+  .qs-ds { display: inline-flex; gap: 3px; margin-left: 6px; vertical-align: middle; }
+  .qs-d { width: 8px; height: 8px; border-radius: 50%; background: var(--linha); display: inline-block; }
+  .qs-d.bom { background: var(--bom); } .qs-d.med { background: var(--ouro); } .qs-d.ruim { background: var(--ruim); }
+  .qs-nd { color: var(--cinza); }
+  .selo-painel { font-size: 11px; font-weight: 400; color: var(--ouro-claro); border: 1px solid rgba(25,120,235,.4); border-radius: 99px; padding: 1px 8px; margin-left: 8px; vertical-align: 3px; }
+  .legenda-qs { color: var(--cinza); font-size: 12px; margin: 10px 2px 0; }
+  .tabela-is td.perda-alta { color: var(--ruim); }
+  .dica-idade { color: var(--cinza); font-size: 12.5px; margin: 12px 0 0; }
+  .dica-idade:empty { display: none; }
+  .rec-resumo { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .rec-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--linha); color: var(--cinza); }
+  .rec-chip b { color: var(--branco); font-weight: 600; }
+  button.rec-chip { background: transparent; font: inherit; font-size: 12.5px; cursor: pointer; transition: transform .15s, background .15s, border-color .15s; }
+  button.rec-chip:hover { transform: translateY(-1px); background: var(--grafite-2, rgba(255,255,255,.04)); }
+  button.rec-chip[aria-pressed="true"] { background: linear-gradient(135deg, rgba(103,170,255,.22), rgba(25,120,235,.08)); border-color: rgba(103,170,255,.7); color: var(--branco); box-shadow: 0 0 14px rgba(25,120,235,.2); }
+  .rec-chip.todos::before { content: none; }
+  .rec-mini { display: inline-block; vertical-align: middle; margin-right: 10px; }
+  .rec-mini img { width: 44px; height: 44px; object-fit: contain; border-radius: 8px; background: #fff; border: 1px solid var(--linha); display: block; }
+  @media (hover: none) { button.rec-chip:hover { transform: none; } }
+  .rec-chip.ok { border-color: rgba(62,220,151,.45); } .rec-chip.ok::before { content: "✓"; color: var(--bom); }
+  .rec-chip.falta { border-color: rgba(255,123,110,.5); } .rec-chip.falta::before { content: "!"; color: var(--ruim); font-weight: 700; }
+  .tabela-rec td:nth-child(2) { white-space: normal; min-width: 220px; }
+  .tabela-rec td.fraco { color: var(--ruim); }
+  .tabela-is td:first-child { white-space: normal; min-width: 180px; }
+  .leitura-is { color: var(--cinza); font-size: 13px; margin: 10px 2px 0; line-height: 1.5; }
+  .leitura-is b { color: var(--branco); font-weight: 500; }
+  .tabela-dc td.ruim-dc { color: var(--ruim); }
+  .tabela-dc tr.sep td { color: var(--cinza); font-size: 12px; padding-top: 14px; border-bottom: 0; }
+  .tabela-dc td:first-child { white-space: normal; min-width: 160px; word-break: break-all; }
+  .tag { display: inline-block; margin-left: 8px; font-size: 11px; padding: 1px 8px; border-radius: 99px; border: 1px solid rgba(229,138,123,.4); color: var(--ruim); font-weight: 400; }
+  .ver-mais { margin-top: 12px; background: none; border: 1px solid var(--linha); color: var(--cinza); border-radius: 999px; padding: 7px 14px; cursor: pointer; font-size: 13px; }
+  .ver-mais:hover { color: var(--branco); }
+
+  /* Ajuda (i) */
+  .ajuda { position: relative; display: inline-flex; }
+  .ajuda button {
+    width: 16px; height: 16px; border-radius: 50%; border: 1px solid #4A4F5C; background: none;
+    color: var(--cinza); font-size: 10px; line-height: 1; cursor: pointer; padding: 0; font-family: var(--titulo); font-weight: 700;
+  }
+  .ajuda .balao {
+    display: none; position: absolute; z-index: 5; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%);
+    width: 230px; background: #0F1320; border: 1px solid var(--ouro-profundo); border-radius: 10px;
+    padding: 10px 12px; font-size: 12px; color: var(--branco); font-weight: 400; line-height: 1.45;
+  }
+  .ajuda.aberta .balao { display: block; }
+
+  /* Evolução dia a dia */
+  .ev-metricas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .ev-met {
+    position: relative; text-align: left; border: 1px solid var(--linha); background: var(--grafite-2); color: var(--cinza);
+    border-radius: 12px; padding: 10px 12px 10px 14px; cursor: pointer; overflow: hidden; transition: border-color .2s ease, background-color .2s ease;
+  }
+  .ev-met::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: transparent; }
+  .ev-met:hover { border-color: #3A3F4D; color: var(--branco); }
+  .ev-met[aria-pressed="true"] { background: #1F232E; border-color: var(--cor); color: var(--branco); }
+  .ev-met[aria-pressed="true"]::before { background: var(--cor); }
+  .ev-met .ev-nome { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+  .ev-met .ev-check { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid #4A4F5C; display: grid; place-items: center; flex: none; }
+  .ev-met[aria-pressed="true"] .ev-check { background: var(--cor); border-color: var(--cor); }
+  .ev-met[aria-pressed="true"] .ev-check::after { content: ""; width: 7px; height: 4px; border-left: 2px solid var(--noite); border-bottom: 2px solid var(--noite); transform: rotate(-45deg) translate(1px, -1px); }
+  .ev-met .ev-total { display: block; font-family: var(--titulo); font-weight: 700; font-size: 18px; margin-top: 2px; color: inherit; }
+  .ev-met[aria-pressed="false"] .ev-total { color: var(--cinza); }
+  .ev-met .ev-var { display: block; font-size: 11px; font-weight: 500; }
+  .ev-met .ev-var.bom { color: var(--bom); } .ev-met .ev-var.ruim { color: var(--ruim); } .ev-met .ev-var.neutro { color: var(--cinza); }
+  .ev-opcoes { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin: 14px 0 6px; font-size: 12px; color: var(--cinza); }
+  .ev-comp { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .ev-comp input { accent-color: var(--ouro); width: 14px; height: 14px; }
+  .ev-padrao { background: none; border: 0; color: var(--cinza); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font-size: 12px; padding: 0; }
+  .ev-padrao:hover { color: var(--branco); }
+  .ev-grafico { height: 330px; }
+  .cartao.evolucao:hover { transform: none; background-color: var(--grafite); border-color: var(--linha); box-shadow: none; }
+
+  /* Horários */
+  .hora-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .hora-topo p { margin: 0; font-size: 14px; }
+  .hora-topo p b { color: var(--ouro-claro); font-weight: 500; }
+  .faixas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; }
+  .faixa { background: var(--grafite-2); border-radius: 12px; padding: 12px 14px; border: 1px solid transparent; }
+  .faixa.top { border-color: rgba(25,120,235,.5); }
+  .faixa .nome-faixa { font-size: 12px; color: var(--cinza); }
+  .faixa .pct-faixa { font-family: var(--titulo); font-weight: 800; font-size: 22px; line-height: 1.2; margin-top: 2px; }
+  .faixa.top .pct-faixa { color: var(--ouro); }
+  .faixa .det-faixa { font-size: 11px; color: var(--cinza); font-weight: 300; }
+
+  /* Anúncios */
+  .anuncios-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .anuncios-topo p { margin: 0; font-size: 14px; }
+  .anuncios-topo p b { color: var(--ouro-claro); font-weight: 500; }
+  .anuncios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .anuncio { display: flex; flex-direction: column; gap: 14px; }
+  .anuncio-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .posicao { font-family: var(--titulo); font-weight: 800; font-size: 13px; color: var(--noite); background: var(--ouro); border-radius: 999px; padding: 3px 11px; }
+  .posicao.p2, .posicao.p3 { background: var(--grafite-2); color: var(--ouro-claro); box-shadow: inset 0 0 0 1px rgba(25,120,235,.45); }
+  .anuncio-cab small { color: var(--cinza); font-size: 11px; text-align: right; }
+  .serp { background: #FFFFFF; color: #202124; border-radius: 12px; padding: 14px 16px; font-family: Arial, "Segoe UI", sans-serif; line-height: 1.45; }
+  .serp .patro { font-size: 12px; font-weight: 700; color: #202124; margin-bottom: 8px; }
+  .serp .site { display: flex; align-items: center; gap: 10px; }
+  .serp .fav { width: 26px; height: 26px; border-radius: 50%; background: #F1F3F4; display: grid; place-items: center; flex: none; }
+  .serp .fav svg { width: 15px; height: 15px; color: #1A73E8; }
+  .serp .dom { font-size: 14px; color: #202124; }
+  .serp .url { font-size: 12px; color: #4D5156; overflow-wrap: anywhere; }
+  .serp .titulo-ad { display: block; color: #1A0DAB; font-size: 18px; line-height: 1.3; margin: 8px 0 4px; }
+  .serp .desc-ad { font-size: 13px; color: #4D5156; }
+  .met-anuncio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; }
+  .met-anuncio div { font-size: 11px; color: var(--cinza); }
+  .met-anuncio b { display: block; font-family: var(--titulo); font-size: 15px; color: var(--branco); font-weight: 700; }
+  .met-anuncio .dest b { color: var(--ouro); }
+  .ativos summary { font-family: var(--texto); font-weight: 500; font-size: 12px; color: var(--cinza); }
+  .ativos summary::after { font-size: 15px; }
+  .ativos { border: 0; padding: 0; }
+  .ativos ul { margin: 8px 0 0; padding-left: 16px; color: var(--cinza); font-size: 12px; }
+  .ativos ul li { margin: 2px 0; }
+  .ativos h4 { margin: 10px 0 0; font-size: 11px; color: var(--branco); font-family: var(--titulo); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  .selo-ativo { display: inline-block; margin-left: 6px; font-size: 10px; padding: 0 7px; border-radius: 99px; border: 1px solid #3A3F4D; color: var(--cinza); font-weight: 500; vertical-align: 1px; }
+  .selo-ativo.s-best { border-color: rgba(25,120,235,.6); color: var(--ouro-claro); }
+  .selo-ativo.s-good { border-color: rgba(123,201,154,.5); color: var(--bom); }
+  .selo-ativo.s-low { border-color: rgba(229,138,123,.5); color: var(--ruim); }
+  .orcamento { margin-top: 10px; padding: 9px 11px; border-radius: 10px; background: rgba(255,255,255,.035); border: 1px solid var(--linha); font-size: 12px; color: var(--cinza); line-height: 1.45; }
+  .orcamento b { color: var(--branco); font-weight: 600; }
+  .orcamento .orc-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+  .orcamento .orc-barra { height: 5px; border-radius: 99px; background: var(--grafite-2); margin: 7px 0 5px; overflow: hidden; position: relative; }
+  .orcamento .orc-barra i { display: block; height: 100%; border-radius: 99px; background: var(--ouro); }
+  .orcamento .orc-pct { font-weight: 600; }
+  .orcamento.acima .orc-pct { color: #E9C46A; }
+  .orcamento.abaixo .orc-pct { color: var(--cinza); }
+  .orcamento.dentro .orc-pct { color: var(--bom); }
+  .orcamento .ajuda { vertical-align: -2px; }
+  .nota-anuncios { margin-top: 12px; font-size: 11px; color: var(--cinza); font-weight: 300; }
+
+  /* Regiões */
+  .geo-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .geo-topo .resumo-geo { margin: 0; font-size: 14px; }
+  .geo-topo .resumo-geo b { color: var(--ouro-claro); font-weight: 500; }
+  .geo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+  .geo.so-cidades { grid-template-columns: 1fr; }
+  .geo.so-cidades .mapa-cartao { display: none; }
+  .mapa-cartao { position: relative; }
+  .mapa-cartao svg { width: 100%; height: auto; display: block; max-height: 460px; }
+  .mapa-cartao path { stroke: var(--noite); stroke-width: 1; cursor: pointer; transition: fill .25s ease, opacity .2s ease; }
+  .mapa-cartao path:hover { opacity: .8; }
+  .mapa-cartao path.sel { stroke: var(--branco); stroke-width: 2.4; }
+  .mapa-cartao path.vazio-uf { cursor: default; }
+  .mapa-cartao path.vazio-uf:hover { opacity: 1; }
+  .escala { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 11px; color: var(--cinza); }
+  .escala i { flex: 1; height: 6px; border-radius: 99px; background: linear-gradient(90deg, #1C2C3E, #095CAB, #1C7DED, #57A0FF); }
+  .credito-mapa { margin-top: 6px; font-size: 10px; color: #6B7080; font-weight: 300; }
+  .dica-mapa { position: absolute; pointer-events: none; z-index: 6; background: #0F1320; border: 1px solid var(--ouro-profundo); border-radius: 10px; padding: 8px 10px; font-size: 12px; line-height: 1.4; white-space: nowrap; transform: translate(-50%, calc(-100% - 12px)); }
+  .dica-mapa b { font-family: var(--titulo); color: var(--ouro-claro); display: block; }
+  .cidades-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 14px; }
+  .cidades-cab h3 { font-size: 15px; font-weight: 700; }
+  .cidades-cab button { background: none; border: 1px solid var(--linha); color: var(--cinza); border-radius: 999px; padding: 4px 12px; font-size: 12px; cursor: pointer; }
+  .cidades-cab button:hover { color: var(--branco); }
+  .cidade .lb-detalhe { margin-top: 5px; font-size: 11px; color: var(--cinza); font-weight: 300; }
+  .cidade-mais { margin-top: 4px; }
+
+  /* Glossário */
+  details { border-bottom: 1px solid var(--linha); padding: 12px 0; }
+  details:last-child { border-bottom: 0; }
+  summary { cursor: pointer; font-family: var(--titulo); font-weight: 600; font-size: 14px; list-style: none; display: flex; justify-content: space-between; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; color: var(--ouro); font-size: 18px; line-height: 1; }
+  details[open] summary::after { content: "−"; }
+  details p { margin: 8px 0 0; color: var(--cinza); font-size: 14px; max-width: 75ch; }
+
+  /* Estados */
+  .aviso { margin-top: 20px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--ouro-profundo); background: rgba(25,120,235,.07); font-size: 13px; color: var(--ouro-claro); display: none; }
+  .aviso.visivel { display: block; }
+  .erro-tela { display: none; text-align: center; padding: 60px 20px; }
+  .erro-tela.visivel { display: block; }
+  .erro-tela h2 { font-size: 22px; }
+  .erro-tela p { color: var(--cinza); }
+  .erro-tela button { margin-top: 10px; background: var(--ouro); color: var(--noite); border: 0; border-radius: 999px; padding: 10px 22px; font-family: var(--titulo); font-weight: 700; cursor: pointer; }
+  .carregando .valor, .carregando .num, .carregando .frase { opacity: .35; }
+  .esqueleto { display: inline-block; width: 5ch; height: .9em; border-radius: 6px; background: var(--grafite-2); vertical-align: middle; }
+
+  .rodape { margin-top: 56px; padding-top: 22px; border-top: 1px solid var(--linha); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; color: var(--cinza); font-size: 12px; font-weight: 300; }
+  .rodape a { color: var(--ouro); text-decoration: none; }
+
+  @media (max-width: 1000px) and (min-width: 761px) {
+    .anuncios { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 900px) {
+    .ev-metricas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .secundarios { grid-template-columns: repeat(3, 1fr); }
+    .leituras { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 760px) {
+    .principais, .principais.com-saldo, .duas { grid-template-columns: 1fr; }
+    .funil { grid-template-columns: 1fr; }
+    .passagem { flex-direction: row; gap: 10px; padding: 8px 20px; min-width: 0; justify-content: flex-start; text-align: left; }
+    .passagem svg { transform: rotate(90deg); margin: 0; width: 22px; }
+    .passagem b { display: inline; margin-right: 4px; }
+    .secundarios { grid-template-columns: repeat(2, 1fr); }
+    .resumo { padding: 24px 22px 24px 26px; }
+    .marca img { height: 58px; max-width: 200px; }
+    .periodos { justify-content: flex-start; }
+    .comparar { justify-content: flex-start; }
+    .grafico { height: 260px; }
+    .geo { grid-template-columns: 1fr; }
+    .anuncios { grid-template-columns: 1fr; }
+    .alternar { max-width: 100%; overflow-x: auto; }
+    .alternar button { white-space: nowrap; padding: 5px 10px; }
+    .faixas { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  /* Dentro do painel da agência (?painel=1): sem o topo com logo */
+  html.no-painel .topo { display: none; }
+  html.no-painel .pagina { padding: 18px 28px 40px; max-width: 1680px; }
+  html.no-painel section.bloco:has(#glossario), html.no-painel .rodape { display: none; }
+
+  /* ================= Visual novo (mesmo estilo do painel e do financeiro): cores vivas, brilho e botões com relevo ================= */
+  :root { --bom: #3EDC97; --ruim: #FF7B6E; --ouro-claro: #67AAFF; }
+  body { background: radial-gradient(1100px 600px at 85% -10%, rgba(25,120,235,.07), transparent 60%), radial-gradient(900px 600px at 10% 110%, rgba(62,220,151,.04), transparent 60%), var(--noite); background-attachment: fixed; }
+  /* filtros e botões com brilho */
+  .chip[aria-pressed="true"], .personalizado button { background: linear-gradient(135deg, #73B0FF 0%, #1D81F8 55%, #1270D9 100%); border-color: transparent; box-shadow: 0 6px 22px rgba(25,120,235,.28), inset 0 1px 0 rgba(255,255,255,.35); }
+  .chip, .ver-mais, .personalizado button { transition: transform .15s, box-shadow .15s, border-color .15s, color .15s, filter .15s; }
+  .chip:hover, .ver-mais:hover { transform: translateY(-1px); }
+  .personalizado button:hover { transform: translateY(-1px); box-shadow: 0 10px 30px rgba(25,120,235,.42), inset 0 1px 0 rgba(255,255,255,.4); filter: brightness(1.05); }
+  .ver-mais:hover { border-color: rgba(25,120,235,.55); }
+  .alternar button[aria-pressed="true"] { background: linear-gradient(135deg, rgba(103,170,255,.18), rgba(25,120,235,.06)); box-shadow: inset 0 0 0 1px rgba(103,170,255,.5), 0 0 14px rgba(25,120,235,.18); }
+  /* cartões com profundidade */
+  .cartao { background-image: linear-gradient(170deg, rgba(255,255,255,.035), rgba(255,255,255,0) 40%); }
+  .kpi { position: relative; overflow: hidden; }
+  .kpi::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: currentColor; color: var(--ouro); box-shadow: 0 0 18px 2px currentColor; opacity: .85; }
+  .kpi .valor { text-shadow: 0 0 24px rgba(25,120,235,.30); }
+  .kpi.saldo::before { color: var(--bom); }
+  .kpi.saldo .valor { text-shadow: 0 0 24px rgba(62,220,151,.28); }
+  .kpi.saldo.baixo::before { color: var(--ruim); }
+  .kpi.saldo.baixo .valor { text-shadow: 0 0 24px rgba(255,123,110,.28); }
+  @keyframes pulsoVermelho { 0% { box-shadow: 0 0 0 0 rgba(255,123,110,.55); } 70% { box-shadow: 0 0 0 9px rgba(255,123,110,0); } 100% { box-shadow: 0 0 0 0 rgba(255,123,110,0); } }
+  .kpi.saldo.baixo { border-color: rgba(255,123,110,.55); animation: pulsoVermelho 2.2s infinite; }
+  .etapa.final .num { text-shadow: 0 0 22px rgba(25,120,235,.35); }
+  .barra i { box-shadow: 0 0 12px rgba(25,120,235,.45); }
+  .aviso { box-shadow: 0 0 18px rgba(25,120,235,.10); }
+  .tag, .selo-ativo { box-shadow: inset 0 0 0 1px rgba(103,170,255,.10); }
+  /* celular: sem "subir" preso depois do toque e fundo sem attachment fixo (iPhone) */
+  @media (hover: none) {
+    .chip:hover, .ver-mais:hover, .personalizado button:hover { transform: none; }
+    body { background-attachment: scroll; }
+  }
+  @media (prefers-reduced-motion: reduce) { .kpi.saldo.baixo { animation: none; } }
+  /* Verba do mês: só aparece dentro do painel da agência (o painel manda os números) */
+  .vb-cartao { padding: 14px 18px; }
+  .vb-cartao.alerta { border-color: rgba(255,123,110,.55); animation: pulsoVermelho 2.2s infinite; }
+  .vb-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; font-size: 14px; }
+  .vb-editar { color: var(--ouro); font-size: 12.5px; font-weight: 600; text-decoration: none; }
+  .vb-editar:hover { text-decoration: underline; }
+  .vb-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .vb-nums span { display: block; font-size: 11.5px; color: var(--cinza); }
+  .vb-nums b { display: block; font-size: 17px; margin: 2px 0; }
+  .vb-nums small { font-size: 11.5px; color: var(--cinza); }
+  .vb-barra { position: relative; height: 8px; border-radius: 99px; background: rgba(255,255,255,.08); }
+  .vb-barra i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; }
+  .vb-barra .vb-proj { background: repeating-linear-gradient(-45deg, rgba(25,120,235,.55) 0 4px, rgba(25,120,235,.22) 4px 8px); }
+  .vb-barra .vb-gasto { background: var(--ouro); }
+  .vb-barra.sobra .vb-proj { background: repeating-linear-gradient(-45deg, rgba(255,170,80,.6) 0 4px, rgba(255,170,80,.22) 4px 8px); }
+  .vb-barra.passa .vb-proj { background: repeating-linear-gradient(-45deg, rgba(255,123,110,.65) 0 4px, rgba(255,123,110,.25) 4px 8px); }
+  .vb-barra .vb-alvo { width: 2px; top: -3px; bottom: -3px; background: var(--branco); opacity: .75; border-radius: 2px; }
+  .vb-barra .vb-ideal { width: 2px; top: -2px; bottom: -2px; background: rgba(255,255,255,.45); border-radius: 2px; }
+  .vb-txt { font-size: 12px; color: var(--cinza); margin: 9px 0 0; line-height: 1.5; }
+  .vb-aviso { color: var(--ruim); font-weight: 700; font-size: 13px; margin: 0 0 10px; }
+  @media (max-width: 720px) { .vb-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (prefers-reduced-motion: reduce) { .vb-cartao.alerta { animation: none; } }
+</style>
+</head>
+<body>
+<div class="pagina" id="app">
+
+  <header class="topo">
+    <a class="marca" href="https://empresasmaggi.com.br/" target="_blank" rel="noopener">
+      <img id="logo" alt="Empresas Maggi" hidden>
+      <span class="marca-texto" id="marcaTexto"><b>EMPRESAS MAGGI</b><span>MARKETING</span></span>
+    </a>
+    <div class="atualizado" id="atualizado"><span class="ponto"></span>Carregando dados…</div>
+  </header>
+
+  <section class="saudacao">
+    <div>
+      <h1 id="ola">Olá!</h1>
+      <p id="periodoTexto">Resultados do Google Ads</p>
+    </div>
+    <div>
+      <div class="periodos" role="group" aria-label="Escolha o período">
+        <button class="chip" data-p="este_mes" aria-pressed="true">Este mês</button>
+        <button class="chip" data-p="mes_passado" aria-pressed="false">Mês anterior</button>
+        <button class="chip" data-p="7" aria-pressed="false">7 dias</button>
+        <button class="chip" data-p="ontem" aria-pressed="false">Ontem</button>
+        <button class="chip" data-p="hoje" aria-pressed="false">Hoje</button>
+        <button class="chip" data-p="personalizado" aria-pressed="false">Período personalizado</button>
+      </div>
+      <div class="comparar">
+        <span>Comparar com</span>
+        <div class="alternar" role="group" aria-label="Comparar com">
+          <button type="button" data-c="mes" aria-pressed="true">Mês anterior</button>
+          <button type="button" data-c="periodo" aria-pressed="false">Período anterior</button>
+        </div>
+        <span class="datas-comp" id="datasComp"></span>
+      </div>
+      <div class="personalizado" id="personalizado">
+        <label>De <input type="date" id="dataDe"></label>
+        <label>até <input type="date" id="dataAte"></label>
+        <button id="aplicarDatas">Ver resultados</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="aviso" id="aviso"></div>
+
+  <div class="erro-tela" id="erroTela">
+    <h2>Não foi possível carregar os resultados agora</h2>
+    <p id="erroTexto">Verifique sua conexão e tente de novo em alguns minutos.</p>
+    <button id="tentarDeNovo">Tentar de novo</button>
+  </div>
+
+  <main id="conteudo" class="carregando">
+
+    <section class="resumo" aria-live="polite">
+      <p class="frase" id="frase">Buscando os números do período…</p>
+      <p class="sub" id="fraseSub"></p>
+    </section>
+
+    <section class="bloco">
+      <div class="bloco-cab"><div><h2>O que importa</h2><p>Quanto foi investido e o que voltou em contatos.</p></div></div>
+      <div class="principais">
+        <div class="cartao kpi">
+          <div class="rotulo">Investimento <span data-ajuda="investimento"></span></div>
+          <div class="valor" id="kInvest"><span class="esqueleto"></span></div>
+          <div class="variacao" id="vInvest"></div>
+          <div class="orcamento" id="orcInvest" hidden></div>
+          <div class="explica">Valor pago ao Google pelos anúncios no período.</div>
+        </div>
+        <div class="cartao kpi">
+          <div class="rotulo"><span class="rotulo-conv">Contatos</span> <span data-ajuda="conversoes"></span></div>
+          <div class="valor" id="kConv"><span class="esqueleto"></span></div>
+          <div class="variacao" id="vConv"></div>
+          <div class="explica">Pessoas que chamaram depois de ver o anúncio.</div>
+        </div>
+        <div class="cartao kpi">
+          <div class="rotulo">Custo por contato <span data-ajuda="cpa"></span></div>
+          <div class="valor" id="kCpa"><span class="esqueleto"></span></div>
+          <div class="variacao" id="vCpa"></div>
+          <div class="explica">Quanto custou, em média, cada contato. Quanto menor, melhor.</div>
+        </div>
+        <div class="cartao kpi saldo" id="cSaldo" hidden>
+          <div class="rotulo">Saldo estimado na conta</div>
+          <div class="valor" id="kSaldo">–</div>
+          <div class="saldo-dias" id="dSaldo"></div>
+          <div class="explica">Último crédito via Pix menos o que o Google gastou desde então. É uma estimativa e não muda com o filtro de datas.</div>
+          <div class="saldo-acoes">
+            <a class="saldo-add" id="addSaldo" href="#" role="button" hidden>+ Adicionar crédito</a>
+            <a class="saldo-add" id="aSaldo" target="_blank" rel="noopener" hidden>Gerar pagamento no Google ↗</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bloco" id="blocoVerba" hidden>
+      <div class="cartao vb-cartao" id="vbCartao"></div>
+    </section>
+
+    <section class="bloco" id="blocoMeta" hidden>
+      <div class="bloco-cab"><div><h2>Metas do mês</h2><p id="metaSub">Quanto já foi alcançado.</p></div></div>
+      <div class="meta-grid" id="metaGrid"></div>
+    </section>
+
+    <section class="bloco">
+      <div class="bloco-cab"><div><h2>Do anúncio ao contato</h2><p>O caminho das pessoas até chamar você.</p></div></div>
+      <div class="cartao funil" style="padding:0">
+        <div class="etapa"><div class="num" id="fImp">–</div><div class="nome">Viram o anúncio</div><div class="desc">Impressões no Google</div></div>
+        <div class="passagem"><svg viewBox="0 0 40 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7h34M30 2l6 5-6 5"/></svg><span><b id="fCtr">–</b> clicaram</span></div>
+        <div class="etapa"><div class="num" id="fCli">–</div><div class="nome">Clicaram</div><div class="desc">Visitaram sua página</div></div>
+        <div class="passagem"><svg viewBox="0 0 40 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7h34M30 2l6 5-6 5"/></svg><span><b id="fTx">–</b> viraram contato</span></div>
+        <div class="etapa final"><div class="num" id="fConv">–</div><div class="nome">Entraram em contato</div><div class="desc" id="fConvDesc">Conversões registradas</div></div>
+      </div>
+      <div class="qualidade" id="qualidade" hidden aria-live="polite"></div>
+    </section>
+
+    <section class="bloco">
+      <div class="bloco-cab"><div><h2>Indicadores de apoio</h2><p>Mostram a saúde das campanhas.</p></div></div>
+      <div class="secundarios">
+        <div class="cartao sec"><div class="rotulo">Custo por clique <span data-ajuda="cpc"></span></div><div class="valor" id="sCpc">–</div><div class="variacao" id="vCpc"></div></div>
+        <div class="cartao sec"><div class="rotulo">Taxa de clique <span data-ajuda="ctr"></span></div><div class="valor" id="sCtr">–</div><div class="variacao" id="vCtr"></div></div>
+        <div class="cartao sec"><div class="rotulo">Taxa de conversão <span data-ajuda="txconv"></span></div><div class="valor" id="sTx">–</div><div class="variacao" id="vTx"></div></div>
+        <div class="cartao sec"><div class="rotulo">Impressões <span data-ajuda="impressoes"></span></div><div class="valor" id="sImp">–</div><div class="variacao" id="vImp"></div></div>
+        <div class="cartao sec"><div class="rotulo">Cliques <span data-ajuda="cliques"></span></div><div class="valor" id="sCli">–</div><div class="variacao" id="vCli"></div></div>
+      </div>
+    </section>
+
+    <section class="bloco">
+      <div class="bloco-cab"><div><h2>Evolução dia a dia</h2><p>Escolha até 4 indicadores e passe o mouse pelo gráfico para ver os números de cada dia.</p></div></div>
+      <div class="cartao evolucao">
+        <div class="ev-metricas" id="evMetricas" role="group" aria-label="Indicadores do gráfico"></div>
+        <div class="ev-opcoes">
+          <label class="ev-comp"><input type="checkbox" id="evComparar"> Mostrar <span id="evNomeComp">mês anterior</span> no gráfico</label>
+          <button type="button" class="ev-padrao" id="evPadrao">Voltar ao padrão</button>
+        </div>
+        <div class="grafico ev-grafico"><canvas id="gDiario" aria-label="Evolução diária dos indicadores escolhidos" role="img"></canvas></div>
+      </div>
+    </section>
+
+    <section class="bloco">
+      <div class="bloco-cab"><div><h2>Para ficar de olho</h2><p>Leituras rápidas dos números deste período.</p></div></div>
+      <div class="leituras" id="leituras"></div>
+    </section>
+
+    <section class="bloco duas">
+      <div>
+        <div class="bloco-cab"><div><h2>Contatos por dia da semana</h2><p>Os dias em que mais gente chama.</p></div></div>
+        <div class="cartao"><div class="grafico baixo"><canvas id="gSemana" aria-label="Contatos por dia da semana" role="img"></canvas></div></div>
+      </div>
+      <div>
+        <div class="bloco-cab"><div><h2>Para onde foi o dinheiro</h2><p>Investimento e contatos por grupo de anúncios.</p></div></div>
+        <div class="cartao"><div class="lista-barras" id="porGrupo"></div></div>
+      </div>
+    </section>
+
+    <section class="bloco" id="blocoHora">
+      <div class="bloco-cab"><div><h2><span class="rotulo-conv">Contatos</span> por horário</h2><p>Em que hora do dia as pessoas clicaram no anúncio que virou contato.</p></div></div>
+      <div class="cartao">
+        <div class="hora-topo">
+          <p id="resumoHora"></p>
+          <div class="alternar" role="group" aria-label="Medir horários por">
+            <button type="button" data-h="conv" aria-pressed="true"><span class="rotulo-conv">Contatos</span></button>
+            <button type="button" data-h="cliques" aria-pressed="false">Cliques</button>
+            <button type="button" data-h="invest" aria-pressed="false">Investimento</button>
+          </div>
+        </div>
+        <div class="grafico baixo"><canvas id="gHora" aria-label="Resultados por hora do dia" role="img"></canvas></div>
+        <div class="faixas" id="faixas"></div>
+      </div>
+    </section>
+
+    <section class="bloco duas">
+      <div>
+        <div class="bloco-cab"><div><h2>Como chegaram os contatos</h2><p>Onde a pessoa clicou para falar com você.</p></div></div>
+        <div class="cartao"><div class="lista-barras" id="porAcao"></div></div>
+      </div>
+      <div>
+        <div class="bloco-cab"><div><h2>Celular ou computador</h2><p>Em qual aparelho as pessoas viram os anúncios.</p></div></div>
+        <div class="cartao"><div class="lista-barras" id="porDispositivo"></div></div>
+      </div>
+    </section>
+
+    <section class="bloco" id="blocoIdade" hidden>
+      <div class="bloco-cab"><div><h2>Idade de quem viu o anúncio</h2><p>Cliques e contatos por faixa de idade, segundo o Google.</p></div></div>
+      <div class="cartao"><div class="lista-barras" id="porIdade"></div><p class="dica-idade" id="dicaIdade"></p></div>
+    </section>
+
+    <section class="bloco" id="blocoGeo">
+      <div class="bloco-cab"><div><h2>Onde estão as pessoas</h2><p>Estados e cidades de quem viu o anúncio e entrou em contato.</p></div></div>
+      <div class="geo-topo">
+        <p class="resumo-geo" id="resumoGeo"></p>
+        <div class="alternar" role="group" aria-label="Medir regiões por">
+          <button type="button" data-g="conv" aria-pressed="true"><span class="rotulo-conv">Contatos</span></button>
+          <button type="button" data-g="impressoes" aria-pressed="false">Impressões</button>
+          <button type="button" data-g="invest" aria-pressed="false">Investimento</button>
+        </div>
+      </div>
+      <div class="geo" id="geo">
+        <div class="cartao mapa-cartao" id="mapaCartao">
+          <div id="mapa"></div>
+          <div class="escala"><span>menos</span><i></i><span>mais</span></div>
+          <div class="credito-mapa">Toque em um estado para ver as cidades dele. Mapa: SVG Maps (CC BY 4.0).</div>
+          <div class="dica-mapa" id="dicaMapa" hidden></div>
+        </div>
+        <div class="cartao" id="cidadesCartao">
+          <div class="cidades-cab"><h3 id="cidadesTitulo">Cidades</h3><button type="button" id="limparEstado" hidden>Ver todos os estados</button></div>
+          <div class="lista-barras" id="porCidade"></div>
+          <button class="ver-mais cidade-mais" id="verMaisCidades" hidden></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="bloco" id="blocoAnuncios">
+      <div class="bloco-cab"><div><h2>Anúncios que mais performaram</h2><p>Os 3 melhores anúncios do período, do jeito que aparecem no Google.</p></div></div>
+      <div class="anuncios-topo">
+        <p id="resumoAnuncios"></p>
+        <div class="alternar" role="group" aria-label="Ordenar anúncios por">
+          <button type="button" data-a="conv" aria-pressed="true"><span class="rotulo-conv">Contatos</span></button>
+          <button type="button" data-a="cliques" aria-pressed="false">Cliques</button>
+          <button type="button" data-a="impressoes" aria-pressed="false">Impressões</button>
+          <button type="button" data-a="invest" aria-pressed="false">Investimento</button>
+        </div>
+      </div>
+      <div class="anuncios" id="listaAnuncios"></div>
+      <p class="nota-anuncios">Prévia montada com os títulos e descrições mais bem avaliados pelo Google em cada anúncio. O Google combina os títulos de jeitos diferentes a cada pesquisa, então a pessoa pode ter visto outra combinação do mesmo anúncio.</p>
+    </section>
+
+    <section class="bloco" id="blocoRec" hidden>
+      <div class="bloco-cab"><div><h2>Recursos do anúncio (extensões)<span class="selo-painel">só no seu painel</span></h2><p>Sitelinks, frases de destaque, snippets, ligação, local, imagens, nome e logo: o que a conta tem, o que falta e como cada um está indo no período.</p></div></div>
+      <div class="cartao tabela-cartao">
+        <div class="rec-resumo" id="recResumo"></div>
+        <div class="tabela-wrap">
+          <table class="tabela-rec">
+            <thead><tr><th>Tipo</th><th>Texto</th><th>Onde</th><th>Impressões</th><th>Cliques</th><th>CTR</th><th>Conversões</th></tr></thead>
+            <tbody id="tRec"></tbody>
+          </table>
+        </div>
+        <p class="leitura-is" id="recForca"></p>
+      </div>
+    </section>
+
+    <section class="bloco" id="blocoIS" hidden>
+      <div class="bloco-cab"><div><h2>Parcela de impressões na pesquisa<span class="selo-painel">só no seu painel</span></h2><p>De todas as vezes que o anúncio podia aparecer no período, em quantas apareceu e por que perdeu o resto: classificação (lance + índice de qualidade) ou orçamento (falta de verba).</p></div></div>
+      <div class="cartao tabela-cartao">
+        <div class="tabela-wrap">
+          <table class="tabela-is">
+            <thead><tr><th>Campanha</th><th>Parcela de impr.</th><th>Parte superior</th><th>1ª posição</th><th>Perdida por classif.</th><th>Perd. parte sup. (classif.)</th><th>Perd. 1ª posição (classif.)</th><th>Perdida por orçam.</th><th>Perd. parte sup. (orçam.)</th><th>Perd. 1ª posição (orçam.)</th></tr></thead>
+            <tbody id="tIS"></tbody>
+          </table>
+        </div>
+        <p class="leitura-is" id="leituraIS"></p>
+      </div>
+    </section>
+
+    <section class="bloco" id="blocoIVT" hidden>
+      <div class="bloco-cab"><div><h2>Cliques inválidos filtrados pelo Google<span class="selo-painel">só no seu painel</span></h2><p>Cliques que o Google identificou como inválidos (robôs, cliques repetidos ou por engano) e descartou antes de cobrar. Eles não entram no investimento nem nos cliques mostrados acima.</p></div></div>
+      <div class="cartao tabela-cartao">
+        <div class="tabela-wrap">
+          <table class="tabela-is">
+            <thead><tr><th>Campanha</th><th>Cliques cobrados</th><th>Cliques inválidos (não cobrados)</th><th title="Cliques inválidos ÷ todos os cliques (cobrados + inválidos)">Taxa de inválidos</th></tr></thead>
+            <tbody id="tIVT"></tbody>
+          </table>
+        </div>
+        <p class="leitura-is" id="leituraIVT"></p>
+      </div>
+    </section>
+
+    <section class="bloco" id="blocoDC" hidden>
+      <div class="bloco-cab"><div><h2>Depois do clique (GA4 · últimos 30 dias)<span class="selo-painel">só no seu painel</span></h2><p>O que quem veio do anúncio fez no site: se ficou, quanto tempo prestou atenção, se rolou a página até o fim e se clicou para entrar em contato. Mostra se o problema está no anúncio ou na página.</p></div></div>
+      <div class="cartao tabela-cartao">
+        <div class="tabela-wrap">
+          <table class="tabela-is tabela-dc">
+            <thead><tr><th>Recorte</th><th>Visitas</th><th title="% das visitas que ficaram mais de 10 segundos, viram 2 páginas ou converteram">Engajamento</th><th title="Tempo médio com a página aberta e em foco, por visita">Atenção média</th><th title="% das visitas que rolaram até 90% da página">Rolaram até o fim</th><th title="% das visitas que clicaram em WhatsApp, telefone ou palestra">Clicaram em contato</th></tr></thead>
+            <tbody id="tDC"></tbody>
+          </table>
+        </div>
+        <p class="leitura-is" id="leituraDC"></p>
+      </div>
+    </section>
+
+    <section class="bloco">
+      <div class="bloco-cab"><div><h2>Palavras pesquisadas que geraram gasto</h2><p>O que as pessoas buscaram no Google antes de ver seu anúncio. Toque no título de uma coluna para ordenar por ela.</p></div></div>
+      <div class="cartao tabela-cartao">
+        <div class="tabela-wrap">
+          <table>
+            <thead><tr><th class="ord" data-ord="palavra" data-tipo="texto">Palavra-chave<span class="seta"></span></th><th class="ord" data-ord="grupo" data-tipo="texto">Grupo<span class="seta"></span></th><th class="ord col-qs" data-ord="qs" title="Índice de qualidade do Google (1 a 10). Bolinhas: CTR esperada · relevância do anúncio · experiência na página">Índice de qualidade<span class="seta"></span></th><th class="ord" data-ord="impressoes">Impressões<span class="seta"></span></th><th class="ord" data-ord="cliques">Cliques<span class="seta"></span></th><th class="ord" data-ord="conv"><span class="rotulo-conv">Contatos</span><span class="seta"></span></th><th class="ord" data-ord="cpa">Custo por contato<span class="seta"></span></th><th class="ord" data-ord="invest">Investimento<span class="seta"></span></th></tr></thead>
+            <tbody id="tPalavras"></tbody>
+            <tfoot id="tTotal"></tfoot>
+          </table>
+        </div>
+        <button class="ver-mais" id="verMais" hidden>Ver todas as palavras</button>
+        <p class="legenda-qs col-qs-bloco" id="legendaQS" hidden>Índice de qualidade (só no seu painel): nota de 1 a 10 do Google. As bolinhas são CTR esperada · relevância do anúncio · experiência na página (verde acima da média, amarelo na média, vermelho abaixo). “–” = o Google ainda não tem dado suficiente.</p>
+      </div>
+    </section>
+
+    <section class="bloco">
+      <div class="bloco-cab"><div><h2>Entenda os termos</h2><p>Um glossário rápido para ler o painel.</p></div></div>
+      <div class="cartao" id="glossario" style="padding:6px 20px"></div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <span>Dados do Google Ads, atualizados automaticamente. Valores do dia de hoje podem mudar até o fim do dia.</span>
+    <span>Gestão por <a href="https://empresasmaggi.com.br/" target="_blank" rel="noopener">Empresas Maggi</a></span>
+  </footer>
+</div>
+
+<script>
+/* ============ CONFIGURAÇÃO (é só mexer aqui para cada cliente) ============ */
+const CONFIG = {
+  api: "https://maggi-dash-google.adm-maggi.workers.dev/api",
+  cliente: "maggi-toyota-ickl0",
+  nomeConversao: "contatos",          // como chamar as conversões para a cliente
+  logo: "logo.png",                   // arquivo do logo na mesma pasta (se não existir, mostra o texto)
+  fuso: "America/Sao_Paulo",
+  // Saldo estimado (conta pré-paga no Pix): depende do painel da agência (fase 2). Vazio = o card não aparece.
+  saldo: "",
+};
+/* ========================================================================= */
+
+const AJUDA = {
+  investimento: "Tudo o que foi pago ao Google pelos anúncios no período escolhido.",
+  conversoes: "Cada vez que alguém toma a ação que queremos depois de clicar no anúncio, como chamar no WhatsApp.",
+  cpa: "Investimento dividido pelos contatos. Mostra quanto custa, em média, conquistar cada contato.",
+  cpc: "Quanto o Google cobrou, em média, por cada clique no anúncio.",
+  orcamento: "Soma da verba diária das campanhas ativas hoje. Em um dia, compara com o que foi gasto; em períodos maiores, compara com a média gasta por dia em que o anúncio rodou. O Google pode gastar até o dobro da verba num dia com mais buscas e compensa gastando menos em outros: no mês, não cobra mais que a verba diária × 30,4. Se a verba mudou no período, a comparação é aproximada.",
+  ctr: "De cada 100 pessoas que viram o anúncio, quantas clicaram. Mostra se o anúncio chama atenção.",
+  txconv: "De cada 100 pessoas que clicaram, quantas entraram em contato. Mostra se a página convence.",
+  impressoes: "Quantas vezes o anúncio apareceu para alguém no Google.",
+  cliques: "Quantas vezes as pessoas clicaram no anúncio.",
+};
+const GLOSSARIO = [
+  ["Investimento", "O valor pago ao Google. Você só paga quando alguém clica no anúncio."],
+  ["Impressões", "Quantas vezes o anúncio foi exibido. Uma mesma pessoa pode ver mais de uma vez."],
+  ["Cliques", "Quantas vezes o anúncio foi clicado, levando a pessoa para a sua página."],
+  ["Contatos (conversões)", "Ações valiosas feitas por quem clicou, como chamar no WhatsApp. É o principal resultado da campanha."],
+  ["Custo por contato", "Investimento dividido pelo número de contatos. É o número que mais mostra a eficiência do dinheiro."],
+  ["Taxa de clique (CTR)", "Porcentagem de quem viu o anúncio e clicou. Acima de 5% em pesquisa costuma ser um bom sinal."],
+  ["Orçamento diário", "A soma da verba por dia das campanhas que estão ativas agora. O Google pode gastar até o dobro dela em um dia e menos em outro, mas no mês não cobra mais que a verba diária vezes 30,4 (a média de dias de um mês)."],
+  ["Taxa de conversão", "Porcentagem de quem clicou e virou contato. Mostra a força da página e da oferta."],
+  ["Horário", "A hora em que a pessoa clicou no anúncio. O Google registra o contato na hora do clique, mesmo que a mensagem tenha sido enviada alguns minutos depois. Horário de Brasília (o mesmo da conta de anúncios)."],
+  ["Região (estado e cidade)", "Onde a pessoa estava quando viu o anúncio, segundo o Google. É uma localização aproximada, e às vezes o Google não consegue identificar a cidade."],
+  ["Anúncio", "O texto que aparece no Google. Cada anúncio tem vários títulos e descrições, e o próprio Google escolhe a melhor combinação para cada pesquisa. Os números de contatos, cliques e impressões são do anúncio como um todo. Cada texto recebe uma nota do Google: Melhor, Boa, Baixa, Aprendendo (ainda coletando dados) ou Pendente."],
+  ["Palavra-chave", "O termo que usamos para o anúncio aparecer quando alguém pesquisa algo parecido no Google."],
+  ["Evolução dia a dia", "Gráfico com até 4 indicadores ao mesmo tempo. Cada linha tem sua própria escala, então o gráfico mostra a tendência de cada um (subiu, caiu); os valores exatos aparecem ao passar o mouse. As faixas mais claras marcam os fins de semana."],
+  ["Comparação (mês anterior ou período anterior)", "Mês anterior compara com as mesmas datas do mês passado (ex.: 1 a 7 de outubro com 1 a 7 de setembro). Período anterior compara com os dias logo antes (ex.: 1 a 7 de outubro com 24 a 30 de setembro). Embaixo de cada número aparece a variação em %, a diferença real entre parênteses e quanto foi no período comparado. Verde é melhora, vermelho é piora."],
+];
+
+/* ---------- Formatação ---------- */
+const fBRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const fBRL0 = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const fNum = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
+const fNum1 = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+const fPct = new Intl.NumberFormat("pt-BR", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const conv = (n) => (Math.abs(n - Math.round(n)) < 0.05 ? fNum.format(n) : fNum1.format(n));
+const div = (a, b) => (b > 0 ? a / b : null);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const $ = (id) => document.getElementById(id);
+
+/* ---------- Datas (fuso de São Paulo) ---------- */
+function hojeISO() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: CONFIG.fuso, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
+const paraData = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+const paraISO = (dt) => dt.toISOString().slice(0, 10);
+const somaDias = (iso, n) => { const d = paraData(iso); d.setUTCDate(d.getUTCDate() + n); return paraISO(d); };
+const diasEntre = (a, b) => Math.round((paraData(b) - paraData(a)) / 86400000) + 1;
+const MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+const DIAS_SEMANA = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+const dataCurta = (iso) => { const d = paraData(iso); return `${d.getUTCDate()} de ${MESES[d.getUTCMonth()].slice(0, 3)}`; };
+
+// Mesma data no mês anterior (ex.: 31/out -> 30/set). Se for o último dia do mês, vira o último dia do mês anterior.
+function umMesAntes(iso) {
+  const [y, m, d] = iso.split("-").map(Number);
+  const ultimoDoMes = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const ultimoAnt = new Date(Date.UTC(y, m - 1, 0)).getUTCDate();
+  const dia = d === ultimoDoMes ? ultimoAnt : Math.min(d, ultimoAnt);
+  return paraISO(new Date(Date.UTC(y, m - 2, dia)));
+}
+
+function calcularPeriodo(tipo, de, ate, comparar = "mes") {
+  const hoje = hojeISO();
+  const [y, m] = hoje.split("-").map(Number);
+  let atual, rotulo, nomeCurto;
+  if (tipo === "este_mes") {
+    atual = { de: `${y}-${String(m).padStart(2, "0")}-01`, ate: hoje };
+    rotulo = `Em ${MESES[m - 1]}, até hoje`;
+    nomeCurto = `em ${MESES[m - 1]}`;
+  } else if (tipo === "mes_passado") {
+    atual = { de: paraISO(new Date(Date.UTC(y, m - 2, 1))), ate: paraISO(new Date(Date.UTC(y, m - 1, 0))) };
+    const mes = MESES[paraData(atual.de).getUTCMonth()];
+    rotulo = `Mês de ${mes} completo`;
+    nomeCurto = `em ${mes}`;
+  } else if (tipo === "hoje" || tipo === "ontem") {
+    const dia = tipo === "hoje" ? hoje : somaDias(hoje, -1);
+    atual = { de: dia, ate: dia };
+    rotulo = tipo === "hoje" ? `Hoje, ${dataCurta(dia)} (parcial)` : `Ontem, ${dataCurta(dia)}`;
+    nomeCurto = tipo;
+  } else if (tipo === "personalizado") {
+    atual = { de, ate };
+    rotulo = `De ${dataCurta(de)} a ${dataCurta(ate)}`;
+    nomeCurto = `entre ${dataCurta(de)} e ${dataCurta(ate)}`;
+  } else {
+    const n = Number(tipo);
+    const fim = somaDias(hoje, -1);
+    atual = { de: somaDias(fim, -(n - 1)), ate: fim };
+    rotulo = `Últimos ${n} dias (até ontem)`;
+    nomeCurto = `nos últimos ${n} dias`;
+  }
+
+  // Período de comparação
+  let anterior;
+  const nDias = diasEntre(atual.de, atual.ate);
+  const mesCheio = atual.de.endsWith("-01") && somaDias(atual.ate, 1).endsWith("-01");
+  if (comparar === "mes" && mesCheio) {
+    anterior = { de: umMesAntes(atual.de), ate: umMesAntes(atual.ate) }; // mês inteiro -> mês anterior inteiro
+  } else if (comparar === "mes") {
+    const ini = umMesAntes(atual.de);                                   // mesma data de início, mesmo número de dias
+    anterior = { de: ini, ate: somaDias(ini, nDias - 1) };
+  } else {
+    const n = diasEntre(atual.de, atual.ate);
+    anterior = { de: somaDias(atual.de, -n), ate: somaDias(atual.de, -1) };
+  }
+  const mesmoMes = anterior.de.slice(0, 7) === anterior.ate.slice(0, 7);
+  const textoComp = anterior.de === anterior.ate ? dataCurta(anterior.de)
+    : mesmoMes ? `${paraData(anterior.de).getUTCDate()} a ${dataCurta(anterior.ate)}`
+    : `${dataCurta(anterior.de)} a ${dataCurta(anterior.ate)}`;
+  const nomeComp = comparar === "mes" ? "mês anterior" : "período anterior";
+  return { atual, anterior, rotulo, nomeCurto, textoComp, nomeComp };
+}
+
+/* ---------- Dados ---------- */
+async function buscar(periodo, secoes) {
+  const p = new URLSearchParams({ cliente: CONFIG.cliente, de: periodo.de, ate: periodo.ate });
+  if (secoes) p.set("secoes", secoes);
+  p.set("_cache", "2"); // aumente ao mudar o formato dos dados do worker (descarta o cache antigo)
+  if (new URLSearchParams(location.search).has("demo")) return demo(periodo, secoes);
+  const r = await fetch(`${CONFIG.api}?${p}`);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.erro || `Erro ${r.status}`);
+  return j;
+}
+
+function totais(linhas) {
+  const t = { impressoes: 0, cliques: 0, invest: 0, conv: 0 };
+  for (const l of linhas || []) {
+    t.impressoes += +l.impressions || 0;
+    t.cliques += +l.clicks || 0;
+    t.invest += +l.spend || 0;
+    t.conv += +l.conversions || 0;
+  }
+  t.cpa = div(t.invest, t.conv);
+  t.cpc = div(t.invest, t.cliques);
+  t.ctr = div(t.cliques, t.impressoes);
+  t.tx = div(t.conv, t.cliques);
+  t.temDados = t.impressoes > 0 || t.invest > 0;
+  return t;
+}
+
+function agrupar(linhas, chave, extra = () => ({})) {
+  const m = new Map();
+  for (const l of linhas || []) {
+    const k = chave(l);
+    if (!m.has(k)) m.set(k, { chave: k, impressoes: 0, cliques: 0, invest: 0, conv: 0, ...extra(l) });
+    const g = m.get(k);
+    g.impressoes += +l.impressions || 0;
+    g.cliques += +l.clicks || 0;
+    g.invest += +l.spend || 0;
+    g.conv += +l.conversions || 0;
+  }
+  return [...m.values()];
+}
+
+/* ---------- Render ---------- */
+let graficos = {};
+let estado = { tipo: "este_mes" };
+let comparar = "mes"; // "mes" = mesmas datas do mês anterior · "periodo" = dias logo antes
+let nomeComp = "mês anterior";
+
+// fmt: como mostrar o número (dinheiro, quantidade, %). dif: como mostrar a diferença.
+const FMT = {
+  brl: { v: (n) => fBRL.format(n), d: (n) => fBRL.format(Math.abs(n)) },
+  num: { v: (n) => fNum.format(n), d: (n) => fNum.format(Math.abs(n)) },
+  conv: { v: (n) => conv(n), d: (n) => conv(Math.abs(n)) },
+  pct: { v: (n) => fPct.format(n), d: (n) => `${fNum1.format(Math.abs(n) * 100)} ${Math.abs(Math.abs(n) * 100 - 1) < 0.05 ? "ponto" : "pontos"}` },
+};
+
+function variacao(el, atual, anterior, menorEhMelhor = false, temComparacao = true, fmt = FMT.num) {
+  el.className = "variacao";
+  if (!temComparacao || atual == null || anterior == null) {
+    el.classList.add("neutro");
+    el.innerHTML = temComparacao ? "<small>sem base para comparar</small>" : `<small>sem dados do ${nomeComp}</small>`;
+    return;
+  }
+  const antes = `<span class="antes">${nomeComp[0].toUpperCase() + nomeComp.slice(1)}: <b>${fmt.v(anterior)}</b></span>`;
+  if (anterior === 0) {
+    el.classList.add(atual > 0 && !menorEhMelhor ? "bom" : "neutro");
+    el.innerHTML = `<span class="linha-pct">${atual > 0 ? `▲ <span class="dif">+${fmt.d(atual)}</span>` : "="} <small>vs. ${nomeComp}</small></span>${antes}`;
+    return;
+  }
+  const v = (atual - anterior) / Math.abs(anterior);
+  const diff = atual - anterior;
+  const igual = Math.abs(v) < 0.005;
+  const subiu = v > 0;
+  const bom = igual ? null : (menorEhMelhor ? !subiu : subiu);
+  el.classList.add(bom === null ? "neutro" : bom ? "bom" : "ruim");
+  const seta = igual ? "=" : subiu ? "▲" : "▼";
+  const sinal = diff > 0 ? "+" : diff < 0 ? "−" : "";
+  el.innerHTML = `<span class="linha-pct">${seta} ${fPct.format(Math.abs(v)).replace(",0%", "%")}${igual ? "" : ` <span class="dif">(${sinal}${fmt.d(diff)})</span>`} <small>vs. ${nomeComp}</small></span>${antes}`;
+}
+
+function listaBarras(el, itens, { valor, rotuloDir, vazio }) {
+  if (!itens.length) { el.innerHTML = `<div class="vazio">${vazio}</div>`; return; }
+  const max = Math.max(...itens.map(valor), 0) || 1;
+  el.innerHTML = itens.map((i) => `
+    <div class="lb-linha">
+      <div class="lb-topo"><span>${esc(i.nome)}</span><span>${rotuloDir(i)}</span></div>
+      <div class="barra"><i style="width:${Math.max(2, (valor(i) / max) * 100)}%"></i></div>
+    </div>`).join("");
+}
+
+const ICONES = {
+  seta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l6-6 4 4 6-7"/><path d="M15 8h5v5"/></svg>',
+  alvo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>',
+  alerta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+};
+
+// Qualidade dos contatos (Google Analytics): pessoas reais × suspeitos de robô
+function renderQualidade(dados) {
+  const box = $("qualidade");
+  const linhas = dados.qualidade || [];
+  if (dados.erros?.qualidade || !linhas.length) { box.hidden = true; return; }
+  const soma = (lista) => {
+    const r = { humano: 0, suspeito: 0, outros: 0 };
+    for (const l of lista) {
+      const c = String(l.classe || "").toLowerCase();
+      r[c === "humano" ? "humano" : c === "suspeito" ? "suspeito" : "outros"] += +l.conversoes || 0;
+    }
+    r.total = r.humano + r.suspeito + r.outros;
+    return r;
+  };
+  const todos = soma(linhas);
+  const anuncio = soma(linhas.filter((l) => String(l.gclid).toLowerCase() === "sim"));
+  if (!todos.total) { box.hidden = true; return; }
+  const base = anuncio.total ? anuncio : todos;
+  const n = (v) => conv(v);
+  const pct = (v) => fPct.format(base.total ? v / base.total : 0);
+  const singular = CONFIG.nomeConversao.replace(/s$/, "");
+  box.innerHTML = `
+    <div class="q-topo">
+      <span class="q-titulo">${ICONES.alvo}Qualidade dos ${esc(CONFIG.nomeConversao)}</span>
+      <span>${anuncio.total ? "vindos do anúncio" : "no site"}: <b class="q-bom">${n(base.humano)} ${base.humano === 1 ? "pessoa real" : "pessoas reais"}</b> · <b class="q-ruim">${n(base.suspeito)} ${base.suspeito === 1 ? "suspeito" : "suspeitos"} de robô</b>${base.outros ? ` · ${n(base.outros)} sem classificação` : ""} <span>(${pct(base.humano)} reais)</span></span>
+    </div>
+    <div class="q-barra" role="img" aria-label="${pct(base.humano)} pessoas reais, ${pct(base.suspeito)} suspeitos de robô">
+      <i style="width:${(base.humano / base.total) * 100}%;background:var(--bom)"></i><i style="width:${(base.suspeito / base.total) * 100}%;background:var(--ruim)"></i><i style="width:${(base.outros / base.total) * 100}%;background:var(--linha)"></i>
+    </div>
+    <div class="q-nota">Segundo o Google Analytics${anuncio.total && anuncio.total !== todos.total ? `. No site todo foram ${n(todos.total)} ${todos.total === 1 ? singular : esc(CONFIG.nomeConversao)}, ${n(todos.suspeito)} ${todos.suspeito === 1 ? "suspeito" : "suspeitos"}` : ""}. Os números podem diferir um pouco do Google Ads, que conta de outro jeito.</div>`;
+  box.hidden = false;
+}
+
+function render(dados, anteriorDados, per) {
+  const nomeConv = CONFIG.nomeConversao;
+  const t = totais(dados.diario);
+  const a = totais(anteriorDados?.diario);
+  const comp = a.temDados;
+
+  $("ola").textContent = `Olá, ${dados.cliente || "tudo bem"}!`;
+  $("periodoTexto").textContent = `${per.rotulo} · Google Ads`;
+  document.querySelectorAll(".rotulo-conv").forEach((e) => (e.textContent = nomeConv[0].toUpperCase() + nomeConv.slice(1)));
+
+  // Frase-resumo
+  if (!t.temDados) {
+    $("frase").textContent = "Ainda não há anúncios rodando neste período.";
+    $("fraseSub").textContent = "Escolha outro período acima para ver os resultados.";
+  } else {
+    const cpaTxt = t.cpa ? `Cada contato custou em média <strong>${fBRL.format(t.cpa)}</strong>.` : `Ainda não houve ${nomeConv} registrados.`;
+    $("frase").innerHTML = `${per.nomeCurto[0].toUpperCase() + per.nomeCurto.slice(1)}, você investiu <strong>${fBRL.format(t.invest)}</strong> e recebeu <strong>${conv(t.conv)} ${nomeConv}</strong>. ${cpaTxt}`;
+    let sub = `Seus anúncios apareceram ${fNum.format(t.impressoes)} vezes e ${fNum.format(t.cliques)} pessoas clicaram para conhecer seu trabalho.`;
+    if (comp && t.cpa && a.cpa) {
+      const d = (t.cpa - a.cpa) / a.cpa;
+      if (d < -0.03) sub += ` O custo por contato ficou ${fPct.format(-d).replace(",0%", "%")} mais barato que no ${nomeComp}.`;
+      else if (d > 0.03) sub += ` O custo por contato ficou ${fPct.format(d).replace(",0%", "%")} mais caro que no ${nomeComp}.`;
+      else sub += ` O custo por contato ficou estável em relação ao ${nomeComp}.`;
+    }
+    $("fraseSub").textContent = sub;
+  }
+
+  // Principais
+  $("kInvest").textContent = fBRL.format(t.invest);
+  $("kConv").textContent = conv(t.conv);
+  $("kCpa").textContent = t.cpa ? fBRL.format(t.cpa) : "–";
+  variacao($("vInvest"), t.invest, a.invest, false, comp, FMT.brl);
+  $("vInvest").classList.remove("bom", "ruim"); $("vInvest").classList.add("neutro");
+  variacao($("vConv"), t.conv, a.conv, false, comp, FMT.conv);
+  variacao($("vCpa"), t.cpa, a.cpa, true, comp, FMT.brl);
+
+  // Funil
+  $("fImp").textContent = fNum.format(t.impressoes);
+  $("fCli").textContent = fNum.format(t.cliques);
+  $("fConv").textContent = conv(t.conv);
+  renderQualidade(dados);
+  $("fCtr").textContent = t.ctr != null ? fPct.format(t.ctr) : "–";
+  $("fTx").textContent = t.tx != null ? fPct.format(t.tx) : "–";
+
+  // Secundários
+  $("sCpc").textContent = t.cpc ? fBRL.format(t.cpc) : "–";
+  $("sCtr").textContent = t.ctr != null ? fPct.format(t.ctr) : "–";
+  $("sTx").textContent = t.tx != null ? fPct.format(t.tx) : "–";
+  $("sImp").textContent = fNum.format(t.impressoes);
+  $("sCli").textContent = fNum.format(t.cliques);
+  variacao($("vCpc"), t.cpc, a.cpc, true, comp, FMT.brl);
+  variacao($("vCtr"), t.ctr, a.ctr, false, comp, FMT.pct);
+  variacao($("vTx"), t.tx, a.tx, false, comp, FMT.pct);
+  variacao($("vImp"), t.impressoes, a.impressoes, false, comp, FMT.num);
+  variacao($("vCli"), t.cliques, a.cliques, false, comp, FMT.num);
+
+  // Meta
+  renderMeta(dados.metas, t, per);
+  renderOrcamento(dados, t, per);
+
+  // Gráfico diário (preenche dias sem dados)
+  const porDia = new Map(agrupar(dados.diario, (l) => l.date).map((g) => [g.chave, g]));
+  const dias = [];
+  const fimGraf = per.atual.ate;
+  for (let d = per.atual.de; d <= fimGraf; d = somaDias(d, 1)) dias.push(d);
+  const porDiaAnt = new Map(agrupar(anteriorDados?.diario, (l) => l.date).map((g) => [g.chave, g]));
+  const diasAnt = dias.map((_, i) => somaDias(per.anterior.de, i)).map((d) => (d <= per.anterior.ate ? d : null));
+  evolucao = { dias, diasAnt, porDia, porDiaAnt, t, a, comp };
+  $("evNomeComp").textContent = nomeComp;
+  graficoDiario();
+
+  // Dia da semana (começando na segunda)
+  const semana = [0, 0, 0, 0, 0, 0, 0];
+  for (const l of dados.diario || []) semana[paraData(l.date).getUTCDay()] += +l.conversions || 0;
+  const ordem = [1, 2, 3, 4, 5, 6, 0];
+  graficoSemana(ordem.map((i) => DIAS_SEMANA[i]), ordem.map((i) => semana[i]));
+
+  // Por grupo
+  const grupos = agrupar(dados.diario, (l) => l.ad_group_name || l.campaign || "Sem nome")
+    .sort((x, y) => y.invest - x.invest)
+    .map((g) => ({ ...g, nome: g.chave }));
+  listaBarras($("porGrupo"), grupos, {
+    valor: (g) => g.invest,
+    rotuloDir: (g) => `${fBRL.format(g.invest)} · ${conv(g.conv)} ${nomeConv}${t.invest ? ` · ${Math.round((g.invest / t.invest) * 100)}%` : ""}`,
+    vazio: "Nenhum investimento no período.",
+  });
+
+  // Por ação de conversão
+  const acoes = agrupar(dados.acoes, (l) => l.conversion_action_name || "Outras")
+    .filter((g) => g.conv > 0).sort((x, y) => y.conv - x.conv)
+    .map((g) => ({ ...g, nome: g.chave }));
+  const totAcoes = acoes.reduce((s, g) => s + g.conv, 0);
+  listaBarras($("porAcao"), acoes, {
+    valor: (g) => g.conv,
+    rotuloDir: (g) => `${conv(g.conv)} · ${Math.round((g.conv / totAcoes) * 100)}%`,
+    vazio: dados.erros?.acoes ? "Este dado não está disponível agora." : `Nenhum ${nomeConv.replace(/s$/, "")} registrado no período.`,
+  });
+
+  // Dispositivos
+  const NOMES_DISP = { MOBILE: "Celular", DESKTOP: "Computador", TABLET: "Tablet", CONNECTED_TV: "TV", OTHER: "Outros" };
+  const disp = agrupar(dados.dispositivos, (l) => String(l.device || "OTHER").toUpperCase().replace(/ /g, "_"))
+    .filter((g) => g.impressoes > 0 || g.invest > 0).sort((x, y) => y.cliques - x.cliques)
+    .map((g) => ({ ...g, nome: NOMES_DISP[g.chave] || g.chave }));
+  const totCliDisp = disp.reduce((s, g) => s + g.cliques, 0);
+  listaBarras($("porDispositivo"), disp, {
+    valor: (g) => g.cliques,
+    rotuloDir: (g) => `${fNum.format(g.cliques)} cliques${totCliDisp ? ` · ${Math.round((g.cliques / totCliDisp) * 100)}%` : ""} · ${conv(g.conv)} ${nomeConv}`,
+    vazio: dados.erros?.dispositivos ? "Este dado não está disponível agora." : "Sem dados no período.",
+  });
+
+  // Idade
+  const NOMES_IDADE = { AGE_RANGE_18_24: "18 a 24 anos", AGE_RANGE_25_34: "25 a 34 anos", AGE_RANGE_35_44: "35 a 44 anos", AGE_RANGE_45_54: "45 a 54 anos", AGE_RANGE_55_64: "55 a 64 anos", AGE_RANGE_65_UP: "65 anos ou mais", AGE_RANGE_UNDETERMINED: "Idade não identificada" };
+  const ordemIdade = Object.keys(NOMES_IDADE);
+  const idades = agrupar(dados.idades || [], (l) => String(l.age || "AGE_RANGE_UNDETERMINED"))
+    .filter((g) => g.impressoes > 0 || g.invest > 0).sort((x, y) => ordemIdade.indexOf(x.chave) - ordemIdade.indexOf(y.chave))
+    .map((g) => ({ ...g, nome: NOMES_IDADE[g.chave] || g.chave }));
+  $("blocoIdade").hidden = !idades.length;
+  if (idades.length) {
+    const totCliIdade = idades.reduce((s, g) => s + g.cliques, 0);
+    listaBarras($("porIdade"), idades, {
+      valor: (g) => g.cliques,
+      rotuloDir: (g) => `${fNum.format(g.cliques)} cliques${totCliIdade ? ` · ${Math.round((g.cliques / totCliIdade) * 100)}%` : ""} · ${conv(g.conv)} ${nomeConv}${g.conv ? ` · ${fBRL.format(g.invest / g.conv)} cada` : ""}`,
+      vazio: "Sem dados no período.",
+    });
+    const ident = idades.filter((g) => g.chave !== "AGE_RANGE_UNDETERMINED" && g.cliques > 0).sort((x, y) => y.cliques - x.cliques);
+    $("dicaIdade").textContent = ident.length ? `A faixa que mais clicou foi ${ident[0].nome.toLowerCase()}. "Idade não identificada" são pessoas que o Google não sabe a idade (é comum ser uma fatia grande).` : "";
+  }
+
+  // Anúncios
+  anunciosDados = dados;
+  renderAnuncios();
+
+  // Horários
+  horaDados = dados;
+  renderHora();
+
+  // Regiões
+  renderGeo(dados);
+
+  // Palavras-chave
+  const palavras = agrupar(dados.palavras, (l) => `${l.keyword_text}|${l.ad_group_name}`, (l) => ({ palavra: l.keyword_text, grupo: l.ad_group_name }))
+    .filter((p) => p.palavra && (p.invest > 0 || p.impressoes > 0));
+  renderPalavras(palavras);
+
+  // Leituras
+  renderLeituras({ t, a, comp, semana, grupos, palavras, disp, nomeConv });
+
+  // Avisos
+  const avisos = [];
+  if (!comp && t.temDados) avisos.push(`Ainda não há dados do ${nomeComp} (${$("datasComp").textContent.slice(1, -1)}) para comparar. As comparações aparecem assim que houver histórico suficiente.`);
+  if (dados.erros && Object.keys(dados.erros).length) avisos.push("Parte das informações não carregou agora. Os números principais estão corretos; tente atualizar em alguns minutos.");
+  $("aviso").textContent = avisos.join(" ");
+  $("aviso").classList.toggle("visivel", avisos.length > 0);
+
+  const at = new Date(dados.atualizado_em || Date.now());
+  $("atualizado").innerHTML = `<span class="ponto"></span>Atualizado às ${at.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: CONFIG.fuso })}`;
+}
+
+// Botões (i) de ajuda: liga os que existem dentro de "raiz" (a página toda ou um bloco recém-desenhado)
+function ligarAjuda(raiz) {
+  raiz.querySelectorAll("[data-ajuda]:not(.ajuda)").forEach((el) => {
+    el.className = "ajuda";
+    el.innerHTML = `<button type="button" aria-label="O que é isso?" aria-expanded="false">i</button><span class="balao" role="tooltip">${esc(AJUDA[el.dataset.ajuda])}</span>`;
+    const b = el.querySelector("button");
+    b.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const aberto = el.classList.toggle("aberta");
+      b.setAttribute("aria-expanded", aberto);
+      document.querySelectorAll(".ajuda.aberta").forEach((o) => { if (o !== el) o.classList.remove("aberta"); });
+    });
+  });
+}
+
+// Orçamento diário x gasto: quanto era para gastar e quanto gastou
+let orcInfo = null;
+function renderOrcamento(dados, t, per) {
+  const box = $("orcInvest");
+  const o = (dados.orcamento || [])[0];
+  orcInfo = null;
+  if (dados.erros?.orcamento || !o || !o.campanhas) { box.hidden = true; return; }
+  const nCamp = o.campanhas === 1 ? "1 campanha ativa" : `${o.campanhas} campanhas ativas`;
+  if (!o.diaria) {
+    box.className = "orcamento";
+    box.innerHTML = `<div class="orc-linha">Orçamento: <b>${nCamp}</b> com verba total, sem valor por dia.</div>`;
+    box.hidden = false; return;
+  }
+  // Dias com anúncio no ar (com gasto) no período; hoje conta só a parte do dia que já passou
+  const hoje = hojeISO();
+  const agora = new Intl.DateTimeFormat("en-GB", { timeZone: CONFIG.fuso, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date()).split(":").map(Number);
+  const fracHoje = Math.max(0.05, (agora[0] * 60 + agora[1]) / 1440);
+  const gastoDia = new Map();
+  for (const l of dados.diario || []) gastoDia.set(l.date, (gastoDia.get(l.date) || 0) + (+l.spend || 0));
+  const diasAtivos = [...gastoDia.entries()].filter(([, v]) => v > 0).reduce((n, [d]) => n + (d === hoje ? fracHoje : 1), 0);
+  const diaUnico = per.atual.de === per.atual.ate;
+  const base = diaUnico ? (per.atual.de === hoje ? fracHoje : 1) : diasAtivos;
+  const media = base ? t.invest / base : 0;      // gasto médio por dia com anúncio no ar
+  const previsto = o.diaria * base;              // quanto a verba de hoje permitiria nesses dias
+  const pct = o.diaria ? media / o.diaria : 0;
+  const cls = !base ? "dentro" : pct > 1.1 ? "acima" : pct < 0.9 ? "abaixo" : "dentro";
+  const txtDif = !base ? "sem gasto no período" : Math.abs(pct - 1) < 0.1 ? "dentro da verba" : `${fPct.format(Math.abs(pct - 1)).replace(",0%", "%")} ${pct > 1 ? "acima" : "abaixo"} da verba`;
+  orcInfo = { diaria: o.diaria, previsto, pct, media, base, diaUnico };
+  const nDias = Math.round(diasAtivos);
+  box.className = `orcamento ${cls}`;
+  box.innerHTML = `
+    <div class="orc-linha">Orçamento: <b>${fBRL.format(o.diaria)}/dia</b> <span>(${nCamp}${o.sem_diaria ? `, ${o.sem_diaria} com verba total` : ""})</span> <span data-ajuda="orcamento"></span></div>
+    <div class="orc-barra" role="img" aria-label="Gasto ${fPct.format(pct)} da verba diária"><i style="width:${Math.min(100, pct * 100)}%${pct > 1 ? ";background:#E9C46A" : ""}"></i></div>
+    <div class="orc-linha">${diaUnico
+      ? `${per.atual.de === hoje ? "Previsto até agora" : "Era para gastar"} <b>${fBRL.format(previsto)}</b> · gastou <b>${fBRL.format(t.invest)}</b>`
+      : `Gasto médio <b>${fBRL.format(media)}/dia</b> <span>(em ${nDias === 1 ? "1 dia" : `${nDias} dias`} com anúncio no ar)</span>`} · <span class="orc-pct">${txtDif}</span></div>`;
+  box.hidden = false;
+  ligarAjuda(box);
+}
+
+function renderMeta(metas, t, per) {
+  const bloco = $("blocoMeta");
+  if (!metas || !Object.keys(metas).length) { bloco.hidden = true; return; }
+  bloco.hidden = false;
+  const hoje = hojeISO();
+  const [y, m] = per.atual.de.split("-").map(Number);
+  const diasMes = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const mesAtual = per.atual.de.slice(0, 7) === hoje.slice(0, 7);
+  const passados = mesAtual ? Number(hoje.slice(8, 10)) : diasMes;
+  $("metaSub").textContent = mesAtual ? `Dia ${passados} de ${diasMes}. A projeção considera o ritmo atual até o fim do mês.` : "Resultado do período em relação às metas mensais.";
+  const itens = [];
+  if (metas.conversoes) {
+    const proj = mesAtual ? (t.conv / passados) * diasMes : t.conv;
+    itens.push({ nome: `Meta de ${CONFIG.nomeConversao}`, pct: t.conv / metas.conversoes, texto: `${conv(t.conv)} de ${conv(metas.conversoes)}${mesAtual ? ` · projeção de ${conv(proj)} no mês` : ""}` });
+  }
+  if (metas.investimento) {
+    const proj = mesAtual ? (t.invest / passados) * diasMes : t.invest;
+    itens.push({ nome: "Orçamento do mês", pct: t.invest / metas.investimento, texto: `${fBRL0.format(t.invest)} de ${fBRL0.format(metas.investimento)}${mesAtual ? ` · projeção de ${fBRL0.format(proj)}` : ""}` });
+  }
+  if (metas.cpa) {
+    const ok = t.cpa != null && t.cpa <= metas.cpa;
+    itens.push({ nome: "Custo por contato ideal", pct: t.cpa ? Math.min(metas.cpa / t.cpa, 1) : 0, texto: `Atual ${t.cpa ? fBRL.format(t.cpa) : "–"} · alvo até ${fBRL.format(metas.cpa)} · ${ok ? "dentro da meta" : "acima da meta"}` });
+  }
+  $("metaGrid").innerHTML = itens.map((i) => `
+    <div class="cartao meta-item">
+      <div class="topo-meta"><h3>${esc(i.nome)}</h3><span class="pct">${Math.round(i.pct * 100)}%</span></div>
+      <div class="barra"><i style="width:${Math.min(100, Math.max(2, i.pct * 100))}%"></i></div>
+      <p>${esc(i.texto)}</p>
+    </div>`).join("");
+}
+
+let todasPalavras = [];
+/* ---------- Só no painel da agência: índice de qualidade + parcela de impressões ----------
+   Os dados vêm do painel da agência com o login do painel (a cliente não tem login, então nunca recebe esses dados) */
+let INDICES = null;
+const normIdx = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+function anotarQS(palavras) {
+  if (!INDICES?.palavras) return;
+  const mapa = new Map();
+  for (const k of INDICES.palavras) {
+    if (k.qs == null) continue;
+    const ch = `${normIdx(k.texto)}|${normIdx(k.grupo)}`;
+    const atual = mapa.get(ch);
+    if (!atual || k.qs < atual.qs) mapa.set(ch, k); // mesma palavra em mais de um tipo de correspondência: mostra a pior nota
+  }
+  for (const p of palavras) { const q = mapa.get(`${normIdx(p.palavra)}|${normIdx(p.grupo)}`); p.qsInfo = q || null; p.qs = q ? q.qs : null; }
+}
+const NIVEL_QS = { acima: ["bom", "acima da média"], media: ["med", "na média"], abaixo: ["ruim", "abaixo da média"] };
+function celQS(p) {
+  const q = p.qsInfo;
+  if (!q) return `<span class="qs-nd" title="O Google ainda não tem dado suficiente para dar nota a esta palavra">–</span>`;
+  const cls = q.qs >= 7 ? "bom" : q.qs >= 5 ? "med" : "ruim";
+  const ds = [["CTR esperada", q.ctr], ["Relevância do anúncio", q.anuncio], ["Experiência na página", q.pagina]]
+    .map(([n, v]) => `<i class="qs-d ${NIVEL_QS[v]?.[0] || ""}" title="${n}: ${NIVEL_QS[v]?.[1] || "sem dado"}"></i>`).join("");
+  return `<span class="qs ${cls}" title="Índice de qualidade ${q.qs}/10">${q.qs}<small>/10</small></span><span class="qs-ds">${ds}</span>`;
+}
+function pctIS(v) {
+  if (v == null) return "–";
+  if (v === 0.0999) return "&lt; 10%";
+  if (v === 0.9001) return "&gt; 90%";
+  return `${(v * 100).toFixed(2).replace(".", ",")}%`;
+}
+const NOME_REC = { SITELINK: "Sitelink", CALLOUT: "Frase de destaque", STRUCTURED_SNIPPET: "Snippet", CALL: "Ligação", LOCATION: "Local", IMAGE: "Imagem", AD_IMAGE: "Imagem", BUSINESS_NAME: "Nome da empresa", BUSINESS_LOGO: "Logo", PRICE: "Preço", PROMOTION: "Promoção", LEAD_FORM: "Formulário" };
+const MIN_REC = { SITELINK: ["Sitelinks", 4], CALLOUT: ["Frases de destaque", 4], STRUCTURED_SNIPPET: ["Snippets", 1], CALL: ["Ligação", 1], LOCATION: ["Local (Perfil da Empresa)", 1], IMAGE: ["Imagens", 1], BUSINESS_NAME: ["Nome da empresa", 1], BUSINESS_LOGO: ["Logo", 1] };
+const FORCA_AD = { EXCELLENT: "excelente", GOOD: "boa", AVERAGE: "média", POOR: "fraca", PENDING: "em análise", NO_ADS: "sem anúncio" };
+let filtroRec = "";
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-rec]"); if (!b) return; filtroRec = filtroRec === b.dataset.rec ? "" : b.dataset.rec; renderRecursos(); });
+function renderRecursos() {
+  const r = INDICES?.recursos;
+  $("blocoRec").hidden = !r || !!r.erro;
+  if (!r || r.erro) return;
+  const cont = r.contagem || {};
+  const tipoDe = (t) => (t === "AD_IMAGE" ? "IMAGE" : t);
+  $("recResumo").innerHTML = `<button type="button" class="rec-chip todos" data-rec="" aria-pressed="${!filtroRec}">Todos <b>${(r.itens || []).length}</b></button>` + Object.entries(MIN_REC).map(([t, [nome, min]]) => { const n = cont[t] || 0; return `<button type="button" class="rec-chip ${n >= min ? "ok" : "falta"}" data-rec="${t}" aria-pressed="${filtroRec === t}" title="${n >= min ? "No recomendado" : `Recomendado: ${min} ou mais`} · clique para filtrar">${nome} <b>${n}</b></button>`; }).join("");
+  const itens = [...(r.itens || [])].filter((i) => !filtroRec || tipoDe(i.tipo) === filtroRec).sort((a, b) => (a.tipo > b.tipo ? 1 : a.tipo < b.tipo ? -1 : b.imp - a.imp));
+  const porTipo = {}; for (const i of itens) if (i.ctr != null && i.imp >= 50) (porTipo[i.tipo] ||= []).push(i.ctr);
+  const media = Object.fromEntries(Object.entries(porTipo).map(([t, l]) => [t, l.reduce((x, y) => x + y, 0) / l.length]));
+  $("tRec").innerHTML = itens.length ? itens.map((i) => { const fraco = i.ctr != null && i.imp >= 100 && media[i.tipo] && i.ctr < media[i.tipo] * 0.6; return `<tr><td>${NOME_REC[i.tipo] || esc(i.tipo)}</td><td>${i.img ? `<a href="${esc(i.img)}" target="_blank" rel="noopener" class="rec-mini" title="Abrir a imagem"><img src="${esc(i.img)}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>` : ""}${esc(i.texto || "–")}</td><td>${i.nivel === "conta" ? "toda a conta" : esc(i.campanha)}</td><td>${fNum.format(i.imp)}</td><td>${fNum.format(i.cliques)}</td><td class="${fraco ? "fraco" : ""}" title="${fraco ? "CTR bem abaixo dos outros do mesmo tipo" : ""}">${i.ctr == null ? "–" : `${(i.ctr * 100).toFixed(1).replace(".", ",")}%`}</td><td>${fNum1.format(i.conv)}</td></tr>`; }).join("") : `<tr><td colspan="7" class="vazio">${filtroRec ? `A conta não tem ${(MIN_REC[filtroRec]?.[0] || "esse recurso").toLowerCase()} ativos. A IA considera isso nas recomendações.` : "A conta não tem recursos ativos."}</td></tr>`;
+  const f = (r.forca || []).map((x) => `${esc(x.grupo)}: <b>${FORCA_AD[x.forca] || esc(x.forca)}</b>`).join(" · ");
+  $("recForca").innerHTML = `${(r.avisos || []).length ? `<b>⚠️ Não consegui ler tudo agora</b> (${esc(r.avisos.join(" | "))}). A lista acima pode estar incompleta: recarregue em 1 minuto. ` : ""}${f ? `Força dos anúncios: ${f}. ` : ""}${(r.faltando || []).length ? `Faltando ou abaixo do recomendado: <b>${r.faltando.map((x) => esc(x.nome)).join(", ")}</b>. A IA já considera isso nas recomendações.` : "Todos os tipos principais estão presentes."}`;
+}
+function renderIS() {
+  const d = INDICES;
+  const linhas = d ? [...(d.conta && d.campanhas.length > 1 ? [{ nome: "Total da conta", ...d.conta, total: true }] : []), ...d.campanhas] : [];
+  $("blocoIS").hidden = !linhas.length;
+  if (!linhas.length) return;
+  const perd = ["perd_class", "perd_class_sup", "perd_class_1a", "perd_orc", "perd_orc_sup", "perd_orc_1a"];
+  const cols = ["is", "is_sup", "is_1a", ...perd];
+  $("tIS").innerHTML = linhas.map((l) => `<tr${l.total ? ' style="font-weight:600"' : ""}><td>${esc(l.nome)}${l.status && l.status !== "ENABLED" ? ' <span class="tag">pausada</span>' : ""}</td>${cols.map((c) => `<td class="${perd.includes(c) && l[c] >= 0.3 ? "perda-alta" : ""}">${pctIS(l[c])}</td>`).join("")}</tr>`).join("");
+  const b = d.conta || d.campanhas[0];
+  const fr = (v) => (v == null ? "–" : `${Math.round(v * 100)}%`);
+  let txt = `Leitura: o anúncio apareceu em <b>${b.is === 0.0999 ? "menos de 10%" : fr(b.is)}</b> das vezes que podia.`;
+  if (b.perd_class != null || b.perd_orc != null) {
+    txt += ` Perdeu <b>${fr(b.perd_class)}</b> por classificação e <b>${fr(b.perd_orc)}</b> por orçamento.`;
+    if ((b.perd_class || 0) > (b.perd_orc || 0) + 0.1) txt += " O que mais trava é a classificação: lance e índice de qualidade (anúncio, palavra e página) pesam mais que a verba.";
+    else if ((b.perd_orc || 0) > (b.perd_class || 0) + 0.1) txt += " O que mais trava é o orçamento: falta verba para aparecer mais.";
+    else txt += " Classificação e orçamento pesam parecido.";
+  }
+  $("leituraIS").innerHTML = txt;
+}
+// ---------- Só no painel da agência: cliques inválidos que o Google filtrou (worker: secoes=invalidos) ----------
+async function carregarInvalidos(per) {
+  if (typeof NO_PAINEL === "undefined" || !NO_PAINEL || new URLSearchParams(location.search).has("demo")) return;
+  let linhas = [];
+  try { const d = await buscar(per, "invalidos"); linhas = d.erros?.invalidos ? [] : d.invalidos || []; } catch { linhas = []; }
+  renderInvalidos(linhas);
+}
+function renderInvalidos(linhas) {
+  const box = $("blocoIVT");
+  if (!box) return;
+  box.hidden = !linhas.length;
+  if (!linhas.length) return;
+  const tot = linhas.reduce((a, l) => ({ cliques: a.cliques + l.cliques, invalidos: a.invalidos + l.invalidos }), { cliques: 0, invalidos: 0 });
+  tot.taxa = tot.cliques + tot.invalidos ? tot.invalidos / (tot.cliques + tot.invalidos) : 0;
+  const pc = (v) => `${(v * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
+  const lin = (nome, x, forte) => `<tr${forte ? ' style="font-weight:600"' : ""}><td>${esc(nome)}</td><td>${fNum.format(x.cliques)}</td><td>${fNum.format(x.invalidos)}</td><td class="${x.taxa >= 0.15 ? "perda-alta" : ""}">${pc(x.taxa)}</td></tr>`;
+  $("tIVT").innerHTML = (linhas.length > 1 ? lin("Total da conta", tot, true) : "") + linhas.map((l) => lin(l.campanha, l)).join("");
+  let txt = tot.invalidos
+    ? `Leitura: no período o Google barrou <b>${fNum.format(tot.invalidos)}</b> clique${tot.invalidos === 1 ? "" : "s"} inválido${tot.invalidos === 1 ? "" : "s"} (<b>${pc(tot.taxa)}</b> de todos os cliques) e não cobrou por eles.`
+    : "Leitura: nenhum clique inválido no período.";
+  if (tot.taxa >= 0.15) txt += " Taxa acima do comum: vale olhar locais, horários e termos de pesquisa em busca de tráfego estranho.";
+  else if (tot.invalidos) txt += " Taxa dentro do normal: a proteção automática do Google está funcionando.";
+  txt += " Os créditos devolvidos depois do fechamento do mês e a economia estimada ficam no cartão “Tráfego inválido” da Visão geral do Google Ads (o Google ainda não liberou esses dois números na API).";
+  $("leituraIVT").innerHTML = txt;
+}
+function renderDepoisClique() {
+  const d = INDICES?.depois_clique;
+  $("blocoDC").hidden = !d || (!d.erro && !d.carregando && !d.total?.sessoes);
+  if (!d || $("blocoDC").hidden) return;
+  if (d.carregando) { $("tDC").innerHTML = ""; $("leituraDC").innerHTML = "Buscando os números no GA4 em segundo plano (o GA4 desta conta está lento). Recarregue em 1 minuto. Depois disso ficam guardados e abrem na hora."; return; }
+  if (d.erro) { $("tDC").innerHTML = ""; $("leituraDC").innerHTML = `Não consegui ler o GA4 agora (${esc(d.erro)}). O resto do painel segue normal.`; return; }
+  const p = (v) => (v == null ? "–" : `${Math.round(v * 100)}%`);
+  const t = (s) => (s == null ? "–" : s >= 60 ? `${Math.floor(s / 60)}min ${String(s % 60).padStart(2, "0")}s` : `${s}s`);
+  const ref = d.total;
+  const lin = (nome, x, forte) => {
+    const ruim = (k, lim) => x.sessoes >= 20 && x[k] != null && ref[k] && x[k] < ref[k] * lim;
+    return `<tr${forte ? ' style="font-weight:600"' : ""}><td>${esc(nome)}</td><td>${fNum.format(x.sessoes)}</td><td class="${ruim("engajamento", 0.8) ? "ruim-dc" : ""}">${p(x.engajamento)}</td><td class="${ruim("tempo", 0.7) ? "ruim-dc" : ""}">${t(x.tempo)}</td><td class="${ruim("rolagem", 0.7) ? "ruim-dc" : ""}">${p(x.rolagem)}</td><td class="${ruim("contato", 0.7) ? "ruim-dc" : ""}">${p(x.contato)}</td></tr>`;
+  };
+  const pags = (d.paginas || []).filter((x) => x.sessoes >= 3);
+  $("tDC").innerHTML = lin("Total (veio do anúncio)", d.total, true)
+    + (d.aparelhos || []).map((a) => lin(a.nome, a)).join("")
+    + (pags.length > 1 ? `<tr class="sep"><td colspan="6">Por página de entrada</td></tr>` + pags.map((a) => lin(a.pagina, a)).join("") : "");
+  const L = [];
+  const tot = d.total, cel = (d.aparelhos || []).find((a) => a.nome === "Celular"), pc = (d.aparelhos || []).find((a) => a.nome === "Computador");
+  if (tot.sessoes < 50) L.push("Poucas visitas no período: leia como indício, não como certeza.");
+  if (tot.rolagem != null && tot.rolagem < 0.35) L.push(`Só <b>${p(tot.rolagem)}</b> chegam ao fim da página: o botão de contato precisa aparecer antes, logo no começo.`);
+  if (cel && pc && cel.sessoes >= 20 && pc.sessoes >= 20 && cel.engajamento != null && pc.engajamento != null && pc.engajamento - cel.engajamento > 0.15) L.push(`No celular o engajamento é <b>${p(cel.engajamento)}</b> contra <b>${p(pc.engajamento)}</b> no computador: vale revisar a página no celular (velocidade e primeira tela).`);
+  if (d.site?.engajamento != null && tot.engajamento != null && d.site.engajamento - tot.engajamento > 0.1) L.push(`Quem vem do anúncio engaja menos (<b>${p(tot.engajamento)}</b>) que a média do site (<b>${p(d.site.engajamento)}</b>): a promessa do anúncio pode não bater com a página, ou estão entrando buscas fracas.`);
+  if (tot.tempo != null && tot.tempo >= 40 && tot.contato != null && tot.contato < 0.05) L.push(`As pessoas leem (<b>${t(tot.tempo)}</b> de atenção) mas poucas clicam em contato (<b>${p(tot.contato)}</b>): falta chamada clara ou confiança perto do botão.`);
+  if (!L.length || (L.length === 1 && tot.sessoes < 50)) L.push("Comportamento saudável: quem chega pelo anúncio fica e interage com a página.");
+  $("leituraDC").innerHTML = `${d.aviso ? `<b>${esc(d.aviso)}.</b> ` : ""}Leitura: ${L.join(" ")} Em vermelho, o que está bem abaixo do total. A IA usa estes números nas recomendações e nas análises.`;
+}
+async function carregarIndices(per) {
+  if (typeof NO_PAINEL === "undefined" || !NO_PAINEL || new URLSearchParams(location.search).has("demo")) return;
+  let tk = null;
+  try { tk = sessionStorage.getItem("painel-agencia-token"); } catch {}
+  if (!tk) return;
+  try {
+    const base = new URL(CONFIG.saldo).origin;
+    const r = await fetch(`${base}/google/indices?codigo=${encodeURIComponent(CONFIG.cliente)}&de=${per.de}&ate=${per.ate}`, { headers: { Authorization: `Bearer ${tk}` }, cache: "no-store" });
+    INDICES = r.ok ? await r.json() : null;
+  } catch { INDICES = null; }
+  $("legendaQS").hidden = !INDICES;
+  renderPalavras(todasPalavras);
+  renderIS();
+  renderRecursos();
+  renderDepoisClique();
+}
+let mostrarTodas = false;
+let ordem = { campo: "invest", dir: -1 }; // -1 = do maior para o menor
+
+function ordenarPalavras(palavras) {
+  const c = ordem.campo;
+  const valor = (p) => (c === "cpa" ? (p.conv > 0 ? p.invest / p.conv : null) : p[c]);
+  return [...palavras].sort((x, y) => {
+    if (c === "palavra" || c === "grupo") return String(x[c] || "").localeCompare(String(y[c] || ""), "pt-BR") * ordem.dir;
+    const a = valor(x), b = valor(y);
+    if (a == null && b == null) return 0;
+    if (a == null) return 1;   // sem custo por contato fica sempre no fim
+    if (b == null) return -1;
+    return (a - b) * ordem.dir;
+  });
+}
+
+function marcarCabecalho() {
+  document.querySelectorAll("th.ord").forEach((th) => {
+    const ativo = th.dataset.ord === ordem.campo;
+    if (ativo) th.setAttribute("aria-sort", ordem.dir === -1 ? "descending" : "ascending");
+    else th.removeAttribute("aria-sort");
+    th.querySelector(".seta").textContent = ativo ? (ordem.dir === -1 ? "▼" : "▲") : "";
+  });
+}
+
+function renderPalavras(palavras) {
+  anotarQS(palavras);
+  todasPalavras = palavras;
+  palavras = ordenarPalavras(palavras);
+  marcarCabecalho();
+  const lista = mostrarTodas ? palavras : palavras.slice(0, 10);
+  if (!palavras.length) {
+    $("tPalavras").innerHTML = `<tr><td colspan="8" class="vazio">Nenhuma palavra-chave com gasto no período.</td></tr>`;
+    $("tTotal").innerHTML = "";
+    $("verMais").hidden = true;
+    return;
+  }
+  $("tPalavras").innerHTML = lista.map((p) => `
+    <tr>
+      <td>${esc(p.palavra)}${p.invest > 0 && p.conv === 0 && p.cliques >= 3 ? '<span class="tag">sem contato ainda</span>' : ""}</td>
+      <td>${esc(p.grupo || "–")}</td>
+      <td class="col-qs">${celQS(p)}</td>
+      <td>${fNum.format(p.impressoes)}</td>
+      <td>${fNum.format(p.cliques)}</td>
+      <td>${conv(p.conv)}</td>
+      <td>${p.conv > 0 ? fBRL.format(p.invest / p.conv) : "–"}</td>
+      <td>${fBRL.format(p.invest)}</td>
+    </tr>`).join("");
+  const tt = palavras.reduce((s, p) => ({ i: s.i + p.impressoes, c: s.c + p.cliques, v: s.v + p.conv, g: s.g + p.invest }), { i: 0, c: 0, v: 0, g: 0 });
+  $("tTotal").innerHTML = `<tr><td>Total</td><td></td><td class="col-qs"></td><td>${fNum.format(tt.i)}</td><td>${fNum.format(tt.c)}</td><td>${conv(tt.v)}</td><td>${tt.v ? fBRL.format(tt.g / tt.v) : "–"}</td><td>${fBRL.format(tt.g)}</td></tr>`;
+  $("verMais").hidden = palavras.length <= 10;
+  $("verMais").textContent = mostrarTodas ? "Mostrar só as 10 principais" : `Ver todas as ${palavras.length} palavras`;
+}
+
+const MAPA_BR = { viewBox: "0 0 613 639", estados: [["ac","Acre","M31 238 29 238 29 236 29 235 27 234 28 233 27 231 26 230 20 229 13 229 13 228 16 226 16 224 17 223 17 222 16 221 15 221 13 218 13 217 12 217 11 216 10 214 8 212 7 208 6 207 4 206 4 205 5 205 5 204 5 203 3 202 2 201 0 200 0 199 1 199 1 198 1 197 4 196 5 196 5 194 4 193 21 200 45 206 57 209 84 223 112 235 115 237 113 238 111 239 108 242 107 243 106 243 105 243 104 244 103 245 100 246 99 248 99 249 98 249 97 248 96 248 94 248 93 249 92 249 92 250 90 253 86 255 85 255 83 256 82 256 82 254 81 254 77 253 72 253 67 253 66 253 64 252 60 254 58 255 56 254 55 253 53 254 53 236 53 235 54 232 53 231 54 230 55 229 54 229 51 232 49 233 47 235 45 236 44 237 43 238Z"],["al","Alagoas","M562 231 562 230 561 229 560 229 559 229 559 227 560 226 561 225 563 225 565 221 566 220 567 221 569 221 570 221 572 223 574 225 576 227 578 227 580 226 583 227 585 227 587 225 588 226 589 224 592 222 593 220 595 220 598 221 600 220 602 220 604 220 606 221 607 221 604 226 599 231 596 235 593 239 589 242 588 244 587 246 587 245 583 242 582 242 581 241 579 240 578 238 572 234 569 234Z"],["ap","Amapá","M345 100 344 100 342 100 339 100 338 99 338 97 336 96 336 94 335 92 334 92 334 91 334 88 331 85 330 85 329 85 328 82 328 80 327 78 326 76 326 74 326 71 324 70 322 68 321 65 321 64 322 64 321 63 318 60 317 60 316 61 315 61 314 60 313 59 312 59 311 58 311 57 310 56 308 55 307 55 303 54 302 55 301 55 301 54 300 53 301 48 301 47 301 45 300 44 301 44 302 44 302 45 301 45 302 46 303 46 304 46 304 47 305 48 307 49 311 49 314 48 314 47 316 46 316 45 317 46 320 47 321 47 323 46 325 47 324 48 327 48 328 48 329 48 330 48 331 46 333 45 335 43 335 42 335 41 338 35 338 33 339 32 340 32 344 26 344 25 345 24 347 22 347 20 349 19 350 18 351 18 351 19 352 21 351 16 351 14 354 17 355 18 356 19 357 20 357 22 358 21 358 22 358 30 359 34 362 40 364 49 368 54 369 54 372 54 375 55 376 56 377 58 377 62 375 63 374 63 373 63 375 63 376 63 376 64 371 68 370 70 368 72 366 76 363 79 362 80 361 79 360 80 358 83 357 83 356 84 354 86 353 88 352 90 351 90 348 94 348 96 348 98 346 100 345 100ZM369 53 368 53 367 51 367 50 367 49 369 49 370 52 369 53ZM371 71 371 70 372 69 373 68 374 69 375 68 374 70 373 70 371 71ZM375 68 374 67 374 66 376 66 376 67 375 68ZM367 49 367 48 368 48 369 48 369 49 367 49Z"],["am","Amazonas","M166 48 167 48 168 49 169 48 170 48 170 49 171 51 172 51 173 51 174 51 176 52 177 52 176 56 175 57 178 61 180 66 180 68 181 69 181 70 179 71 179 73 180 74 179 77 179 78 179 83 180 85 181 86 182 87 183 91 183 92 182 93 180 93 180 94 185 99 187 100 189 102 190 104 192 103 194 104 194 102 194 100 195 98 194 96 195 93 196 92 197 91 199 91 200 90 201 90 204 91 206 93 207 95 209 95 210 95 212 94 214 93 214 92 213 91 213 90 213 89 214 87 214 86 216 83 218 79 236 79 237 83 236 85 237 87 237 88 239 89 238 90 238 92 240 94 241 94 243 95 244 97 244 98 249 102 253 105 254 106 255 107 257 107 259 109 262 109 263 109 264 110 264 111 266 112 268 114 270 116 271 117 272 116 274 116 274 117 275 119 246 183 245 184 243 185 243 186 243 187 244 190 245 191 247 192 247 194 247 196 248 196 247 197 247 198 247 199 247 200 247 201 245 202 245 203 244 204 244 205 245 206 245 208 244 212 243 218 242 218 194 219 194 218 193 218 192 217 190 218 190 220 189 220 186 219 185 216 184 216 183 216 182 212 179 211 178 210 177 208 176 208 174 207 164 207 162 209 160 210 161 211 160 211 158 212 157 213 157 214 157 215 158 215 157 216 156 217 154 218 154 220 155 222 151 221 149 222 147 223 146 223 145 222 144 222 142 223 142 224 142 226 140 229 139 229 138 229 138 226 137 226 135 227 134 228 133 229 132 229 131 229 131 230 130 230 129 231 127 229 126 229 123 229 119 229 119 230 117 232 115 233 112 235 84 223 57 209 45 206 21 200 4 193 3 192 4 189 5 188 10 184 13 184 14 182 14 181 12 177 13 176 14 173 15 172 16 171 17 170 17 168 17 167 17 165 18 162 22 160 24 159 25 158 26 156 28 156 30 155 33 152 35 152 37 152 41 151 43 150 45 150 48 150 49 149 50 147 51 146 53 147 54 147 55 147 56 146 58 146 58 147 58 148 60 149 63 149 64 148 63 148 65 143 71 106 72 103 71 98 72 98 70 97 69 94 69 93 69 92 69 90 67 89 64 87 62 85 62 73 66 73 68 72 71 71 74 72 75 73 76 72 76 70 76 69 75 67 74 66 73 65 72 66 69 65 65 66 65 56 66 56 67 55 70 54 73 55 92 55 91 55 90 55 90 53 91 51 92 52 93 53 94 55 95 55 97 54 99 52 100 50 103 49 104 49 105 52 107 54 108 55 108 57 109 59 108 62 108 64 112 63 120 70 121 71 123 71 126 70 127 68 129 67 132 67 133 68 133 69 132 71 132 72 133 72 134 71 135 70 135 69 136 68 137 68 138 68 138 67 139 65 139 64 141 64 144 62 145 63 146 63 147 62 148 60 150 59 152 59 155 58 155 57 156 54 156 53 156 52 157 51 159 51 160 51 163 49 164 49 166 49Z"],["ba","Bahia","M528 366 527 365 528 363 528 362 523 359 523 358 523 357 523 356 522 356 522 352 523 348 524 348 526 348 527 347 527 346 527 343 532 339 533 336 533 335 532 334 531 333 530 333 528 331 525 331 523 330 521 329 518 328 516 328 515 329 513 330 511 329 510 330 510 326 503 319 499 320 497 319 496 319 493 318 491 316 490 316 486 313 484 312 482 312 480 312 478 313 477 314 471 313 471 312 470 311 471 310 472 307 471 306 469 306 467 306 465 305 464 305 460 307 455 310 455 311 451 313 449 313 448 315 447 316 445 317 444 316 442 319 441 320 439 319 438 320 438 321 436 321 437 318 437 315 438 313 439 313 438 311 438 310 438 309 439 308 439 307 435 304 434 301 433 297 433 296 434 292 436 291 436 290 435 289 434 289 435 286 436 285 434 282 434 281 435 279 435 278 435 277 433 277 432 276 432 275 432 272 432 271 434 270 435 269 436 268 435 267 434 267 433 267 433 266 433 265 435 265 436 264 436 263 434 262 431 262 429 260 428 259 429 258 430 257 431 253 432 253 433 253 434 252 432 250 433 250 436 247 440 245 440 244 441 243 443 243 445 245 446 246 446 248 448 250 452 252 454 252 456 252 457 250 458 250 459 249 460 248 462 247 464 247 465 248 466 248 469 245 472 240 473 239 473 238 474 236 473 235 471 230 471 229 474 228 476 228 478 228 478 229 479 229 481 229 482 228 483 229 485 230 486 231 489 231 491 230 492 230 493 229 495 227 497 227 498 227 499 226 501 226 502 226 504 225 504 222 506 222 507 222 508 221 509 219 510 218 512 218 514 218 517 220 517 223 518 225 520 226 520 228 519 229 521 230 522 230 523 229 526 228 527 224 528 223 529 224 532 223 533 222 533 221 533 220 535 219 536 217 538 217 540 215 541 215 542 216 543 217 544 218 547 219 550 219 551 220 552 222 553 222 553 220 554 220 555 220 555 221 554 222 555 222 555 223 557 224 557 225 558 228 559 229 560 229 561 229 562 230 562 231 561 232 562 234 563 237 565 238 566 240 566 243 565 244 565 245 566 248 565 249 562 250 561 249 559 249 559 250 558 251 558 252 559 254 560 254 561 256 562 257 563 258 562 259 562 260 563 260 565 261 565 262 566 262 567 263 570 262 571 262 571 263 567 271 563 277 562 279 557 285 555 286 554 286 554 284 555 284 555 283 554 281 552 281 552 280 551 279 551 280 550 282 550 283 549 283 548 281 549 281 549 280 548 282 549 283 550 283 551 284 550 285 549 287 549 288 548 289 547 290 547 291 547 292 546 291 546 292 545 294 546 293 546 294 547 294 546 295 547 296 547 297 546 299 547 303 546 303 545 303 545 304 546 304 547 303 547 300 548 300 548 302 547 305 546 310 545 312 546 314 546 317 547 322 548 328 549 332 546 338 545 345 544 346 544 349 543 353 543 355 544 359 544 361 542 364 540 365 539 365 537 369 536 371 528 366ZM550 288 550 286 551 286 552 285 552 284 551 284 552 284 553 285 550 288ZM548 294 547 294 547 293 546 293 546 292 548 292 548 293 548 294Z"],["ce","Ceará","M574 157 569 159 567 161 563 167 562 169 561 171 561 172 560 174 558 175 558 177 557 177 556 176 555 176 554 177 553 180 553 181 553 182 554 181 554 182 553 183 552 186 553 187 552 189 551 189 551 190 551 191 552 192 552 194 553 194 554 195 554 196 552 199 551 200 551 201 550 201 549 202 547 204 545 204 545 203 544 202 543 202 542 201 541 200 539 199 537 197 533 196 532 196 530 197 528 197 523 197 523 196 522 195 522 194 523 191 525 189 525 188 524 187 521 186 520 186 519 183 518 178 517 175 516 167 516 166 515 166 516 165 517 163 516 160 515 158 516 157 515 153 516 152 516 151 514 149 514 148 511 141 509 136 509 135 509 134 510 132 511 130 512 129 512 128 511 128 512 127 519 127 522 126 524 125 531 126 533 127 535 129 539 131 541 132 545 135 547 135 549 137 552 139 554 140 557 143 558 143 561 147 565 150 567 152 568 153 569 154 570 154 573 155 574 156Z"],["df","Distrito Federal","M417 334 402 334 402 331 403 329 403 325 415 325 417 327 417 329 416 331 416 333Z"],["es","Espírito Santo","M502 412 502 411 502 409 503 408 502 405 502 404 504 402 509 402 510 402 511 399 512 397 513 395 513 393 514 392 516 390 517 387 516 385 515 382 514 381 513 380 513 381 512 380 512 379 514 379 515 380 516 379 517 379 516 377 515 377 515 376 515 375 515 373 515 372 513 372 513 371 514 369 516 368 517 368 518 368 519 368 517 365 519 366 521 365 522 365 523 364 524 364 527 365 528 366 536 371 535 375 535 377 535 381 536 387 535 390 534 393 531 394 531 395 529 398 528 402 527 403 526 403 525 404 527 404 525 409 521 413 521 412 519 413 518 414 518 416 518 417 516 419 516 420 514 419 511 419 507 418 504 417 504 412Z"],["go","Goiás","M417 334 416 333 416 331 417 329 417 327 415 325 403 325 403 329 402 331 402 334 417 334 416 336 417 337 416 339 415 340 415 342 415 343 416 343 418 344 419 349 417 352 414 355 413 357 414 358 415 358 417 358 417 359 418 360 417 361 417 362 416 363 417 367 414 369 413 369 412 370 412 371 407 374 406 373 402 371 401 372 399 372 398 372 394 372 392 371 388 374 385 376 384 376 383 375 381 375 378 376 375 376 372 377 370 377 368 379 367 382 367 383 366 384 365 384 364 384 363 385 362 387 361 389 362 390 361 390 360 389 358 387 354 387 353 385 351 385 349 384 346 383 345 382 342 381 342 380 340 379 339 379 336 378 334 378 330 377 330 376 331 375 332 373 329 372 328 372 327 372 327 371 327 368 327 366 326 364 326 361 325 358 325 354 328 350 328 348 329 347 331 346 333 344 334 342 334 340 335 339 336 338 337 337 337 335 339 334 340 332 343 331 345 331 346 330 348 326 348 325 349 321 349 320 351 318 353 317 354 317 355 318 356 317 358 316 359 313 360 310 360 309 359 308 360 305 362 302 361 297 363 296 364 293 366 290 366 289 366 286 367 285 367 284 367 283 368 283 368 281 369 279 370 277 371 277 371 279 370 281 369 283 372 283 374 284 378 285 381 286 385 288 387 282 389 279 390 278 391 280 392 282 393 285 394 288 395 288 396 288 396 287 396 286 399 286 404 286 404 287 403 288 407 290 410 290 411 290 411 287 412 287 413 290 414 290 415 289 418 287 422 286 424 286 427 285 428 284 434 282 436 285 435 286 434 289 435 289 436 290 436 291 434 292 433 296 433 297 434 301 435 304 439 307 438 309 438 310 438 311 439 313 438 313 437 315 436 316 433 316 432 314 429 313 428 314 429 318 428 319 425 318 424 318 423 321 424 321 424 322 423 323 423 324 423 326 423 327 424 327 424 331 424 332 421 333 418 334Z"],["ma","Maranhão","M459 129 459 130 457 132 456 132 456 133 458 132 459 130 461 129 462 128 463 121 464 121 465 120 467 120 468 119 468 120 468 121 468 122 466 124 463 125 463 126 464 126 464 125 466 125 466 126 465 126 465 127 470 122 471 122 473 121 477 121 477 119 480 119 481 119 484 120 485 120 487 122 489 122 490 123 492 124 494 125 496 125 496 126 498 126 500 126 501 125 500 125 502 125 502 126 502 127 503 128 502 129 500 132 496 136 493 136 492 136 489 139 489 141 488 143 487 145 486 147 485 147 484 148 485 150 486 151 486 152 486 153 485 156 486 159 487 162 487 164 487 165 483 169 482 172 483 174 483 176 485 178 486 179 487 180 487 181 486 183 486 184 485 186 484 187 482 188 481 187 480 187 478 188 476 188 474 186 473 186 472 186 471 187 469 187 468 187 466 189 466 190 465 191 463 193 461 194 458 196 457 197 456 197 454 198 453 199 450 199 448 200 445 202 444 205 444 208 443 210 442 213 441 214 441 215 440 218 438 219 438 221 438 223 439 226 441 229 440 230 440 231 440 238 438 240 438 241 438 243 437 242 436 241 435 241 434 241 433 241 432 241 431 239 430 236 427 234 427 233 429 231 429 230 425 228 424 227 424 226 424 224 423 223 421 223 420 223 421 222 423 219 423 218 424 215 424 214 425 213 426 213 430 213 429 211 430 208 430 206 428 205 424 206 422 207 419 204 418 203 415 199 414 199 414 198 414 197 414 196 414 195 413 195 412 195 410 194 410 193 412 193 414 191 414 189 414 188 414 186 416 180 416 179 415 178 415 177 415 173 415 172 414 168 413 167 410 166 409 166 408 165 408 164 406 163 405 164 404 164 401 162 400 162 398 163 395 165 394 165 409 153 411 154 413 153 414 151 415 149 416 148 417 145 418 145 420 143 421 141 421 139 423 135 425 133 426 131 427 130 427 129 427 127 428 126 427 125 431 121 431 120 431 117 433 116 433 115 434 112 434 111 434 110 433 110 432 110 432 109 434 109 434 108 435 104 435 102 435 101 436 101 437 101 437 100 437 99 438 99 439 100 439 102 441 102 441 100 442 103 443 103 443 102 444 102 446 102 446 103 445 105 446 106 447 104 447 103 448 103 448 104 447 105 447 106 447 109 448 109 449 108 449 107 450 105 451 105 454 105 455 104 455 105 454 107 454 108 454 107 456 107 456 109 458 110 459 110 460 111 461 113 461 114 459 117 458 118 459 117 461 115 462 115 462 116 463 118 463 119 462 120 461 120 459 122 460 123 458 125 458 129 459 129ZM459 130 459 129 460 127 459 126 460 126 460 124 461 124 461 127 461 128 460 128 459 130ZM453 104 453 103 453 102 454 102 455 102 455 103 453 104ZM457 108 456 108 456 107 457 106 458 106 458 107 458 108 457 108ZM442 103 443 100 443 103 442 103Z"],["mt","Mato Grosso","M207 296 209 295 213 292 213 290 215 286 216 285 217 284 218 284 218 283 219 281 221 279 221 277 221 275 221 274 221 271 219 268 218 268 217 264 217 263 219 262 220 260 219 256 218 255 217 255 213 255 212 254 195 254 196 245 194 242 194 240 194 239 195 236 195 234 196 232 195 230 195 229 194 228 194 227 195 222 196 221 195 220 194 219 242 218 243 218 244 212 245 208 245 206 244 205 244 204 245 203 245 202 247 201 247 200 247 199 247 198 247 197 248 196 249 197 252 201 252 203 253 207 255 209 255 211 255 213 256 215 256 218 258 219 261 222 264 223 265 224 265 225 265 226 266 226 267 226 268 226 269 227 269 228 269 229 271 228 274 230 308 232 371 236 371 237 370 238 369 240 369 243 368 244 366 249 365 252 365 255 363 261 363 262 365 263 365 264 364 265 364 266 365 268 364 271 364 273 365 273 365 276 365 279 366 282 367 283 367 284 367 285 366 286 366 289 366 290 364 293 363 296 361 297 362 302 360 305 359 308 360 309 360 310 359 313 358 316 356 317 355 318 354 317 353 317 351 318 349 320 349 321 348 325 348 326 346 330 345 331 343 331 340 332 339 334 337 335 337 337 336 338 335 339 334 340 334 342 333 344 331 346 329 347 328 348 328 350 325 354 325 358 326 361 326 364 327 366 326 367 325 366 324 366 321 366 320 367 316 366 314 365 313 365 313 364 314 361 316 360 318 354 316 354 311 360 310 360 307 361 306 361 306 360 306 359 304 358 302 358 300 359 299 360 294 361 293 360 292 359 289 358 288 357 288 356 287 356 284 355 282 354 281 353 279 353 277 353 276 354 274 355 272 355 270 355 268 356 268 357 266 360 264 362 258 364 256 363 255 362 254 362 254 361 253 360 254 359 252 357 250 358 249 357 248 356 246 355 244 354 244 353 243 350 243 348 243 344 244 343 245 342 245 340 245 338 244 338 244 339 243 339 216 338 215 325 210 319 215 319 214 311 212 306 211 304 212 303 212 302 213 301 211 298 208 297Z"],["ms","Mato Grosso do Sul","M359 400 359 403 357 404 356 404 355 404 354 405 352 408 351 408 350 409 350 410 350 413 347 417 346 417 346 418 346 420 346 421 345 423 343 425 343 426 343 427 341 428 341 430 339 431 338 434 336 436 328 440 327 441 326 443 326 444 320 446 319 447 318 449 318 450 317 454 316 455 314 456 313 456 311 464 311 465 309 467 306 464 303 462 299 464 298 465 296 466 294 466 291 466 290 465 290 461 290 460 289 459 289 457 289 455 288 454 288 451 287 449 287 446 287 444 287 443 286 442 285 441 285 439 284 437 281 437 280 437 278 437 276 435 275 433 274 433 271 436 270 436 269 436 268 437 266 436 263 435 260 436 256 435 256 434 254 434 253 434 250 434 251 426 251 424 251 422 252 421 253 415 252 413 252 411 251 410 251 411 250 407 249 405 248 403 248 402 252 399 252 398 248 395 254 383 255 383 254 381 257 370 258 369 254 363 254 362 255 362 256 363 258 364 264 362 266 360 268 357 268 356 270 355 272 355 274 355 276 354 277 353 279 353 281 353 282 354 284 355 287 356 288 356 288 357 289 358 292 359 293 360 294 361 299 360 300 359 302 358 304 358 306 359 306 360 306 361 307 361 310 360 311 360 316 354 318 354 316 360 314 361 313 364 313 365 314 365 316 366 320 367 321 366 324 366 325 366 326 367 327 366 327 368 327 371 327 372 328 372 329 372 332 373 331 375 330 376 330 377 334 378 336 378 339 379 340 379 342 380 342 381 345 382 346 383 349 384 351 385 353 385 354 387 358 387 360 389 361 390 360 390 359 394 360 397Z"],["mg","Minas Gerais","M528 366 527 365 524 364 523 364 522 365 521 365 519 366 517 365 519 368 518 368 517 368 516 368 514 369 513 371 513 372 515 372 515 373 515 375 515 376 515 377 516 377 517 379 516 379 515 380 514 379 512 379 512 380 513 381 513 380 514 381 515 382 516 385 517 387 516 390 514 392 513 393 513 395 512 397 511 399 510 402 509 402 504 402 502 404 502 405 503 408 502 409 502 411 502 412 499 414 498 414 498 415 496 422 494 425 494 426 495 426 496 427 495 427 493 428 483 433 482 433 482 432 479 432 478 432 477 433 476 433 472 433 467 435 466 436 465 436 464 436 462 436 459 438 456 438 456 439 454 440 452 440 450 441 449 442 447 443 445 443 442 443 442 442 443 442 442 442 441 444 442 444 442 445 441 446 439 447 439 446 435 447 433 447 432 447 430 443 431 443 431 441 429 440 427 439 426 437 427 436 427 432 427 429 429 426 429 424 429 423 426 421 425 421 424 422 423 422 422 422 422 421 421 419 420 417 419 415 418 414 418 412 420 410 420 409 420 408 418 407 417 406 417 404 418 403 418 402 415 398 413 399 412 399 411 398 408 399 408 400 408 401 405 401 404 401 402 399 401 401 393 401 393 402 392 403 393 406 392 406 391 405 391 403 391 402 390 401 389 403 388 404 387 404 386 402 386 400 386 399 384 399 382 397 380 398 378 398 377 398 372 397 370 397 368 395 367 395 366 396 365 397 363 398 360 399 359 400 360 397 359 394 360 390 361 390 362 390 361 389 362 387 363 385 364 384 365 384 366 384 367 383 367 382 368 379 370 377 372 377 375 376 378 376 381 375 383 375 384 376 385 376 388 374 392 371 394 372 398 372 399 372 401 372 402 371 406 373 407 374 412 371 412 370 413 369 414 369 417 367 416 363 417 362 417 361 418 360 417 359 417 358 415 358 414 358 413 357 414 355 417 352 419 349 418 344 416 343 415 343 415 342 415 340 416 339 417 337 416 336 417 334 418 334 421 333 424 332 424 331 424 327 423 327 423 326 423 324 423 323 424 322 424 321 423 321 424 318 425 318 428 319 429 318 428 314 429 313 432 314 433 316 436 316 437 315 437 318 436 321 438 320 439 319 441 320 442 319 444 316 445 317 447 316 448 314 449 313 451 313 455 311 455 310 460 307 464 305 465 305 467 306 469 306 471 306 472 307 471 310 470 311 471 312 471 313 477 314 478 313 480 312 482 312 484 312 486 313 490 316 491 316 493 318 496 319 497 319 499 320 503 319 510 326 510 329 511 329 513 330 515 329 516 328 518 328 521 329 523 330 525 331 528 331 530 333 531 333 532 334 533 335 533 336 532 339 527 343 527 346 527 347 526 348 524 348 523 348 522 352 521 356 522 356 523 356 523 357 523 358 523 359 528 362 528 363 527 365Z"],["pa","Pará","M371 236 308 232 274 230 271 228 269 229 269 228 269 227 268 226 266 226 265 226 264 225 265 224 264 223 261 222 258 219 256 218 256 215 255 213 255 211 255 209 253 207 252 203 252 201 249 197 248 196 247 196 247 194 247 192 245 191 244 190 243 187 243 186 243 185 245 184 246 183 275 119 274 117 274 116 272 116 271 117 269 116 268 114 266 112 264 111 264 110 263 109 262 109 259 109 257 107 255 107 254 106 253 105 249 102 244 98 244 97 243 95 241 94 240 94 238 92 238 90 239 89 237 88 237 87 236 85 237 84 236 79 235 62 236 62 236 63 237 64 239 63 239 62 242 62 243 61 242 60 244 59 245 58 248 59 250 59 250 57 254 56 256 56 257 56 259 54 259 53 260 52 261 51 262 52 264 51 265 51 265 52 266 52 268 53 269 53 270 52 271 52 272 52 273 52 274 52 276 52 281 54 282 54 283 53 283 50 281 48 279 47 280 46 281 44 282 43 283 43 283 44 286 45 297 43 299 44 300 44 301 45 301 47 301 48 301 53 301 54 301 55 302 55 303 54 307 55 308 55 310 56 311 57 311 58 312 59 313 59 314 60 315 61 316 61 317 60 318 60 321 63 322 64 321 64 321 65 322 68 324 70 326 71 326 74 326 76 327 78 328 80 328 82 329 85 330 85 331 85 334 88 334 91 334 92 335 92 336 92 336 94 336 96 338 97 338 99 339 100 342 100 344 100 345 100 345 101 345 102 345 103 344 104 342 104 341 103 340 103 337 105 336 105 335 106 334 106 333 106 333 107 339 106 340 107 340 108 340 109 340 108 341 107 342 107 343 107 345 107 346 106 349 104 350 104 352 103 355 101 356 100 357 99 359 98 359 97 361 96 362 96 362 97 362 100 362 103 362 105 363 106 364 107 365 109 365 110 363 111 362 112 361 111 360 111 358 110 357 110 355 109 355 108 354 108 352 111 351 114 352 117 353 118 352 117 352 114 354 110 357 111 359 114 359 116 358 116 359 118 359 120 360 120 361 121 362 121 361 120 359 119 359 118 360 114 360 113 362 114 363 115 363 116 364 117 364 116 363 115 362 113 364 110 366 110 368 111 368 112 369 112 371 111 375 110 376 111 377 112 381 111 382 111 383 110 384 109 385 109 386 109 384 114 384 115 383 116 383 117 383 118 383 119 383 122 384 121 384 119 385 116 386 113 388 112 388 111 389 111 391 111 392 109 393 108 395 105 396 105 397 105 398 107 399 108 399 107 399 106 400 105 403 105 402 105 399 105 398 105 399 102 400 102 401 103 402 99 401 98 401 97 402 96 405 93 406 93 407 94 410 92 411 92 411 93 410 94 411 94 412 93 413 92 414 93 416 95 416 94 415 93 414 92 415 91 417 91 418 92 419 93 421 94 422 93 423 95 422 95 422 96 423 96 424 93 425 93 425 95 428 95 428 96 428 97 428 98 429 98 431 98 434 97 434 99 433 100 435 100 435 99 436 101 435 101 435 102 435 104 434 108 434 109 432 109 432 110 433 110 434 110 434 111 434 112 433 115 433 116 431 117 431 120 431 121 427 125 428 126 427 127 427 129 427 130 426 131 425 133 423 135 421 139 421 141 420 143 418 145 417 145 416 148 415 149 414 151 413 153 411 154 409 153 394 165 395 165 397 166 399 166 400 166 401 168 402 168 403 168 404 169 404 170 403 171 402 171 401 171 402 173 403 174 402 177 401 177 400 178 399 178 400 179 399 181 398 181 397 182 396 184 396 185 396 186 393 187 390 188 387 190 388 192 388 195 386 197 385 199 385 200 386 201 387 203 388 203 387 207 386 213 385 213 383 217 383 218 382 219 381 220 380 220 379 221 378 223 376 225 375 226 374 227 373 232 371 236ZM392 105 388 107 385 108 383 107 382 108 380 110 379 109 379 108 378 108 379 109 379 110 378 110 374 109 373 109 369 111 366 110 365 109 365 108 365 107 363 106 362 105 362 103 363 100 365 100 366 99 365 99 364 99 363 98 362 97 363 92 364 91 364 92 366 93 366 92 364 92 364 90 364 88 365 86 366 85 367 84 368 84 370 84 373 84 380 86 384 86 384 85 385 85 388 84 390 85 393 85 400 86 400 87 400 88 400 89 399 90 399 93 398 96 396 97 396 99 394 101 393 105 392 105ZM345 105 344 105 346 102 346 100 348 100 349 99 349 98 349 96 350 94 351 92 353 91 356 90 357 93 356 95 355 98 354 99 353 101 352 101 347 105 345 105ZM374 82 373 82 370 82 369 82 369 80 369 79 370 79 372 79 374 78 379 77 380 77 381 78 380 79 378 80 376 83 375 83 374 82ZM379 82 380 81 382 81 384 82 385 83 384 84 381 84 380 85 377 84 377 83 379 82ZM362 87 361 86 360 86 359 86 359 84 360 84 362 83 364 82 365 82 366 83 364 85 363 85 362 87ZM371 77 370 77 370 75 370 74 371 73 374 72 375 73 375 74 373 76 371 77ZM357 97 357 96 358 93 361 91 362 91 362 93 360 93 359 95 357 97ZM368 79 367 79 367 78 368 74 369 73 369 75 370 77 370 78 369 79 368 79ZM353 90 353 89 354 89 355 87 356 85 358 84 358 86 357 87 355 88 353 90ZM367 83 366 82 365 80 365 79 366 79 368 80 368 82 367 83ZM362 113 361 113 360 113 359 113 357 111 357 110 358 110 361 112 362 113ZM341 108 341 107 340 106 341 105 343 104 344 105 345 106 344 107 341 107 341 108ZM353 101 354 100 355 98 356 97 356 95 356 96 356 97 356 100 355 101 353 101ZM360 91 361 88 362 88 363 88 363 89 362 90 360 91ZM391 110 390 110 390 109 391 107 392 107 391 110ZM358 91 357 90 357 88 359 87 360 87 360 88 359 88 358 91ZM360 96 359 96 359 98 358 98 357 99 356 99 357 98 357 97 359 96 360 96ZM337 106 337 105 341 103 341 104 340 105 337 106ZM401 101 400 101 399 100 400 99 401 99 401 100 401 101ZM363 82 361 83 360 83 361 82 362 81 363 81 364 82 363 82ZM358 91 358 90 358 89 361 88 360 90 359 91 358 91ZM360 95 361 93 362 93 362 95 360 95ZM388 111 389 109 390 109 390 110 390 111 389 111 388 111ZM362 88 361 88 361 87 363 86 363 87 363 88 362 88ZM429 98 429 97 430 96 430 98 429 98Z"],["pb","Paraíba","M611 199 608 197 607 197 605 197 602 198 601 199 600 201 599 202 597 203 595 202 595 203 595 204 592 204 589 204 587 205 586 205 585 205 584 206 583 207 584 207 584 208 583 208 581 210 580 210 578 211 577 210 576 209 575 207 576 207 576 206 574 206 572 206 573 206 575 203 574 201 575 200 578 199 578 198 577 197 574 195 572 196 570 197 569 198 568 199 567 200 564 201 563 203 561 203 558 204 558 203 557 202 556 203 554 203 553 203 552 201 551 201 551 200 552 199 554 196 554 195 553 194 552 194 552 192 551 191 551 190 551 189 552 189 553 187 552 186 553 183 554 182 554 181 555 181 557 182 557 183 560 183 561 182 565 181 565 180 566 179 566 178 569 177 571 177 574 176 575 176 575 177 572 181 571 183 571 184 570 184 570 186 573 186 574 187 574 188 577 187 579 187 581 187 582 188 581 190 582 191 585 190 585 189 586 188 585 187 585 185 586 185 586 184 585 183 586 181 587 180 589 180 589 181 590 182 593 182 594 183 599 182 602 183 604 184 605 183 609 183 610 183 610 186 611 190 611 191 611 192 611 193 611 192 612 191 612 193 612 194 612 199Z"],["pr","Paraná","M397 500 392 500 391 500 390 500 389 500 387 500 386 502 383 504 381 504 380 503 377 501 376 500 375 500 372 501 370 501 369 501 368 500 366 500 365 501 364 503 362 504 358 504 356 505 355 506 355 508 356 511 355 511 354 511 353 512 352 510 347 511 344 510 342 509 342 508 341 508 337 507 331 506 329 506 326 506 324 505 324 504 323 504 322 504 322 505 318 505 318 503 315 499 315 497 314 494 311 491 310 492 308 492 306 493 305 494 304 493 303 493 303 490 304 489 305 488 306 485 305 484 305 483 306 479 308 476 307 474 309 472 308 471 308 470 307 468 308 467 309 467 311 465 311 464 313 456 314 456 316 455 317 454 318 450 318 449 319 447 320 446 326 444 329 442 333 442 337 442 340 442 341 442 342 441 343 441 345 442 347 442 350 443 351 444 352 443 355 443 356 444 358 445 361 446 362 446 362 447 364 448 365 447 366 447 367 448 372 448 375 447 376 449 380 452 381 453 381 456 380 457 381 459 382 461 382 463 383 466 384 467 385 468 385 469 386 471 387 471 387 472 387 473 386 475 386 477 388 478 390 478 393 477 394 477 395 477 397 477 399 479 398 479 398 480 397 483 397 484 398 484 399 483 400 481 401 480 403 481 403 483 403 486 405 487 405 488 403 489 403 491 402 491 403 489 404 488 403 488 402 488 401 488 400 488 399 488 399 489 400 490 399 491 396 490 395 490 395 491 397 492 398 492 400 492 400 493 398 496 397 497 394 498 397 498 397 499Z"],["pe","Pernambuco","M559 227 557 224 557 223 555 223 555 222 554 221 555 221 555 220 554 220 553 220 553 222 552 222 551 220 550 219 547 218 544 218 543 217 542 215 541 215 540 215 538 216 536 217 535 219 533 219 533 220 533 221 533 222 532 223 529 224 528 223 527 223 527 224 526 228 523 229 522 230 521 230 519 229 520 228 520 226 518 225 517 223 517 220 514 218 512 218 510 218 512 216 514 215 515 214 517 213 518 212 522 208 523 207 523 204 522 204 521 202 521 200 520 199 520 198 521 197 523 197 528 197 530 197 532 196 533 196 537 197 539 199 541 200 542 201 543 202 544 202 545 203 545 204 547 204 549 202 550 201 551 201 552 201 553 203 554 203 556 203 557 202 558 203 558 204 561 203 563 203 564 201 567 200 568 199 569 198 570 197 572 196 574 195 577 197 578 198 578 199 575 200 574 201 575 203 573 206 572 206 574 206 576 206 576 207 575 207 576 209 577 210 578 211 580 210 581 210 583 208 584 208 584 207 583 207 584 206 585 205 586 205 587 205 589 204 592 204 595 204 595 203 595 202 597 203 599 202 600 201 601 199 602 198 605 197 607 197 608 197 611 199 612 200 612 201 611 203 611 204 612 204 612 206 610 212 607 221 606 221 604 220 602 220 600 220 598 221 595 220 593 220 592 222 589 224 588 226 587 225 585 227 583 227 580 226 578 227 576 227 574 225 572 223 570 221 569 221 567 221 566 220 565 221 563 225 561 225 560 226Z"],["pi","Piauí","M506 127 507 127 508 127 510 128 511 128 512 129 511 130 510 132 509 134 509 135 509 136 511 141 514 148 514 149 516 151 516 152 515 153 516 157 515 158 516 160 517 163 516 165 515 166 516 166 516 167 517 175 518 178 519 183 520 186 521 186 524 187 525 188 525 189 523 191 522 194 522 195 523 196 523 197 521 197 520 198 520 199 521 200 521 202 522 204 523 204 523 207 522 208 518 212 517 213 515 214 514 215 512 216 510 218 509 219 508 221 507 222 506 222 504 222 504 224 502 226 501 226 499 226 498 227 497 227 495 227 493 229 492 230 491 230 489 231 486 231 485 230 485 229 484 228 482 228 481 229 479 229 478 229 478 228 476 227 475 227 471 229 471 230 473 235 474 236 473 238 473 239 472 240 469 245 466 247 465 248 464 247 462 247 460 248 459 249 458 250 457 250 456 252 454 252 452 252 448 250 446 248 446 246 445 244 443 243 441 243 438 243 438 241 439 240 440 238 440 231 441 230 441 229 439 226 438 223 438 221 438 219 440 218 441 215 441 214 442 213 444 210 444 208 445 205 446 202 448 200 450 199 453 199 454 198 456 197 457 197 458 196 461 194 463 193 465 191 466 190 466 189 468 187 469 187 471 187 472 186 473 186 474 186 477 188 478 188 480 187 481 187 482 188 484 187 485 186 486 184 486 183 487 181 487 180 486 179 485 178 483 176 483 174 482 172 483 169 487 165 487 164 487 162 486 159 485 156 486 153 486 152 486 151 485 150 484 148 485 147 486 147 487 145 488 143 489 141 489 139 492 136 493 136 496 135 500 132 502 129 503 128 502 127 502 126 502 125 503 125 504 126 505 127Z"],["rj","Rio de Janeiro","M469 451 469 450 469 449 472 450 475 449 472 448 471 447 468 448 467 449 466 450 465 450 464 447 463 447 462 448 461 449 458 450 458 451 458 453 460 453 461 454 460 455 459 455 457 455 455 453 455 452 456 449 457 448 460 447 463 447 464 446 466 444 465 442 464 442 460 443 459 442 457 441 457 439 456 439 456 438 459 438 462 436 464 436 465 436 466 436 467 435 472 433 476 433 477 433 479 432 482 432 482 433 483 433 493 428 496 427 495 426 494 426 494 425 496 422 498 415 498 414 499 414 502 412 504 412 505 417 507 418 511 419 514 419 516 420 516 421 515 423 515 425 516 432 515 432 512 434 506 436 504 438 500 442 500 443 500 444 500 446 499 447 497 448 491 448 485 449 483 448 482 448 482 447 483 446 484 444 484 443 483 443 480 444 480 445 480 446 482 447 482 448 481 449 480 449 478 449 470 450 469 451ZM464 453 463 452 465 450 467 451 467 452 465 452 464 452 464 453Z"],["rn","Rio Grande do Norte","M610 183 609 183 605 183 604 184 602 183 599 182 594 183 593 182 590 182 589 181 589 180 587 180 586 181 585 183 586 184 586 185 585 185 585 187 586 188 585 189 585 190 582 191 581 190 582 188 581 187 579 187 577 187 574 188 574 187 573 186 570 186 570 184 571 184 571 183 572 181 575 177 575 176 574 176 571 177 569 177 566 178 566 179 565 180 565 181 561 182 560 183 557 183 557 182 555 181 554 181 553 182 553 181 553 180 554 177 555 176 556 176 557 177 558 177 558 175 560 174 561 172 561 171 562 169 563 167 567 161 569 159 574 157 575 158 575 159 579 159 580 159 581 161 583 161 586 161 589 161 591 161 594 161 598 161 600 161 602 162 603 163 603 164 606 169 606 171 607 177 608 178 608 179 609 182Z"],["rs","Rio Grande do Sul","M322 639 320 638 320 637 320 633 320 629 320 628 321 626 323 624 324 622 327 620 325 618 324 618 322 617 319 615 318 613 318 612 318 610 316 608 314 606 311 604 310 605 308 603 307 601 305 601 305 599 303 597 300 596 299 596 297 594 295 594 293 593 291 589 290 588 288 586 287 586 286 587 284 590 281 590 281 587 282 586 281 585 278 580 275 579 273 577 271 574 269 572 267 572 265 572 263 574 263 575 262 576 261 576 261 575 257 575 257 574 256 574 257 573 258 573 261 570 261 568 261 567 262 566 263 566 264 566 265 565 270 559 271 557 271 556 272 555 273 554 275 554 277 550 277 549 279 548 280 546 281 545 282 543 283 541 284 541 285 541 286 542 286 541 286 540 285 539 286 538 287 537 290 536 291 535 291 534 292 533 294 532 297 532 298 530 298 529 300 527 302 527 304 526 307 525 308 525 310 522 311 522 312 521 315 520 319 521 322 520 322 519 324 519 324 520 327 520 328 521 331 521 333 522 335 522 337 522 340 522 342 523 344 524 345 526 347 527 347 526 349 526 354 529 356 531 357 531 358 532 361 535 363 537 363 539 365 542 367 542 373 543 375 543 379 543 380 545 378 547 376 547 376 549 376 552 375 553 375 554 374 555 372 556 372 558 374 559 374 558 374 557 376 556 377 557 378 557 379 558 380 558 378 560 374 567 370 579 364 589 358 596 352 602 346 605 343 610 342 609 343 608 343 606 342 604 342 603 343 603 344 604 345 604 346 604 348 603 349 602 352 598 353 598 354 598 355 597 356 596 357 594 357 593 357 591 357 590 358 590 359 590 359 591 360 591 359 589 360 587 363 585 364 584 364 581 364 579 365 578 365 579 366 579 367 575 366 575 365 574 365 575 364 576 363 576 361 576 360 578 359 577 359 576 358 575 357 575 356 573 356 572 356 571 355 571 354 573 355 575 356 578 355 581 355 584 355 585 355 584 355 583 354 582 353 582 353 584 352 587 352 589 351 590 350 591 349 592 345 594 344 594 344 596 344 598 343 601 340 602 340 604 341 605 341 606 340 606 340 608 341 608 342 609 342 610 340 611 338 616 336 623 334 627 332 630 324 637Z"],["ro","Rondônia","M188 291 186 290 186 288 184 287 183 288 182 288 178 286 177 285 176 286 174 284 172 283 171 281 171 280 170 280 168 281 167 281 166 280 165 279 162 277 160 277 158 277 158 278 156 278 154 277 151 277 150 277 149 275 148 273 147 273 145 272 144 270 141 270 141 269 140 266 139 265 138 266 138 265 138 263 137 262 136 262 135 258 135 256 136 254 136 252 135 250 134 248 134 245 135 245 135 244 136 243 136 241 136 240 136 239 136 237 136 235 135 233 134 233 133 234 132 235 131 235 129 234 124 234 118 236 117 236 115 237 112 235 115 233 117 232 119 230 119 229 123 229 126 229 127 229 129 231 130 230 131 230 131 229 132 229 133 229 134 228 135 227 137 226 138 226 138 229 139 229 140 229 142 226 142 224 142 223 144 222 145 222 146 223 147 223 149 222 151 221 155 222 154 220 154 218 156 217 157 216 158 215 157 215 157 214 157 213 158 212 160 211 161 211 160 210 162 209 164 207 174 207 176 208 177 208 178 210 179 211 182 212 183 216 184 216 185 216 186 219 189 220 190 220 190 218 192 217 193 218 194 218 194 219 195 220 196 221 195 222 194 227 194 228 195 229 195 230 196 232 195 234 195 236 194 239 194 240 194 242 196 245 195 254 212 254 213 255 217 255 218 255 219 256 220 260 219 262 217 263 217 264 218 268 219 268 221 271 221 274 221 275 221 277 221 279 219 281 218 283 218 284 217 284 216 285 215 286 213 290 213 292 209 295 207 296 206 296 204 295 203 293 196 294 194 294 191 294 190 294 190 293Z"],["rr","Roraima","M235 62 236 79 218 79 216 83 214 86 214 87 213 89 213 90 213 91 214 92 214 93 212 94 210 95 209 95 207 95 206 93 204 91 201 90 200 90 199 91 197 91 196 92 195 93 194 96 195 98 194 100 194 102 194 104 192 103 190 104 189 102 187 100 185 99 180 94 180 93 182 93 183 92 183 91 182 87 181 86 180 85 179 83 179 78 179 77 180 74 179 73 179 71 181 70 181 69 180 68 180 66 178 61 175 57 176 56 177 52 176 52 174 51 173 51 172 51 171 51 170 49 170 48 169 48 168 49 167 48 166 48 166 47 167 45 166 45 163 44 159 45 156 44 156 43 156 41 157 40 156 38 154 35 153 33 153 29 154 27 153 26 152 24 149 23 147 21 146 19 145 18 144 17 144 16 145 16 146 16 147 18 148 18 151 18 153 18 154 18 155 20 156 21 156 22 157 22 158 21 159 21 162 21 164 22 165 22 165 21 167 21 168 22 172 26 173 27 174 27 175 26 176 25 176 24 175 21 176 20 176 19 178 19 179 18 181 17 182 17 185 19 186 18 187 18 188 17 189 18 190 18 191 16 192 16 193 16 195 16 195 15 195 14 198 12 201 12 203 12 204 11 204 10 205 9 206 9 208 8 209 7 210 5 209 2 207 1 208 1 210 1 210 2 214 1 215 0 216 0 217 1 218 2 219 3 219 4 218 9 218 10 216 11 217 12 218 12 220 12 222 13 224 14 223 16 223 17 225 20 226 22 224 25 222 26 221 27 222 28 222 30 220 32 219 35 219 38 219 40 220 42 221 44 221 45 222 46 223 47 223 53 225 54 224 55 227 56 228 58 231 61Z"],["sc","Santa Catarina","M380 558 379 558 378 557 377 557 376 556 374 557 374 558 374 559 372 558 372 556 374 555 375 554 375 553 376 552 376 549 376 547 378 547 380 545 379 543 375 543 373 543 367 542 365 542 363 539 363 537 361 535 358 532 357 531 356 531 354 529 349 526 347 526 347 527 345 526 344 524 342 523 340 522 337 522 335 522 333 522 331 521 328 521 327 520 324 520 324 519 322 519 322 520 319 521 315 520 316 517 317 515 317 512 317 509 317 506 318 505 322 505 322 504 323 504 324 504 324 505 326 506 329 506 331 506 337 507 341 508 342 508 342 509 344 510 347 510 352 510 353 512 354 511 355 511 356 510 355 507 355 506 356 505 358 504 362 504 364 503 365 501 366 500 368 500 369 501 370 501 372 501 375 500 376 500 377 501 380 503 381 504 383 504 386 502 387 500 389 500 390 500 391 500 392 500 397 500 397 501 397 503 396 504 395 504 394 501 394 502 394 505 396 507 397 508 396 510 395 512 395 513 396 513 397 519 397 520 398 519 398 520 398 521 396 521 396 525 397 528 396 529 396 531 397 532 396 535 396 539 394 543 393 543 394 542 393 540 393 541 393 543 394 544 393 546 391 546 387 549 384 552 381 556 380 558ZM397 532 397 531 398 530 398 527 398 526 398 525 399 524 400 524 400 525 400 528 399 529 398 530 399 531 397 532ZM397 507 395 505 398 503 399 504 398 505 397 507Z"],["sp","São Paulo","M405 488 405 487 403 486 403 483 403 481 401 480 400 481 399 483 398 484 397 484 397 483 398 480 398 479 399 479 397 477 395 477 394 477 393 477 390 478 388 478 387 477 386 477 386 475 387 473 387 472 387 471 386 471 385 469 385 468 384 467 383 466 382 463 382 461 381 459 380 457 381 456 381 453 380 452 376 449 375 447 372 448 367 448 366 447 365 447 364 448 362 447 362 446 361 446 358 445 356 444 355 443 353 443 351 444 350 443 347 442 345 442 343 441 342 441 341 442 340 442 337 442 333 442 329 442 326 444 326 443 327 441 328 440 336 436 338 434 339 431 341 430 341 428 343 427 343 426 343 425 345 423 346 421 346 420 346 418 346 417 347 417 350 413 350 410 350 409 351 408 352 408 354 405 355 404 356 404 357 404 359 403 359 400 360 399 363 398 364 397 366 396 367 395 368 395 370 397 372 397 377 398 378 398 380 398 382 397 384 399 386 399 386 400 386 402 387 404 388 404 389 403 390 401 391 402 391 403 391 405 392 406 393 406 392 403 393 402 393 401 401 401 402 399 404 401 405 401 408 401 408 400 408 399 411 398 412 399 413 399 415 398 418 402 418 403 417 404 417 406 418 407 420 408 420 409 420 410 418 412 418 414 419 415 420 418 421 419 422 421 422 422 423 422 424 422 425 421 426 421 429 423 429 424 429 427 427 429 427 432 427 436 426 437 427 439 429 440 431 441 431 443 430 443 432 447 433 447 435 447 439 446 440 447 441 446 442 445 442 444 441 444 442 442 443 442 443 443 445 443 447 443 449 442 450 441 452 440 454 440 456 439 457 439 457 441 459 442 460 442 464 442 465 442 466 444 464 446 463 446 460 447 457 448 456 449 455 452 455 453 457 454 457 455 456 455 454 455 453 456 453 457 452 457 449 459 447 459 446 460 446 461 447 462 447 463 445 463 444 462 443 462 440 462 439 462 438 462 436 463 434 466 433 466 433 464 431 463 431 465 431 466 423 470 422 471 422 472 418 475 415 477 413 478 409 481 406 483 405 484 406 484 407 484 408 484 408 485 407 486 406 487 405 488ZM449 465 448 465 446 465 446 464 447 463 448 461 449 461 449 462 450 465 449 465Z"],["se","Sergipe","M570 262 567 263 566 262 565 262 565 261 563 260 562 260 562 259 563 257 562 257 561 256 560 254 559 253 558 252 558 251 559 249 561 249 562 250 565 249 565 248 566 248 565 245 565 244 566 243 566 239 565 238 563 236 562 234 562 232 562 231 569 234 572 234 578 238 579 240 581 241 582 242 583 242 587 245 587 246 585 247 580 250 579 250 578 253 577 253 577 252 576 250 575 250 576 251 577 251 577 253 575 255 575 254 574 254 574 255 575 255 575 257 574 258 573 260 572 261 572 260 572 259 573 259 573 258 573 257 572 257 573 257 572 259 571 260 572 261 571 261Z"],["to","Tocantins","M434 282 428 284 427 285 424 286 422 286 418 287 415 289 414 290 413 290 412 287 411 287 411 290 410 290 407 290 403 288 404 287 404 286 399 286 396 286 396 287 396 288 395 288 394 288 393 285 392 282 391 280 390 278 389 279 387 282 385 288 381 286 378 285 374 284 372 283 369 283 370 281 371 279 371 277 370 277 369 279 368 281 368 283 367 283 366 282 365 279 365 276 365 273 364 273 364 271 365 268 364 266 364 265 365 264 365 263 363 262 363 261 365 255 365 252 366 249 368 244 369 243 369 240 370 238 371 237 371 236 373 232 374 227 375 226 376 225 378 223 379 221 380 220 381 220 382 219 383 218 383 217 385 213 386 213 387 207 388 203 387 203 386 201 385 200 385 199 386 197 388 195 388 192 387 190 390 188 393 187 396 186 396 185 396 184 397 182 398 181 399 181 400 179 399 178 400 178 401 177 402 177 403 174 402 173 402 171 403 171 404 171 404 170 404 169 403 168 402 168 401 168 400 166 399 166 397 166 395 165 398 163 400 162 401 162 404 164 405 164 406 163 408 164 408 165 409 166 410 166 413 167 414 168 415 172 415 173 415 177 415 178 416 179 416 180 414 186 414 188 414 189 414 191 412 193 410 193 410 194 412 195 413 195 414 195 414 196 414 197 414 198 415 199 418 203 419 204 422 207 424 206 428 205 430 206 430 208 429 211 430 213 426 213 425 213 424 214 424 215 423 218 423 219 421 222 420 223 421 223 423 223 424 224 424 226 424 227 425 228 429 230 429 231 427 233 428 234 430 236 431 239 432 241 433 241 434 241 435 241 436 241 437 242 438 243 441 243 440 244 440 245 436 247 433 250 432 250 434 252 433 252 432 253 431 253 430 257 429 258 428 259 429 260 431 262 434 262 436 263 436 264 435 264 433 265 433 266 433 267 434 267 435 267 436 268 435 269 434 269 432 271 432 272 432 275 432 276 433 277 434 277 435 277 435 278 435 279 434 281Z"]] };
+
+const UF_NOME = Object.fromEntries(MAPA_BR.estados.map(([uf, nome]) => [uf, nome]));
+const semAcento = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+const NOME_UF = Object.fromEntries(MAPA_BR.estados.map(([uf, nome]) => [semAcento(nome), uf]));
+Object.assign(NOME_UF, { "federal district": "df", "brasilia": "df" });
+
+function ufDe(regiao) {
+  let k = semAcento(regiao).split(",")[0].replace(/^(state of|estado de|estado do|estado da)\s+/, "").replace(/\s+(state|estado)$/, "").trim();
+  if (NOME_UF[k]) return NOME_UF[k];
+  if (k.length === 2 && UF_NOME[k]) return k;
+  return null;
+}
+const limparCidade = (c) => String(c || "").split(",")[0].trim();
+const campoGeo = (linha, re, evitar) => Object.keys(linha).find((k) => re.test(k) && !(evitar && evitar.test(k)));
+
+let geo = { metrica: "conv", estado: null, estados: [], cidades: [], todas: false };
+
+function prepararGeo(linhas) {
+  if (!linhas || !linhas.length) return { estados: [], cidades: [] };
+  const kCid = campoGeo(linhas[0], /city|cidade/i);
+  const kReg = campoGeo(linhas[0], /region|state|estado/i, /city|cidade/i);
+  const itens = linhas.map((l) => {
+    const regiaoBruta = kReg ? l[kReg] : "";
+    const uf = ufDe(regiaoBruta);
+    return { ...l, _uf: uf, _estado: uf ? UF_NOME[uf] : (limparCidade(regiaoBruta) || "Não identificado"), _cidade: limparCidade(kCid ? l[kCid] : "") || "Cidade não identificada" };
+  });
+  const estados = agrupar(itens, (l) => l._uf || l._estado, (l) => ({ uf: l._uf, nome: l._estado }));
+  const cidades = agrupar(itens, (l) => `${l._cidade}|${l._uf || l._estado}`, (l) => ({ uf: l._uf, nome: l._cidade, estado: l._estado }));
+  return { estados, cidades };
+}
+
+const GEO_VALOR = { conv: (g) => g.conv, impressoes: (g) => g.impressoes, invest: (g) => g.invest };
+const plural = (n, um, varios) => `${n === 1 ? "1" : conv(n)} ${Math.abs(n - 1) < 0.05 ? um : varios}`;
+const nConv = (n) => plural(n, CONFIG.nomeConversao.replace(/s$/, ""), CONFIG.nomeConversao);
+const geoFormata = (v) => (geo.metrica === "invest" ? fBRL.format(v) : geo.metrica === "conv" ? nConv(v) : plural(v, "impressão", "impressões"));
+
+function corEscala(f) {
+  if (f <= 0) return "#232733";
+  const paradas = [[58, 50, 32], [158, 104, 29], [214, 164, 58], [242, 207, 107]];
+  const x = Math.min(1, Math.max(0, f)) * (paradas.length - 1);
+  const i = Math.min(paradas.length - 2, Math.floor(x)), t = x - i;
+  const c = paradas[i].map((v, j) => Math.round(v + (paradas[i + 1][j] - v) * t));
+  return `rgb(${c.join(",")})`;
+}
+
+function montarMapa() {
+  $("mapa").innerHTML = `<svg viewBox="${MAPA_BR.viewBox}" role="img" aria-label="Mapa do Brasil por estado">${MAPA_BR.estados.map(([uf, nome, d]) => `<path data-uf="${uf}" d="${d}"><title>${nome}</title></path>`).join("")}</svg>`;
+  const dica = $("dicaMapa");
+  $("mapa").querySelectorAll("path").forEach((p) => {
+    p.addEventListener("mousemove", (ev) => {
+      const e = geo.estados.find((x) => x.uf === p.dataset.uf);
+      const caixa = $("mapaCartao").getBoundingClientRect();
+      dica.innerHTML = `<b>${esc(UF_NOME[p.dataset.uf])}</b>${e ? `${nConv(e.conv)} · ${plural(e.impressoes, "impressão", "impressões")} · ${fBRL.format(e.invest)}` : "Sem anúncios exibidos"}`;
+      dica.style.left = `${ev.clientX - caixa.left}px`;
+      dica.style.top = `${ev.clientY - caixa.top}px`;
+      dica.hidden = false;
+    });
+    p.addEventListener("mouseleave", () => (dica.hidden = true));
+    p.addEventListener("click", () => {
+      const e = geo.estados.find((x) => x.uf === p.dataset.uf);
+      if (!e) return;
+      geo.estado = geo.estado === p.dataset.uf ? null : p.dataset.uf;
+      geo.todas = false;
+      pintarMapa(); renderCidades();
+    });
+  });
+}
+
+function pintarMapa() {
+  const val = GEO_VALOR[geo.metrica];
+  const max = Math.max(0, ...geo.estados.filter((e) => e.uf).map(val)) || 1;
+  $("mapa").querySelectorAll("path").forEach((p) => {
+    const e = geo.estados.find((x) => x.uf === p.dataset.uf);
+    const v = e ? val(e) : 0;
+    p.style.fill = e && (e.impressoes > 0 || e.invest > 0) ? corEscala(Math.max(0.06, Math.sqrt(v / max))) : "#232733";
+    p.classList.toggle("vazio-uf", !e);
+    p.classList.toggle("sel", geo.estado === p.dataset.uf);
+  });
+}
+
+function renderCidades() {
+  const val = GEO_VALOR[geo.metrica];
+  let lista = geo.cidades.filter((c) => !geo.estado || c.uf === geo.estado).filter((c) => c.impressoes > 0 || c.invest > 0);
+  lista.sort((x, y) => val(y) - val(x) || y.impressoes - x.impressoes);
+  const total = lista.reduce((s, c) => s + val(c), 0);
+  const umEstado = geo.estados.filter((e) => e.impressoes > 0 || e.invest > 0).length <= 1;
+  $("cidadesTitulo").textContent = geo.estado ? `Cidades · ${UF_NOME[geo.estado]}` : umEstado && geo.estados[0] ? `Cidades · ${geo.estados[0].nome}` : "Cidades";
+  $("limparEstado").hidden = !geo.estado;
+  const mostrar = geo.todas ? lista : lista.slice(0, 8);
+  if (!lista.length) { $("porCidade").innerHTML = `<div class="vazio">Sem dados de cidade no período.</div>`; $("verMaisCidades").hidden = true; return; }
+  const max = Math.max(...mostrar.map(val), 0) || 1;
+  $("porCidade").innerHTML = mostrar.map((c) => `
+    <div class="lb-linha cidade">
+      <div class="lb-topo"><span>${esc(c.nome)}${!geo.estado && !umEstado && c.uf ? ` <small style="color:var(--cinza)">${c.uf.toUpperCase()}</small>` : ""}</span><span>${geoFormata(val(c))}${total ? ` · ${Math.round((val(c) / total) * 100)}%` : ""}</span></div>
+      <div class="barra"><i style="width:${Math.max(2, (val(c) / max) * 100)}%"></i></div>
+      <div class="lb-detalhe">${plural(c.impressoes, "impressão", "impressões")} · ${plural(c.cliques, "clique", "cliques")} · ${nConv(c.conv)}${c.conv > 0 ? ` · ${fBRL.format(c.invest / c.conv)} por ${CONFIG.nomeConversao.replace(/s$/, "")}` : ""}</div>
+    </div>`).join("");
+  $("verMaisCidades").hidden = lista.length <= 8;
+  $("verMaisCidades").textContent = geo.todas ? "Mostrar só as 8 principais" : `Ver todas as ${lista.length} cidades`;
+}
+
+function renderGeo(dados) {
+  const { estados, cidades } = prepararGeo(dados.regioes);
+  geo.estados = estados; geo.cidades = cidades;
+  if (geo.estado && !estados.some((e) => e.uf === geo.estado)) geo.estado = null;
+  const ativos = estados.filter((e) => e.impressoes > 0 || e.invest > 0);
+  const comMapa = ativos.filter((e) => e.uf).length >= 2;
+  $("geo").classList.toggle("so-cidades", !comMapa);
+
+  if (!cidades.length) {
+    $("resumoGeo").textContent = dados.erros?.regioes ? "Este dado não está disponível agora." : "Sem dados de região no período.";
+  } else {
+    const val = GEO_VALOR.conv;
+    const totConv = cidades.reduce((s, c) => s + c.conv, 0);
+    const topC = [...cidades].sort((x, y) => y.conv - x.conv || y.impressoes - x.impressoes)[0];
+    const topE = [...ativos].sort((x, y) => y.conv - x.conv || y.impressoes - x.impressoes)[0];
+    const nc = CONFIG.nomeConversao;
+    if (comMapa && topE && totConv > 0) {
+      $("resumoGeo").innerHTML = `<b>${esc(topE.nome)}</b> trouxe ${Math.round((val(topE) / totConv) * 100)}% dos ${nc}, e a cidade que mais se destacou foi <b>${esc(topC.nome)}</b>.`;
+    } else if (totConv > 0) {
+      $("resumoGeo").innerHTML = `<b>${esc(topC.nome)}</b> trouxe ${Math.round((topC.conv / totConv) * 100)}% dos ${nc} do período.`;
+    } else {
+      $("resumoGeo").innerHTML = `Os anúncios apareceram mais em <b>${esc(topC.nome)}</b>.`;
+    }
+  }
+  if (comMapa) pintarMapa();
+  renderCidades();
+}
+
+/* ---------- Anúncios ---------- */
+let anunciosDados = null;
+let anunciosMetrica = "conv";
+const ANUNCIO_VALOR = { conv: (g) => g.conv, cliques: (g) => g.cliques, impressoes: (g) => g.impressoes, invest: (g) => g.invest };
+
+// Aceita os formatos que o Windsor pode mandar: lista, JSON em texto, ou texto separado por | ou ;
+function listaDeTextos(v) {
+  if (v == null || v === "") return [];
+  if (Array.isArray(v)) return v.map((x) => (typeof x === "object" && x ? x.text || x.asset_text || x.value || "" : String(x))).map((t) => t.trim()).filter(Boolean);
+  const t = String(v).trim();
+  if (t.startsWith("[") || t.startsWith("{")) {
+    try { return listaDeTextos(JSON.parse(t)); } catch (e) { /* segue abaixo */ }
+    const achados = [...t.matchAll(/["']?text["']?\s*:\s*["']([^"']+)["']/g)].map((m) => m[1]);
+    if (achados.length) return achados;
+  }
+  return t.split(/\s*(?:\||;|\n)\s*/).map((x) => x.trim()).filter(Boolean);
+}
+const campoQue = (linha, re) => Object.keys(linha).find((k) => re.test(k));
+
+// Troca inserções dinâmicas pelo texto padrão: {KeyWord:Dentista} -> Dentista, {LOCATION(City):Sua região} -> Sua região
+const textoPadrao = (t) => String(t).replace(/\{[^{}:]+:([^{}]*)\}/g, "$1").replace(/\{[^{}]*\}/g, "").replace(/\s{2,}/g, " ").trim();
+
+const ROTULOS_ATIVO = { BEST: ["Melhor", 0], GOOD: ["Boa", 1], LOW: ["Baixa", 3], LEARNING: ["Aprendendo", 2], PENDING: ["Pendente", 2] };
+function listaDeAtivos(v) {
+  if (v == null || v === "") return [];
+  let bruto = v;
+  if (typeof v === "string" && /^[\[{]/.test(v.trim())) { try { bruto = JSON.parse(v); } catch (e) { bruto = v; } }
+  if (Array.isArray(bruto)) {
+    return bruto.map((x) => {
+      if (x && typeof x === "object") {
+        const lab = String(x.assetPerformanceLabel || x.performance_label || "").toUpperCase();
+        return { texto: textoPadrao(x.text || x.asset_text || x.value || ""), rotulo: ROTULOS_ATIVO[lab]?.[0] || "", ordem: ROTULOS_ATIVO[lab]?.[1] ?? 2, cod: lab };
+      }
+      return { texto: textoPadrao(x), rotulo: "", ordem: 2, cod: "" };
+    }).filter((a) => a.texto);
+  }
+  return listaDeTextos(v).map((t) => ({ texto: textoPadrao(t), rotulo: "", ordem: 2, cod: "" })).filter((a) => a.texto);
+}
+// Para a prévia: primeiro os ativos "Melhor" e "Boa", mantendo a ordem cadastrada
+const paraPrevia = (ativos, n) => ativos.map((a, i) => ({ ...a, i })).sort((x, y) => x.ordem - y.ordem || x.i - y.i).slice(0, n).map((a) => a.texto);
+
+function prepararAnuncios(linhas) {
+  if (!linhas || !linhas.length) return [];
+  const exemplo = linhas[0];
+  const kTit = campoQue(exemplo, /headline|titulo|título/i);
+  const kDesc = campoQue(exemplo, /description|descri/i);
+  const kUrl = campoQue(exemplo, /final_url|url/i);
+  const kId = campoQue(exemplo, /ad_id|^id$/i);
+  const kNome = campoQue(exemplo, /ad_name/i);
+  const mapa = new Map();
+  for (const l of linhas) {
+    const id = String(l[kId] ?? `${l[kNome] ?? ""}|${l.ad_group_name ?? ""}`);
+    if (!mapa.has(id)) {
+      mapa.set(id, { id, grupo: l.ad_group_name || "", nome: kNome ? l[kNome] : "", titulos: listaDeAtivos(kTit && l[kTit]), descricoes: listaDeAtivos(kDesc && l[kDesc]), url: listaDeTextos(kUrl && l[kUrl])[0] || "", impressoes: 0, cliques: 0, invest: 0, conv: 0 });
+    }
+    const a = mapa.get(id);
+    a.impressoes += +l.impressions || 0; a.cliques += +l.clicks || 0; a.invest += +l.spend || 0; a.conv += +l.conversions || 0;
+  }
+  return [...mapa.values()].filter((a) => a.impressoes > 0 || a.invest > 0);
+}
+
+function partesUrl(url) {
+  try {
+    const u = new URL(/^https?:/i.test(url) ? url : `https://${url}`);
+    const dom = u.hostname.replace(/^www\./, "");
+    const caminho = u.pathname.split("/").filter(Boolean).slice(0, 2);
+    return { dom, url: `${u.protocol}//${u.hostname}${caminho.length ? " › " + caminho.join(" › ") : ""}` };
+  } catch (e) { return null; }
+}
+
+const ICONE_GLOBO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>';
+
+const itemAtivo = (t) => `<li>${esc(t.texto)}${t.rotulo ? ` <span class="selo-ativo s-${t.cod.toLowerCase()}">${t.rotulo}</span>` : ""}</li>`;
+
+function resumoAtivos(todos) {
+  const base = todos.length === 1 ? "Há 1 anúncio rodando no período." : `Há ${todos.length} anúncios rodando no período.`;
+  const ativos = todos.flatMap((a) => [...a.titulos, ...a.descricoes]);
+  const conta = (c) => ativos.filter((x) => x.cod === c).length;
+  const bons = conta("BEST") + conta("GOOD"), baixos = conta("LOW");
+  if (!ativos.some((x) => x.cod)) return base;
+  return `${base} O Google classificou <b>${bons} ${bons === 1 ? "texto como bom" : "textos como bons"}</b>${baixos ? ` e ${baixos} como baixo desempenho` : ""}.`;
+}
+
+function renderAnuncios() {
+  if (!anunciosDados) return;
+  const nc = CONFIG.nomeConversao;
+  const todos = prepararAnuncios(anunciosDados.anuncios);
+  const val = ANUNCIO_VALOR[anunciosMetrica];
+  const top = [...todos].sort((x, y) => val(y) - val(x) || y.conv - x.conv || y.cliques - x.cliques).slice(0, 3);
+  if (!top.length) {
+    $("resumoAnuncios").textContent = anunciosDados.erros?.anuncios ? "Este dado não está disponível agora." : "Nenhum anúncio exibido no período.";
+    $("listaAnuncios").innerHTML = "";
+    return;
+  }
+  const total = todos.reduce((s, a) => s + val(a), 0);
+  const nomeMet = anunciosMetrica === "conv" ? `dos ${nc}` : anunciosMetrica === "cliques" ? "dos cliques" : anunciosMetrica === "impressoes" ? "das impressões" : "do investimento";
+  const somaTop = top.reduce((s, a) => s + val(a), 0);
+  $("resumoAnuncios").innerHTML = todos.length <= 3
+    ? resumoAtivos(todos)
+    : `Os 3 melhores de <b>${todos.length} anúncios</b> responderam por ${total ? Math.round((somaTop / total) * 100) : 0}% ${nomeMet}.`;
+
+  $("listaAnuncios").innerHTML = top.map((a, i) => {
+    const titulo = a.titulos.length ? paraPrevia(a.titulos, 3).join(" - ") : (a.nome || `Anúncio ${a.id}`);
+    const desc = paraPrevia(a.descricoes, 2).join(" ");
+    const u = a.url ? partesUrl(a.url) : null;
+    const ctr = a.impressoes ? a.cliques / a.impressoes : null;
+    const dest = (m) => (m === anunciosMetrica ? ' class="dest"' : "");
+    const extras = a.titulos.length > 3 || a.descricoes.length > 2;
+    return `
+    <article class="cartao anuncio">
+      <div class="anuncio-cab"><span class="posicao p${i + 1}">${i + 1}º</span><small>${esc(a.grupo || "")}</small></div>
+      <div class="serp">
+        <div class="patro">Patrocinado</div>
+        ${u ? `<div class="site"><span class="fav">${ICONE_GLOBO}</span><div><div class="dom">${esc(u.dom)}</div><div class="url">${esc(u.url)}</div></div></div>` : ""}
+        <span class="titulo-ad">${esc(titulo)}</span>
+        ${desc ? `<div class="desc-ad">${esc(desc)}</div>` : ""}
+      </div>
+      <div class="met-anuncio">
+        <div${dest("impressoes")}>Impressões<b>${fNum.format(a.impressoes)}</b></div>
+        <div${dest("cliques")}>Cliques<b>${fNum.format(a.cliques)}</b></div>
+        <div>Taxa de clique<b>${ctr != null ? fPct.format(ctr) : "–"}</b></div>
+        <div${dest("conv")}>${nc[0].toUpperCase() + nc.slice(1)}<b>${conv(a.conv)}</b></div>
+        <div>Custo por ${nc.replace(/s$/, "")}<b>${a.conv > 0 ? fBRL.format(a.invest / a.conv) : "–"}</b></div>
+        <div${dest("invest")}>Investimento<b>${fBRL.format(a.invest)}</b></div>
+      </div>
+      ${extras ? `<details class="ativos"><summary>Ver todos os títulos e descrições</summary>
+        <h4>Títulos (${a.titulos.length})</h4><ul>${a.titulos.map(itemAtivo).join("")}</ul>
+        ${a.descricoes.length ? `<h4>Descrições (${a.descricoes.length})</h4><ul>${a.descricoes.map(itemAtivo).join("")}</ul>` : ""}
+      </details>` : ""}
+    </article>`;
+  }).join("");
+}
+
+/* ---------- Horários ---------- */
+let horaDados = null;
+let horaMetrica = "conv";
+const FAIXAS = [["Madrugada", "0h às 6h", 0, 6], ["Manhã", "6h às 12h", 6, 12], ["Tarde", "12h às 18h", 12, 18], ["Noite", "18h às 24h", 18, 24]];
+const HORA_VALOR = { conv: (g) => g.conv, cliques: (g) => g.cliques, invest: (g) => g.invest };
+
+function porHora(linhas) {
+  const h = Array.from({ length: 24 }, (_, i) => ({ hora: i, impressoes: 0, cliques: 0, invest: 0, conv: 0 }));
+  if (!linhas || !linhas.length) return h;
+  const k = Object.keys(linhas[0]).find((c) => /hour|hora/i.test(c));
+  if (!k) return h;
+  for (const l of linhas) {
+    const n = parseInt(String(l[k]).match(/\d+/)?.[0], 10);
+    if (!(n >= 0 && n < 24)) continue;
+    h[n].impressoes += +l.impressions || 0;
+    h[n].cliques += +l.clicks || 0;
+    h[n].invest += +l.spend || 0;
+    h[n].conv += +l.conversions || 0;
+  }
+  return h;
+}
+
+function fmtHora(v) {
+  return horaMetrica === "invest" ? fBRL.format(v) : horaMetrica === "conv" ? nConv(v) : plural(v, "clique", "cliques");
+}
+
+function renderHora() {
+  if (!horaDados) return;
+  const horas = porHora(horaDados.horarios);
+  const val = HORA_VALOR[horaMetrica];
+  const total = horas.reduce((s, h) => s + val(h), 0);
+  const nc = CONFIG.nomeConversao;
+
+  if (!total) {
+    $("resumoHora").textContent = horaDados.erros?.horarios ? "Este dado não está disponível agora." : "Sem dados de horário no período.";
+    $("faixas").innerHTML = "";
+    graficoHora(horas, val);
+    return;
+  }
+
+  // Melhor janela de 2 horas seguidas
+  let melhor = 0, ini = 0;
+  for (let i = 0; i < 24; i++) { const v = val(horas[i]) + val(horas[(i + 1) % 24]); if (v > melhor) { melhor = v; ini = i; } }
+  const pctJanela = Math.round((melhor / total) * 100);
+  const nomeMet = horaMetrica === "conv" ? `dos ${nc}` : horaMetrica === "cliques" ? "dos cliques" : "do investimento";
+  $("resumoHora").innerHTML = `Entre <b>${ini}h e ${(ini + 2) % 24}h</b> ${horaMetrica === "invest" ? "foi gasto" : "vieram"} ${pctJanela}% ${nomeMet} do período.`;
+
+  // Faixas do dia
+  const fx = FAIXAS.map(([nome, faixa, a, b]) => {
+    const hs = horas.slice(a, b);
+    const soma = (f) => hs.reduce((s, h) => s + f(h), 0);
+    return { nome, faixa, v: soma(val), conv: soma((h) => h.conv), invest: soma((h) => h.invest) };
+  });
+  const maxF = Math.max(...fx.map((f) => f.v));
+  $("faixas").innerHTML = fx.map((f) => `
+    <div class="faixa${f.v === maxF && maxF > 0 ? " top" : ""}">
+      <div class="nome-faixa">${f.nome} · ${f.faixa}</div>
+      <div class="pct-faixa">${Math.round((f.v / total) * 100)}%</div>
+      <div class="det-faixa">${nConv(f.conv)}${f.conv > 0 ? ` · ${fBRL.format(f.invest / f.conv)} por ${nc.replace(/s$/, "")}` : ` · ${fBRL.format(f.invest)} investidos`}</div>
+    </div>`).join("");
+
+  graficoHora(horas, val);
+}
+
+function graficoHora(horas, val) {
+  if (!baseChart()) return;
+  graficos.hora?.destroy();
+  const valores = horas.map(val);
+  const max = Math.max(...valores);
+  const ordenados = [...valores].sort((a, b) => b - a);
+  const corte = ordenados[2] || 0; // destaca as 3 melhores horas
+  graficos.hora = new Chart($("gHora"), {
+    type: "bar",
+    data: { labels: horas.map((h) => `${h.hora}h`), datasets: [{ data: valores, borderRadius: 4, maxBarThickness: 22,
+      backgroundColor: valores.map((v) => (v > 0 && v === max ? "#1978EB" : v > 0 && v >= corte ? "#095CAB" : "#3A3F4D")) }] },
+    options: {
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { ...tooltipBase, displayColors: false, callbacks: {
+          title: (c) => `${horas[c[0].dataIndex].hora}h às ${(horas[c[0].dataIndex].hora + 1) % 24}h`,
+          label: (c) => { const h = horas[c.dataIndex]; return [` ${nConv(h.conv)}`, ` ${plural(h.cliques, "clique", "cliques")}`, ` ${fBRL.format(h.invest)} investidos`]; },
+        } },
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, autoSkipPadding: 6 } },
+        y: { grid: { color: "#232733" }, border: { display: false }, beginAtZero: true, ticks: { maxTicksLimit: 5, precision: horaMetrica === "invest" ? undefined : 0, callback: (v) => (horaMetrica === "invest" ? fBRL0.format(v) : v) } },
+      },
+    },
+  });
+}
+
+function renderLeituras({ t, a, comp, semana, grupos, palavras, disp, nomeConv }) {
+  const L = [];
+  if (!t.temDados) { $("leituras").innerHTML = `<div class="cartao vazio" style="grid-column:1/-1">Sem movimento no período escolhido.</div>`; return; }
+  if (orcInfo && orcInfo.base && orcInfo.pct > 1.2) {
+    L.push([ICONES.alerta, `${orcInfo.diaUnico ? "O gasto do dia" : "O gasto médio por dia"} ficou <b>${fPct.format(orcInfo.pct - 1).replace(",0%", "%")} acima</b> da verba de ${fBRL.format(orcInfo.diaria)}/dia. O Google pode gastar até o dobro da verba em um dia e compensar nos outros, sem cobrar mais que 30,4 vezes a verba diária no mês.`]);
+  }
+  const totSem = semana.reduce((s, v) => s + v, 0);
+  if (totSem > 0) {
+    const i = semana.indexOf(Math.max(...semana));
+    L.push([ICONES.cal, `<b>${DIAS_SEMANA[i][0].toUpperCase() + DIAS_SEMANA[i].slice(1)}</b> foi o dia com mais ${nomeConv}: ${Math.round((semana[i] / totSem) * 100)}% do total do período.`]);
+  }
+  const top = [...palavras].sort((x, y) => y.conv - x.conv).find((p) => p.conv > 0);
+  if (top && t.conv > 0) {
+    L.push([ICONES.alvo, `A pesquisa <b>“${esc(top.palavra)}”</b> trouxe ${conv(top.conv)} ${nomeConv}, ${Math.round((top.conv / t.conv) * 100)}% do total, com custo médio de ${fBRL.format(top.invest / top.conv)}.`]);
+  }
+  const semConv = palavras.filter((p) => p.conv === 0 && p.cliques >= 3);
+  const gastoSem = semConv.reduce((s, p) => s + p.invest, 0);
+  if (gastoSem > 0) {
+    L.push([ICONES.alerta, `<b>${fBRL.format(gastoSem)}</b> foram para ${semConv.length === 1 ? "uma palavra que ainda não trouxe" : `${semConv.length} palavras que ainda não trouxeram`} ${nomeConv}. Essas palavras estão sendo acompanhadas de perto.`]);
+  } else if (disp.length && disp[0].cliques > 0) {
+    const tot = disp.reduce((s, g) => s + g.cliques, 0);
+    L.push([ICONES.alvo, `<b>${Math.round((disp[0].cliques / tot) * 100)}%</b> dos cliques vieram de ${disp[0].nome.toLowerCase()}. Por isso sua página precisa estar perfeita nesse aparelho.`]);
+  }
+  if (comp && t.conv && a.conv && L.length < 3) {
+    const d = (t.conv - a.conv) / a.conv;
+    L.push([ICONES.seta, `Os ${nomeConv} ${d >= 0 ? "cresceram" : "caíram"} <b>${fPct.format(Math.abs(d)).replace(",0%", "%")}</b> em relação ao ${nomeComp}.`]);
+  }
+  if (L.length < 3 && grupos.length > 1) {
+    L.push([ICONES.seta, `O grupo <b>${esc(grupos[0].nome)}</b> recebeu ${Math.round((grupos[0].invest / t.invest) * 100)}% do investimento.`]);
+  }
+  $("leituras").innerHTML = L.slice(0, 3).map(([ic, txt]) => `<div class="cartao leitura">${ic}<p>${txt}</p></div>`).join("");
+}
+
+/* ---------- Gráficos ---------- */
+function baseChart() {
+  if (!window.Chart) return false;
+  Chart.defaults.color = "#A3A8B5";
+  Chart.defaults.font.family = "Geist, Segoe UI, Arial, sans-serif";
+  Chart.defaults.font.size = 11;
+  Chart.defaults.borderColor = "#2C303C";
+  return true;
+}
+const tooltipBase = { backgroundColor: "#0F1320", borderColor: "#054F95", borderWidth: 1, titleFont: { family: "Geist", weight: "600" }, padding: 10, displayColors: true, boxPadding: 4 };
+
+/* ---------- Evolução dia a dia (gráfico com indicadores escolhidos) ---------- */
+// cor: cada indicador tem sempre a mesma cor. menor: true quando cair é bom.
+const EV_METRICAS = [
+  { id: "impressoes", nome: "Impressões", cor: "#9C8CF0", fmt: (v) => fNum.format(v), dia: (g) => g.impressoes },
+  { id: "cliques", nome: "Cliques", cor: "#5CB6E8", fmt: (v) => fNum.format(v), dia: (g) => g.cliques },
+  { id: "conv", nome: null, cor: "#FFFFFF", fmt: (v) => conv(v), dia: (g) => g.conv },
+  { id: "invest", nome: "Investimento", cor: "#1978EB", fmt: (v) => fBRL.format(v), dia: (g) => g.invest },
+  { id: "cpa", nome: null, cor: "#EE8E6E", fmt: (v) => fBRL.format(v), dia: (g) => div(g.invest, g.conv), menor: true },
+  { id: "cpc", nome: "Custo por clique", cor: "#4CC2A4", fmt: (v) => fBRL.format(v), dia: (g) => div(g.invest, g.cliques), menor: true },
+  { id: "ctr", nome: "Taxa de clique", cor: "#E9C46A", fmt: (v) => fPct.format(v), dia: (g) => div(g.cliques, g.impressoes) },
+  { id: "tx", nome: "Taxa de conversão", cor: "#D98AD6", fmt: (v) => fPct.format(v), dia: (g) => div(g.conv, g.cliques) },
+];
+const EV_PADRAO = ["impressoes", "cliques", "conv", "invest"];
+const EV_MAX = 4;
+const EV_CHAVE = `dash-evolucao-${CONFIG.cliente}`;
+let evolucao = null;
+let evSel = (() => {
+  try {
+    const salvo = JSON.parse(localStorage.getItem(EV_CHAVE) || "null");
+    if (Array.isArray(salvo?.sel) && salvo.sel.length) return salvo.sel.filter((id) => EV_METRICAS.some((m) => m.id === id)).slice(0, EV_MAX);
+  } catch (e) { /* sem memória no navegador: usa o padrão */ }
+  return [...EV_PADRAO];
+})();
+let evComparar = (() => { try { return !!JSON.parse(localStorage.getItem(EV_CHAVE) || "{}").comparar; } catch (e) { return false; } })();
+function evSalvar() { try { localStorage.setItem(EV_CHAVE, JSON.stringify({ sel: evSel, comparar: evComparar })); } catch (e) { /* ignora */ } }
+const evNome = (m) => m.nome || (m.id === "conv" ? CONFIG.nomeConversao[0].toUpperCase() + CONFIG.nomeConversao.slice(1) : `Custo por ${CONFIG.nomeConversao.replace(/s$/, "")}`);
+const evTotal = (m, t) => ({ impressoes: t.impressoes, cliques: t.cliques, conv: t.conv, invest: t.invest, cpa: t.cpa, cpc: t.cpc, ctr: t.ctr, tx: t.tx }[m.id]);
+const diaSemanaCurto = (iso) => ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][paraData(iso).getUTCDay()];
+
+function evRenderBotoes() {
+  if (!evolucao) return;
+  const { t, a, comp } = evolucao;
+  $("evMetricas").innerHTML = EV_METRICAS.map((m) => {
+    const on = evSel.includes(m.id);
+    const at = evTotal(m, t), an = evTotal(m, a);
+    let varTxt = "", cls = "neutro";
+    if (comp && at != null && an) {
+      const v = (at - an) / Math.abs(an);
+      const igual = Math.abs(v) < 0.005;
+      cls = igual || m.id === "invest" ? "neutro" : (v > 0) !== !!m.menor ? "bom" : "ruim";
+      varTxt = `${igual ? "=" : v > 0 ? "▲" : "▼"} ${fPct.format(Math.abs(v)).replace(",0%", "%")}`;
+    }
+    return `<button type="button" class="ev-met" data-ev="${m.id}" aria-pressed="${on}" style="--cor:${m.cor}">
+      <span class="ev-nome"><span class="ev-check"></span>${esc(evNome(m))}</span>
+      <span class="ev-total">${at != null ? m.fmt(at) : "–"}</span>
+      <span class="ev-var ${cls}">${varTxt || "&nbsp;"}</span>
+    </button>`;
+  }).join("");
+  $("evMetricas").querySelectorAll("[data-ev]").forEach((b) => b.addEventListener("click", () => {
+    const id = b.dataset.ev;
+    if (evSel.includes(id)) { if (evSel.length > 1) evSel = evSel.filter((x) => x !== id); }
+    else { evSel = [...evSel, id]; if (evSel.length > EV_MAX) evSel.shift(); }
+    evSalvar(); graficoDiario();
+  }));
+  $("evComparar").checked = evComparar;
+  $("evComparar").disabled = !comp;
+}
+
+// Faixas cinza nos fins de semana (igual ao Google Ads)
+const pluginFimDeSemana = {
+  id: "fimDeSemana",
+  beforeDatasetsDraw(chart, _a, opts) {
+    const dias = opts.dias || [];
+    const { ctx, chartArea, scales: { x } } = chart;
+    if (!dias.length || !x) return;
+    const passo = dias.length > 1 ? x.getPixelForValue(1) - x.getPixelForValue(0) : chartArea.width;
+    ctx.save(); ctx.fillStyle = "rgba(255,255,255,.035)";
+    dias.forEach((d, i) => { const w = paraData(d).getUTCDay(); if (w === 0 || w === 6) ctx.fillRect(x.getPixelForValue(i) - passo / 2, chartArea.top, passo, chartArea.height); });
+    ctx.restore();
+  },
+};
+// ---------- Saldo estimado da conta (pré-paga no Pix; não depende do período) ----------
+async function carregarSaldo() {
+  let sd = null;
+  try {
+    if (new URLSearchParams(location.search).has("demo")) sd = !CONFIG.saldo ? null : { configurado: true, saldo: 186.4, por_dia: 40, orcamento_dia: 40, cobranca: "#", cobranca_cliente: "#" };
+    else if (CONFIG.saldo) sd = await (await fetch(`${CONFIG.saldo}?codigo=${encodeURIComponent(CONFIG.cliente)}`)).json();
+  } catch { sd = null; }
+  const ok = !!(sd && sd.configurado && sd.saldo != null);
+  const noPainel = document.documentElement.classList.contains("no-painel");
+  // No painel da agência: botão para registrar crédito (abre o mesmo pop-up da visão geral). A cliente nunca vê.
+  $("addSaldo").hidden = !noPainel;
+  // Ainda sem saldo registrado: no painel o card aparece vazio para você começar; para a cliente, some
+  const vazio = !ok && noPainel && sd && sd.configurado === false;
+  $("cSaldo").hidden = !ok && !vazio;
+  $("cSaldo").parentElement.classList.toggle("com-saldo", ok || vazio);
+  if (vazio) {
+    $("kSaldo").textContent = fBRL.format(0);
+    $("cSaldo").classList.remove("baixo");
+    $("dSaldo").textContent = "Registre o saldo atual para começar a contar";
+    $("aSaldo").hidden = !sd.cobranca;
+    if (sd.cobranca) $("aSaldo").href = sd.cobranca;
+    return;
+  }
+  if (!ok) return;
+  const v = sd.saldo, porDia = sd.por_dia || 0;
+  $("kSaldo").textContent = fBRL.format(v);
+  const resta = porDia > 0 ? Math.max(0, v) / porDia : null;
+  const baixo = v <= 0 || (resta != null && resta < 3);
+  $("cSaldo").classList.toggle("baixo", baixo);
+  $("dSaldo").textContent = v <= 0 ? "⚠️ O saldo acabou: os anúncios param até um novo pagamento"
+    : resta == null ? "" : resta < 1 ? "⚠️ Acaba hoje no ritmo atual — hora de recarregar"
+    : `${baixo ? "⚠️ " : ""}Dá para cerca de ${Math.floor(resta)} dia${Math.floor(resta) === 1 ? "" : "s"} ${sd.orcamento_dia > 0 ? "com o orçamento atual" : "no ritmo dos últimos 7 dias"} (${fBRL.format(porDia)}/dia)`;
+  // Botão de pagamento só aparece dentro do painel da agência (a cliente só vê o saldo, igual ao Meta)
+  const link = document.documentElement.classList.contains("no-painel") ? sd.cobranca : "";
+  $("aSaldo").hidden = !link;
+  if (link) $("aSaldo").href = link;
+}
+// Linha vertical no dia em que o mouse está
+// ---------- Marcações do diário de otimizações (só dentro do painel da agência) ----------
+const NO_PAINEL = new URLSearchParams(location.search).has("painel") && window.parent !== window;
+// ---------- Verba do mês (só no painel da agência: o painel manda os números; a cliente nunca vê) ----------
+const fVb = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+function desenharVerba(d) {
+  const el = $("blocoVerba"), box = $("vbCartao");
+  if (!el || !box) return;
+  el.hidden = false;
+  const vb = d?.verba, cab = `<div class="vb-cab"><span><b>Verba do mês</b> <span class="selo-painel">só no seu painel</span></span><a href="#" class="vb-editar" data-vb-editar>${d?.definida ? "✏️ Editar verba" : "+ Definir verba do mês"}</a></div>`;
+  box.classList.toggle("alerta", !!vb?.alerta);
+  if (!vb) { box.innerHTML = `${cab}<p class="vb-txt" style="margin:0">${d?.definida ? "Calculando o ritmo…" : "Defina quanto o cliente investe por mês para ver se, no ritmo atual, a conta vai gastar tudo, faltar ou passar."}</p>`; return; }
+  const esc0 = Math.max(vb.v, vb.proj, vb.gasto) || 1, pc = (x) => `${Math.min(100, Math.max(0, (x / esc0) * 100)).toFixed(1)}%`;
+  const ok = Math.abs(vb.pct) <= 0.05, cor = ok ? "var(--bom)" : vb.dif < 0 ? "var(--ouro-claro)" : "var(--ruim)";
+  const curto = ok ? "no ritmo de cravar" : vb.dif < 0 ? `sobram ${fVb.format(-vb.dif)}` : `passa ${fVb.format(vb.dif)}`;
+  box.innerHTML = `${cab}
+    ${vb.alerta ? `<p class="vb-aviso">⚠️ Falta${vb.restantes === 1 ? " 1 dia" : `m ${vb.restantes} dias`} e o ritmo não crava a verba: ${vb.dif < 0 ? "aumente" : "reduza"} para ~${fVb.format(vb.precisaDia)}/dia</p>` : ""}
+    <div class="vb-nums">
+      <div><span>Gasto no mês</span><b>${fVb.format(vb.gasto)}</b><small>de ${fVb.format(vb.v)}</small></div>
+      <div><span>No ritmo atual chega a</span><b style="color:${cor}">${fVb.format(vb.proj)}</b><small style="color:${cor}">${curto}</small></div>
+      <div><span>Para cravar</span><b>${fVb.format(vb.precisaDia)}/dia</b><small>ritmo atual ~${fVb.format(vb.media7)}/dia</small></div>
+      <div><span>Dia do mês</span><b>${vb.dia} de ${vb.diasMes}</b><small>faltam ${vb.restantes}, contando hoje</small></div>
+    </div>
+    <div class="vb-barra${ok ? "" : vb.dif < 0 ? " sobra" : " passa"}" role="img" aria-label="Gasto ${fVb.format(vb.gasto)} de ${fVb.format(vb.v)}; no ritmo atual chega a ${fVb.format(vb.proj)}"><i class="vb-proj" style="width:${pc(vb.proj)}"></i><i class="vb-gasto" style="width:${pc(vb.gasto)}"></i><i class="vb-ideal" style="left:${pc(vb.ideal)}"></i><i class="vb-alvo" style="left:calc(${pc(vb.v)} - 1px)"></i></div>
+    <p class="vb-txt">Dourado: já gasto · listrado: até onde o ritmo dos últimos 7 dias leva no último dia do mês · traço branco: a verba do mês · tracinho fino: onde o gasto deveria estar hoje para cravar.</p>`;
+}
+if (NO_PAINEL) {
+  window.addEventListener("message", (e) => { if (e.origin === location.origin && e.source === window.parent && e.data?.tipo === "painel-verba") desenharVerba(e.data); });
+  document.addEventListener("click", (e) => { if (e.target.closest("[data-vb-editar]")) { e.preventDefault(); window.parent.postMessage({ tipo: "painel-verba-editar" }, location.origin); } });
+}
+let MARCAS = new Map(); // "AAAA-MM-DD" -> [{ categorias, campanha, descricao }]
+if (NO_PAINEL) {
+  document.documentElement.classList.add("no-painel");
+  window.addEventListener("message", (e) => {
+    if (e.origin !== location.origin || e.source !== window.parent || e.data?.tipo !== "painel-marcas") return;
+    MARCAS = new Map();
+    for (const m of e.data.marcas || []) { if (!MARCAS.has(m.data)) MARCAS.set(m.data, []); MARCAS.get(m.data).push(m); }
+    if (typeof graficoDiario === "function") graficoDiario();
+  });
+  const avisarAltura = () => window.parent.postMessage({ tipo: "painel-altura", altura: document.documentElement.scrollHeight }, location.origin);
+  window.addEventListener("load", () => { window.parent.postMessage({ tipo: "painel-pronto" }, location.origin); avisarAltura(); });
+  // Saldo: o pop-up de crédito é do painel; quando salvar, o painel avisa e o card recarrega
+  window.addEventListener("message", (e) => {
+    if (e.origin === location.origin && e.source === window.parent && e.data?.tipo === "painel-saldo-atualizado") carregarSaldo();
+  });
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("#addSaldo")) { e.preventDefault(); window.parent.postMessage({ tipo: "painel-saldo-credito" }, location.origin); }
+  });
+  if (window.ResizeObserver) new ResizeObserver(avisarAltura).observe(document.body);
+}
+const pluginMarcas = {
+  id: "marcas",
+  afterDatasetsDraw(chart, _a, opts) {
+    if (!MARCAS.size || !opts?.dias) return;
+    const { ctx, chartArea: area, scales: { x } } = chart;
+    ctx.save();
+    opts.dias.forEach((d, i) => {
+      if (!MARCAS.has(d)) return;
+      const px = x.getPixelForValue(i);
+      ctx.strokeStyle = "rgba(25,120,235,.85)"; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(px, area.top + 10); ctx.lineTo(px, area.bottom); ctx.stroke();
+      ctx.setLineDash([]); ctx.fillStyle = "#1978EB";
+      ctx.beginPath(); ctx.moveTo(px, area.top); ctx.lineTo(px + 6, area.top + 6); ctx.lineTo(px, area.top + 12); ctx.lineTo(px - 6, area.top + 6); ctx.closePath(); ctx.fill();
+    });
+    ctx.restore();
+  },
+};
+const rodapeMarcas = (d) => (MARCAS.get(d) || []).map((m) => {
+  const txt = String(m.descricao || "").replace(/\s+/g, " ");
+  return `◆ ${m.categorias.join(", ")}${m.campanha ? ` · ${m.campanha}` : ""}: ${txt.length > 70 ? txt.slice(0, 70) + "…" : txt}`;
+});
+
+const pluginGuia = {
+  id: "guia",
+  afterDatasetsDraw(chart) {
+    const ativo = chart.tooltip?.getActiveElements?.() || [];
+    if (!ativo.length) return;
+    const { ctx, chartArea } = chart; const x = ativo[0].element.x;
+    ctx.save(); ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(x, chartArea.top); ctx.lineTo(x, chartArea.bottom); ctx.stroke(); ctx.restore();
+  },
+};
+
+function graficoDiario() {
+  evRenderBotoes();
+  if (!evolucao || !baseChart()) return;
+  graficos.diario?.destroy();
+  const { dias, diasAnt, porDia, porDiaAnt, comp } = evolucao;
+  const mostrarAnt = evComparar && comp;
+  const vazio = { impressoes: 0, cliques: 0, invest: 0, conv: 0 };
+  const metricas = EV_METRICAS.filter((m) => evSel.includes(m.id));
+  const serie = (m, mapa, lista) => lista.map((d) => (d ? m.dia(mapa.get(d) || vazio) : null));
+  const datasets = [];
+  metricas.forEach((m) => {
+    datasets.push({ label: evNome(m), _m: m, data: serie(m, porDia, dias), borderColor: m.cor, backgroundColor: m.cor, borderWidth: 2.2, pointRadius: dias.length > 20 ? 0 : 2.5, pointHoverRadius: 5, pointHoverBorderWidth: 2, pointHoverBorderColor: "#0A0E1A", cubicInterpolationMode: "monotone", yAxisID: m.id, spanGaps: true });
+    if (mostrarAnt) datasets.push({ label: `${evNome(m)} (anterior)`, _m: m, _ant: true, data: serie(m, porDiaAnt, diasAnt), borderColor: m.cor + "73", backgroundColor: m.cor + "73", borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 3, cubicInterpolationMode: "monotone", yAxisID: m.id, spanGaps: true });
+  });
+  const escalas = { x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 10 } } };
+  metricas.forEach((m, i) => {
+    escalas[m.id] = { display: i === 0 ? "auto" : false, position: "left", beginAtZero: true, grace: "8%", grid: { color: "#232733", drawTicks: false }, border: { display: false }, ticks: { display: false } };
+  });
+
+  graficos.diario = new Chart($("gDiario"), {
+    type: "line",
+    data: { labels: dias.map(dataCurta), datasets },
+    plugins: [pluginFimDeSemana, pluginGuia, pluginMarcas],
+    options: {
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        fimDeSemana: { dias },
+        marcas: { dias },
+        legend: { display: false },
+        tooltip: {
+          ...tooltipBase, padding: 12, bodySpacing: 6, usePointStyle: true, footerColor: "#57A0FF", footerFont: { family: "Geist", weight: "500", size: 11 }, footerMarginTop: 8,
+          filter: (c) => !c.dataset._ant,
+          callbacks: {
+            title: (c) => { const i = c[0].dataIndex; return `${diaSemanaCurto(dias[i])}, ${dataCurta(dias[i])}`; },
+            label: (c) => {
+              const m = c.dataset._m; const v = c.raw;
+              let txt = ` ${evNome(m)}: ${v != null ? m.fmt(v) : "–"}`;
+              if (mostrarAnt && diasAnt[c.dataIndex]) {
+                const va = m.dia(porDiaAnt.get(diasAnt[c.dataIndex]) || vazio);
+                txt += `   (${dataCurta(diasAnt[c.dataIndex])}: ${va != null ? m.fmt(va) : "–"})`;
+              }
+              return txt;
+            },
+            footer: (c) => rodapeMarcas(dias[c[0].dataIndex]),
+            labelPointStyle: () => ({ pointStyle: "circle", rotation: 0 }),
+            labelColor: (c) => ({ borderColor: c.dataset._m.cor, backgroundColor: c.dataset._m.cor }),
+          },
+        },
+      },
+      scales: escalas,
+    },
+  });
+}
+
+function graficoSemana(rotulos, valores) {
+  if (!baseChart()) return;
+  graficos.semana?.destroy();
+  const max = Math.max(...valores);
+  graficos.semana = new Chart($("gSemana"), {
+    type: "bar",
+    data: { labels: rotulos, datasets: [{ label: CONFIG.nomeConversao, data: valores, borderRadius: 6, maxBarThickness: 34,
+      backgroundColor: valores.map((v) => (v === max && max > 0 ? "#1978EB" : "#3A3F4D")) }] },
+    options: {
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { ...tooltipBase, displayColors: false, callbacks: { label: (c) => ` ${conv(c.raw)} ${CONFIG.nomeConversao}` } } },
+      scales: {
+        x: { grid: { display: false } },
+        y: { grid: { color: "#232733" }, border: { display: false }, beginAtZero: true, ticks: { precision: 0, maxTicksLimit: 5 } },
+      },
+    },
+  });
+}
+
+/* ---------- Fluxo ---------- */
+async function carregar() {
+  const per = calcularPeriodo(estado.tipo, estado.de, estado.ate, comparar);
+  nomeComp = per.nomeComp;
+  $("datasComp").textContent = `(${per.textoComp})`;
+  $("conteudo").classList.add("carregando");
+  $("erroTela").classList.remove("visivel");
+  $("conteudo").hidden = false;
+  try {
+    const [dados, ant] = await Promise.all([
+      buscar(per.atual),
+      buscar(per.anterior, "diario").catch(() => null),
+    ]);
+    render(dados, ant, per);
+    $("conteudo").classList.remove("carregando");
+    carregarIndices(per.atual);
+    carregarInvalidos(per.atual);
+  } catch (e) {
+    console.error(e);
+    $("conteudo").hidden = true;
+    $("erroTexto").textContent = "Verifique sua conexão e tente de novo em alguns minutos. Se continuar, fale com seu gestor de tráfego.";
+    $("erroTela").classList.add("visivel");
+    $("atualizado").innerHTML = "Sem conexão com os dados";
+  }
+}
+
+function iniciar() {
+  // Logo
+  const img = $("logo");
+  img.onload = () => { img.hidden = false; $("marcaTexto").hidden = true; };
+  img.src = CONFIG.logo;
+
+  // Ajuda (i)
+  ligarAjuda(document);
+  document.addEventListener("click", () => document.querySelectorAll(".ajuda.aberta").forEach((o) => o.classList.remove("aberta")));
+
+  // Glossário
+  $("glossario").innerHTML = GLOSSARIO.map(([t, d]) => `<details><summary>${esc(t)}</summary><p>${esc(d)}</p></details>`).join("");
+
+  // Períodos
+  const hoje = hojeISO();
+  $("dataAte").value = somaDias(hoje, -1);
+  $("dataDe").value = somaDias(hoje, -14);
+  $("dataAte").max = hoje; $("dataDe").max = hoje;
+  document.querySelectorAll(".chip").forEach((c) => c.addEventListener("click", () => {
+    document.querySelectorAll(".chip").forEach((o) => o.setAttribute("aria-pressed", o === c));
+    const p = c.dataset.p;
+    $("personalizado").classList.toggle("aberto", p === "personalizado");
+    if (p !== "personalizado") { estado = { tipo: p }; carregar(); }
+  }));
+  $("aplicarDatas").addEventListener("click", () => {
+    let de = $("dataDe").value, ate = $("dataAte").value;
+    if (!de || !ate) return;
+    if (de > ate) [de, ate] = [ate, de];
+    estado = { tipo: "personalizado", de, ate };
+    carregar();
+  });
+  document.querySelectorAll("th.ord").forEach((th) => th.addEventListener("click", () => {
+    const campo = th.dataset.ord;
+    if (ordem.campo === campo) ordem.dir = -ordem.dir;
+    else ordem = { campo, dir: th.dataset.tipo === "texto" ? 1 : -1 };
+    renderPalavras(todasPalavras);
+  }));
+  document.querySelectorAll("[data-c]").forEach((b) => b.addEventListener("click", () => {
+    if (comparar === b.dataset.c) return;
+    comparar = b.dataset.c;
+    document.querySelectorAll("[data-c]").forEach((o) => o.setAttribute("aria-pressed", o === b));
+    carregar();
+  }));
+  $("evComparar").addEventListener("change", (e) => { evComparar = e.target.checked; evSalvar(); graficoDiario(); });
+  $("evPadrao").addEventListener("click", () => { evSel = [...EV_PADRAO]; evComparar = false; evSalvar(); graficoDiario(); });
+  document.querySelectorAll("[data-a]").forEach((b) => b.addEventListener("click", () => {
+    anunciosMetrica = b.dataset.a;
+    document.querySelectorAll("[data-a]").forEach((o) => o.setAttribute("aria-pressed", o === b));
+    renderAnuncios();
+  }));
+  document.querySelectorAll("[data-h]").forEach((b) => b.addEventListener("click", () => {
+    horaMetrica = b.dataset.h;
+    document.querySelectorAll("[data-h]").forEach((o) => o.setAttribute("aria-pressed", o === b));
+    renderHora();
+  }));
+  montarMapa();
+  document.querySelectorAll("[data-g]").forEach((b) => b.addEventListener("click", () => {
+    geo.metrica = b.dataset.g;
+    document.querySelectorAll("[data-g]").forEach((o) => o.setAttribute("aria-pressed", o === b));
+    pintarMapa(); renderCidades();
+  }));
+  $("limparEstado").addEventListener("click", () => { geo.estado = null; geo.todas = false; pintarMapa(); renderCidades(); });
+  $("verMaisCidades").addEventListener("click", () => { geo.todas = !geo.todas; renderCidades(); });
+  $("verMais").addEventListener("click", () => { mostrarTodas = !mostrarTodas; renderPalavras(todasPalavras); });
+  $("tentarDeNovo").addEventListener("click", carregar);
+
+  carregar();
+  carregarSaldo();
+  // Atualiza sozinho a cada 30 minutos se a página ficar aberta
+  setInterval(() => { if (!document.hidden) { carregar(); carregarSaldo(); } }, 30 * 60 * 1000);
+}
+
+/* ---------- Modo demonstração (?demo=1) ---------- */
+function demo(periodo, secoes) {
+  let s = 7;
+  const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  const diario = [];
+  for (let d = periodo.de; d <= periodo.ate; d = somaDias(d, 1)) {
+    const dow = paraData(d).getUTCDay();
+    const peso = [0.35, 1.5, 1.05, 1.1, 1.2, 1.0, 0.4][dow];
+    const imp = Math.round((90 + rnd() * 160) * peso);
+    const cli = Math.round(imp * (0.05 + rnd() * 0.04));
+    diario.push({ date: d, campaign: "[Pesquisa] [Varejo] - Indaiatuba", ad_group_name: "Loja · Maggi Toyota e concessionária", impressions: imp, clicks: cli, spend: +(cli * (1.1 + rnd() * 0.4)).toFixed(2), conversions: Math.round(cli * (0.25 + rnd() * 0.15)) });
+  }
+  const t = totais(diario);
+  const res = { cliente: "Maggi Toyota", empresa: "Maggi Toyota", metas: null, atualizado_em: new Date().toISOString(), erros: {}, diario };
+  if (secoes === "diario") return Promise.resolve(res);
+  const diasDemo = diasEntre(periodo.de, periodo.ate);
+  res.orcamento = [{ diaria: Math.round(t.invest / diasDemo * 0.8), campanhas: 1, sem_diaria: 0, detalhe: [] }];
+  const dist = [["concessionaria toyota indaiatuba", .62], ["maggi toyota", .2], ["yaris cross 0km", .14], ["toyota hilux preço", .04]];
+  res.palavras = dist.map(([k, p], i) => ({ keyword_text: k, ad_group_name: "Loja · Maggi Toyota e concessionária", impressions: Math.round(t.impressoes * p), clicks: Math.round(t.cliques * p), spend: +(t.invest * p).toFixed(2), conversions: i === 3 ? 0 : Math.round(t.conv * p) }));
+  res.acoes = [{ conversion_action_name: "whatsapp", conversions: t.conv }];
+  res.idades = [["AGE_RANGE_25_34", .18], ["AGE_RANGE_35_44", .24], ["AGE_RANGE_45_54", .16], ["AGE_RANGE_55_64", .1], ["AGE_RANGE_65_UP", .05], ["AGE_RANGE_UNDETERMINED", .27]].map(([age, p]) => ({ age, impressions: Math.round(t.impressoes * p), clicks: Math.round(t.cliques * p), spend: +(t.invest * p).toFixed(2), conversions: Math.round(t.conv * p) }));
+  res.dispositivos = [
+    { device: "MOBILE", impressions: Math.round(t.impressoes * .82), clicks: Math.round(t.cliques * .86), spend: t.invest * .84, conversions: Math.round(t.conv * .9) },
+    { device: "DESKTOP", impressions: Math.round(t.impressoes * .16), clicks: Math.round(t.cliques * .12), spend: t.invest * .14, conversions: Math.round(t.conv * .09) },
+    { device: "TABLET", impressions: Math.round(t.impressoes * .02), clicks: Math.round(t.cliques * .02), spend: t.invest * .02, conversions: 0 },
+  ];
+  const geoDemo = new URLSearchParams(location.search).get("demo") === "brasil"
+    ? [["Sao Paulo", "State of Sao Paulo", .42], ["Campinas", "State of Sao Paulo", .12], ["Rio de Janeiro", "State of Rio de Janeiro", .14], ["Belo Horizonte", "State of Minas Gerais", .1], ["Curitiba", "State of Parana", .08], ["Salvador", "State of Bahia", .06], ["Porto Alegre", "State of Rio Grande do Sul", .05], ["Brasilia", "Federal District", .03]]
+    : [["Indaiatuba", "State of Sao Paulo", .3], ["Itu", "State of Sao Paulo", .24], ["Americana", "State of Sao Paulo", .2], ["Pirassununga", "State of Sao Paulo", .1], ["Salto", "State of Sao Paulo", .07], ["Registro", "State of Sao Paulo", .06], ["Santa Barbara d'Oeste", "State of Sao Paulo", .03]];
+  const adsDemo = [
+    { p: .5, cv: 1.15, t: ["Maggi Toyota Indaiatuba", "Concessionária Toyota", "Fale Agora no WhatsApp", "Toyota 0 km na Maggi", "Agende seu Test Drive", "Condições Especiais"], d: ["Chame no WhatsApp e fale com um consultor da Maggi Toyota em Indaiatuba.", "Yaris Cross, Corolla Cross, Hilux e toda a linha Toyota 0 km.", "Avaliamos seu usado na troca. Venha conhecer a loja."] },
+    { p: .3, cv: .9, t: ["Yaris Cross 0 km", "Corolla Cross Híbrido", "Hilux 0 km na Maggi"], d: ["Conheça a linha Toyota 0 km e fale com a Maggi Toyota pelo WhatsApp.", "Test drive e atendimento na concessionária mais perto de você."] },
+    { p: .15, cv: .8, t: ["Toyota em Itu", "Concessionária Maggi Toyota", "Atendimento no WhatsApp"], d: ["Atendimento de segunda a sábado. Clique e fale direto com a loja."] },
+    { p: .05, cv: .3, t: ["Toyota Hilux Preço", "Hilux 0 km"], d: ["Hilux 0 km com condições da Maggi Toyota. Consulte disponibilidade."] },
+  ];
+  res.anuncios = adsDemo.map((a, i) => ({ ad_id: 7000 + i, ad_group_name: "Loja · Maggi Toyota e concessionária", ad_responsive_search_ad_headlines: JSON.stringify(a.t.map((text, j) => ({ text: j === 0 ? `{KeyWord:${text}}` : text, assetPerformanceLabel: ["BEST", "GOOD", "LEARNING", "PENDING", "LOW", "GOOD"][j % 6] }))), ad_responsive_search_ad_descriptions: JSON.stringify(a.d.map((text, j) => ({ text, assetPerformanceLabel: j === 0 ? "GOOD" : "PENDING" }))), ad_final_urls: '["https://www.maggitoyota.com.br/"]', impressions: Math.round(t.impressoes * a.p), clicks: Math.round(t.cliques * a.p), spend: +(t.invest * a.p).toFixed(2), conversions: Math.round(t.conv * a.p * a.cv) }));
+  const pesoHora = [0.2, 0.1, 0.05, 0.05, 0.05, 0.1, 0.4, 0.9, 1.5, 2.2, 2.4, 2, 1.4, 1.6, 1.9, 1.8, 1.6, 1.4, 1.3, 1.5, 1.4, 1.1, 0.7, 0.4];
+  const somaPeso = pesoHora.reduce((a, b) => a + b, 0);
+  res.qualidade = [
+    { evento: "Whatsapp_MaggiToyota", classe: "humano", gclid: "sim", conversoes: Math.round(t.conv * 0.82) },
+    { evento: "Whatsapp_MaggiToyota", classe: "suspeito", gclid: "sim", conversoes: Math.round(t.conv * 0.08) },
+    { evento: "Whatsapp_MaggiToyota", classe: "humano", gclid: "nao", conversoes: Math.round(t.conv * 0.25) },
+    { evento: "Whatsapp_MaggiToyota", classe: "suspeito", gclid: "nao", conversoes: Math.round(t.conv * 0.03) },
+  ];
+  res.horarios = pesoHora.map((w, h) => ({ hour: h, impressions: Math.round(t.impressoes * w / somaPeso), clicks: Math.round(t.cliques * w / somaPeso), spend: +(t.invest * w / somaPeso).toFixed(2), conversions: Math.round(t.conv * w / somaPeso * (h >= 9 && h <= 11 ? 1.4 : 0.85)) }));
+  res.regioes = geoDemo.map(([c, r, p], i) => ({ geo_target_city: c, geo_target_region: r, impressions: Math.round(t.impressoes * p), clicks: Math.round(t.cliques * p), spend: +(t.invest * p).toFixed(2), conversions: Math.round(t.conv * p * (i === 0 ? 1.1 : 0.9)) }));
+  return new Promise((r) => setTimeout(() => r(res), 300));
+}
+
+iniciar();
+</script>
+</body>
+</html>
