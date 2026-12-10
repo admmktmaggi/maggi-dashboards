@@ -1,0 +1,275 @@
+{
+ "fonte": "Logos brancos do empresasmaggi.com.br (10/12/2026). Fundo do quadro = cor sugerida.",
+ "logos": [
+  {
+   "id": "empresas-maggi",
+   "nome": "Empresas Maggi",
+   "cor": "#1473E6",
+   "apelidos": [
+    "empresas maggi",
+    "institucional"
+   ],
+   "arquivo": "empresas-maggi.png"
+  },
+  {
+   "id": "toyota",
+   "nome": "Toyota",
+   "cor": "#EB0A1E",
+   "apelidos": [
+    "toyota"
+   ],
+   "arquivo": "toyota.svg"
+  },
+  {
+   "id": "volvo",
+   "nome": "Volvo",
+   "cor": "#1C2B39",
+   "apelidos": [
+    "volvo"
+   ],
+   "arquivo": "volvo.svg"
+  },
+  {
+   "id": "peugeot",
+   "nome": "Peugeot",
+   "cor": "#1C1C1C",
+   "apelidos": [
+    "peugeot"
+   ],
+   "arquivo": "peugeot.svg"
+  },
+  {
+   "id": "land-rover",
+   "nome": "Land Rover",
+   "cor": "#005A2B",
+   "apelidos": [
+    "land rover",
+    "landrover",
+    "range rover",
+    "jaguar land rover"
+   ],
+   "arquivo": "land-rover.svg"
+  },
+  {
+   "id": "kia",
+   "nome": "Kia",
+   "cor": "#05141F",
+   "apelidos": [
+    "kia"
+   ],
+   "arquivo": "kia.svg"
+  },
+  {
+   "id": "fiat",
+   "nome": "Fiat",
+   "cor": "#9B1B30",
+   "apelidos": [
+    "fiat"
+   ],
+   "arquivo": "fiat.svg"
+  },
+  {
+   "id": "citroen",
+   "nome": "Citroën",
+   "cor": "#DA291C",
+   "apelidos": [
+    "citroen"
+   ],
+   "arquivo": "citroen.svg"
+  },
+  {
+   "id": "volkswagen",
+   "nome": "Volkswagen",
+   "cor": "#001E50",
+   "apelidos": [
+    "volkswagen",
+    "volks",
+    "vw"
+   ],
+   "arquivo": "volkswagen.svg"
+  },
+  {
+   "id": "vw-caminhoes",
+   "nome": "VW Caminhões e Ônibus",
+   "cor": "#001E50",
+   "apelidos": [
+    "caminhoes",
+    "vw caminhoes",
+    "volkswagen caminhoes",
+    "onibus",
+    "caminhoes e onibus"
+   ],
+   "arquivo": "vw-caminhoes.svg"
+  },
+  {
+   "id": "denza",
+   "nome": "Denza",
+   "cor": "#2B2B2B",
+   "apelidos": [
+    "denza"
+   ],
+   "arquivo": "denza.svg"
+  },
+  {
+   "id": "consorcio-maggi",
+   "nome": "Consórcio Maggi",
+   "cor": "#1473E6",
+   "apelidos": [
+    "consorcio maggi",
+    "maggi consorcios",
+    "maggi consorcio"
+   ],
+   "arquivo": "consorcio-maggi.svg"
+  },
+  {
+   "id": "maggi-seguros",
+   "nome": "Maggi Corretora de Seguros",
+   "cor": "#1473E6",
+   "apelidos": [
+    "seguros",
+    "corretora",
+    "maggi seguros",
+    "corretora de seguros"
+   ],
+   "arquivo": "maggi-seguros.svg"
+  },
+  {
+   "id": "maggi-multimarcas",
+   "nome": "Maggi Multimarcas",
+   "cor": "#1473E6",
+   "apelidos": [
+    "multimarcas",
+    "seminovos"
+   ],
+   "arquivo": "maggi-multimarcas.svg"
+  },
+  {
+   "id": "maggi-empreendimentos",
+   "nome": "Maggi Empreendimentos",
+   "cor": "#1473E6",
+   "apelidos": [
+    "empreendimentos"
+   ],
+   "arquivo": "maggi-empreendimentos.svg"
+  },
+  {
+   "id": "massey-ferguson",
+   "nome": "Consórcio Nacional Massey Ferguson",
+   "cor": "#C8102E",
+   "apelidos": [
+    "massey ferguson",
+    "massey",
+    "cnmf"
+   ],
+   "arquivo": "massey-ferguson.svg"
+  },
+  {
+   "id": "valtra",
+   "nome": "Consórcio Nacional Valtra",
+   "cor": "#D50032",
+   "apelidos": [
+    "valtra"
+   ],
+   "arquivo": "valtra.svg"
+  },
+  {
+   "id": "can-am",
+   "nome": "Can-Am",
+   "cor": "#1A1A1A",
+   "apelidos": [
+    "can am",
+    "canam",
+    "can-am"
+   ],
+   "arquivo": "can-am.svg"
+  },
+  {
+   "id": "sea-doo",
+   "nome": "Sea-Doo",
+   "cor": "#1A1A1A",
+   "apelidos": [
+    "sea doo",
+    "seadoo",
+    "sea-doo"
+   ],
+   "arquivo": "sea-doo.svg"
+  },
+  {
+   "id": "byd",
+   "nome": "BYD",
+   "cor": "#1F1F1F",
+   "apelidos": [
+    "byd"
+   ],
+   "arquivo": "byd.svg"
+  },
+  {
+   "id": "harley-davidson",
+   "nome": "Harley-Davidson",
+   "cor": "#F26F21",
+   "apelidos": [
+    "harley davidson",
+    "harley"
+   ],
+   "arquivo": "harley-davidson.svg"
+  },
+  {
+   "id": "triumph",
+   "nome": "Triumph",
+   "cor": "#1A1A1A",
+   "apelidos": [
+    "triumph"
+   ],
+   "arquivo": "triumph.svg"
+  },
+  {
+   "id": "ducati",
+   "nome": "Ducati Campinas",
+   "cor": "#CC0000",
+   "apelidos": [
+    "ducati"
+   ],
+   "arquivo": "ducati.svg"
+  },
+  {
+   "id": "ktm-husqvarna",
+   "nome": "KTM e Husqvarna",
+   "cor": "#FF6600",
+   "apelidos": [
+    "ktm",
+    "husqvarna"
+   ],
+   "arquivo": "ktm-husqvarna.svg"
+  },
+  {
+   "id": "cfmoto",
+   "nome": "CFMOTO Campinas",
+   "cor": "#0076C0",
+   "apelidos": [
+    "cfmoto",
+    "cf moto"
+   ],
+   "arquivo": "cfmoto.svg"
+  },
+  {
+   "id": "itu-plaza-hotel",
+   "nome": "Itu Plaza Hotel",
+   "cor": "#4C5155",
+   "apelidos": [
+    "itu plaza",
+    "iph",
+    "hotel"
+   ],
+   "arquivo": "itu-plaza-hotel.svg"
+  },
+  {
+   "id": "maggi-mobility",
+   "nome": "Maggi Mobility",
+   "cor": "#1473E6",
+   "apelidos": [
+    "mobility"
+   ],
+   "arquivo": "maggi-mobility.svg"
+  }
+ ]
+}
