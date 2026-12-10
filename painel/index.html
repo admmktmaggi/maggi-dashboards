@@ -94,6 +94,20 @@
   .m-topo { display: flex; align-items: center; gap: 12px; min-width: 0; }
   .m-sigla { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 18px; background: var(--cor, var(--sup2)); color: var(--cor-txt, #fff); }
   .m-nome { flex: 1; min-width: 0; }
+  /* Logo da marca: logo branco num quadro com a cor da marca (ou fundo branco para logo colorido) */
+  .m-logo { flex: none; width: 76px; height: 46px; border-radius: 12px; display: grid; place-items: center; padding: 7px 10px; background: #4C5155; }
+  .m-logo img { max-width: 100%; max-height: 100%; display: block; object-fit: contain; }
+  .m-logo.claro { border: 1px solid var(--linha); }
+  .m-logo.grande { width: 132px; height: 76px; padding: 12px 16px; border-radius: 14px; }
+  .topo-marca { display: flex; }
+  .topo-marca .m-logo { width: 64px; height: 38px; padding: 6px 8px; border-radius: 10px; }
+  .logo-campo .logo-atual { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .logo-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 8px; max-height: 196px; overflow-y: auto; padding: 2px; }
+  .logo-op { height: 46px; border-radius: 10px; border: 2px solid transparent; display: grid; place-items: center; padding: 6px 8px; cursor: pointer; }
+  .logo-op img { max-width: 100%; max-height: 100%; display: block; object-fit: contain; pointer-events: none; }
+  .logo-op[aria-pressed="true"] { border-color: var(--texto); box-shadow: 0 0 0 2px #fff inset; }
+  .logo-op:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+  .logo-acoes { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
   .m-nome b { display: block; font-size: 19px; font-weight: 800; letter-spacing: -.01em; overflow-wrap: anywhere; }
   .m-nome small { color: var(--cinza); font-size: 13px; }
   .estado { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--linha); }
@@ -160,6 +174,7 @@
     #dash { min-height: 480px; }
     .topo-tit small { display: none; }
     .topo-logo { height: 26px; }
+    .m-logo { width: 64px; height: 40px; padding: 6px 8px; }
   }
   @media (max-width: 520px) {
     .topo-logo { display: none; }
@@ -186,6 +201,7 @@
   <header class="topo">
     <button id="voltar" class="ico" type="button" aria-label="Voltar para a visão geral" hidden>←</button>
     <img class="topo-logo" src="logo.png" alt="Empresas Maggi" onerror="this.remove()">
+    <span class="topo-marca" id="topoMarca" hidden></span>
     <div class="topo-tit"><b id="titulo">Visão geral</b><small id="subtitulo"></small></div>
     <nav class="topo-nav" aria-label="Menu">
       <button type="button" data-ir="inicio" aria-current="page">Visão geral</button>
@@ -264,6 +280,27 @@ const fPct = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const PLATS = ["google", "meta", "organico"];
 const NOME_PLAT = { google: "Google Ads", meta: "Meta Ads", organico: "Instagram" };
 document.querySelectorAll(".nomePainel").forEach((e) => (e.textContent = CONFIG.nome));
+
+/* ---------- Logos das marcas (biblioteca em ../logos, copiada do empresasmaggi.com.br) ---------- */
+let LOGOS = [];
+const carregarLogos = fetch("../logos/logos.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : {})).then((j) => { LOGOS = j.logos || []; }).catch(() => {});
+const norm = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+// Sugere o logo pelo nome da marca: vence o termo mais comprido que aparece no nome ("Maggi Toyota" → Toyota)
+function sugerirLogo(nome) {
+  const n = ` ${norm(nome)} `; let melhor = null, nota = 0;
+  for (const l of LOGOS) for (const t of [l.nome, l.id.replace(/-/g, " "), ...(l.apelidos || [])]) {
+    const tt = norm(t);
+    if (tt && tt !== "maggi" && n.includes(` ${tt} `) && tt.length > nota) { melhor = l; nota = tt.length; }
+  }
+  return melhor;
+}
+const logoSrc = (logo) => (!logo ? "" : logo.startsWith("lib:") ? `../logos/${logo.slice(4)}` : logo.startsWith("data:image/") ? logo : "");
+function quadroLogo(m, extra = "") {
+  const src = logoSrc(m.logo);
+  if (!src) return `<span class="m-sigla" aria-hidden="true">${esc(sigla(m.nome || "?"))}</span>`;
+  const branco = m.logo_fundo === "branco";
+  return `<span class="m-logo${branco ? " claro" : ""}${extra}" style="background:${esc(branco ? "#FFFFFF" : m.cor || "#4C5155")}"><img src="${esc(src)}" alt="${esc(m.nome || "")}" loading="lazy"></span>`;
+}
 document.title = `${CONFIG.nome} · Maggi`;
 
 /* ---------- Sessão (token salvo no aparelho por 30 dias) ---------- */
@@ -450,7 +487,7 @@ function desenharInicio() {
   $("grade").innerHTML = lista.map((m) => {
     const ps = platsDe(m).filter((p) => filtroPlat === "todas" || p === filtroPlat);
     return `<button class="marca" type="button" data-marca="${esc(m.id)}" style="${estiloCor(m)}">
-      <div class="m-topo"><span class="m-sigla" aria-hidden="true">${esc(sigla(m.nome))}</span>
+      <div class="m-topo">${quadroLogo(m)}
         <div class="m-nome"><b>${esc(m.nome)}</b>${m.grupo ? `<small>${esc(m.grupo)}</small>` : ""}</div>
         <span class="estado ${estadoMarca(m)}" title="Situação no período"></span></div>
       ${ps.map((p) => linhaPlat(m, p)).join("")}
@@ -467,7 +504,7 @@ function mostrar(t) {
   $("voltar").hidden = t !== "marca";
   document.querySelectorAll("[data-ir]").forEach((b) => b.toggleAttribute("aria-current", b.dataset.ir === t));
   document.querySelectorAll("[data-ir]").forEach((b) => b.dataset.ir === t && b.setAttribute("aria-current", "page"));
-  if (t !== "marca") { $("dash").src = "about:blank"; atual = null; }
+  if (t !== "marca") { if ($("dash")) $("dash").src = "about:blank"; atual = null; $("topoMarca").hidden = true; }
   window.scrollTo(0, 0);
 }
 function irInicio() {
@@ -483,6 +520,7 @@ function abrirMarca(id, plat) {
   const m = marcas.find((x) => x.id === id); if (!m) return irInicio();
   mostrar("marca"); atual = m;
   $("titulo").textContent = m.nome; $("subtitulo").textContent = m.grupo || "Dashes da marca";
+  $("topoMarca").innerHTML = logoSrc(m.logo) ? quadroLogo(m) : ""; $("topoMarca").hidden = !logoSrc(m.logo);
   const ps = platsDe(m);
   platAtual = ps.includes(plat) ? plat : ps[0];
   $("abas").innerHTML = ps.map((p) => `<button type="button" data-plat="${p}" aria-pressed="${p === platAtual}">${NOME_PLAT[p]}</button>`).join("") + `<a class="btn-sec" id="novaAba" target="_blank" rel="noopener">Abrir em nova aba ↗</a>`;
@@ -508,16 +546,16 @@ document.querySelectorAll("[data-ir]").forEach((b) => b.addEventListener("click"
 function desenharMarcas() {
   if (!marcas.length) { $("listaMarcas").innerHTML = `<div class="vazio">Nenhuma marca ainda. Clique em <b>+ Nova marca</b> para ligar a primeira.</div>`; return; }
   $("listaMarcas").innerHTML = marcas.map((m) => `<div class="linha-marca" style="${estiloCor(m)}">
-      <span class="m-sigla" aria-hidden="true">${esc(sigla(m.nome))}</span>
+      ${quadroLogo(m)}
       <div class="m-nome"><b>${esc(m.nome)}</b>${m.grupo ? `<small>${esc(m.grupo)}</small>` : ""}</div>
-      <div class="chips">${PLATS.map((p) => `<span class="chip${m[p] ? " on" : ""}">${m[p] ? "✓" : "—"} ${NOME_PLAT[p]}</span>`).join("")}</div>
+      <div class="chips">${PLATS.filter((p) => platsLigadas.includes(p) || m[p]).map((p) => `<span class="chip${m[p] ? " on" : ""}">${m[p] ? "✓" : "—"} ${NOME_PLAT[p]}</span>`).join("")}</div>
       <label class="chave"><input type="checkbox" data-ativa="${esc(m.id)}"${m.ativa ? " checked" : ""}> No painel</label>
       <button class="btn-sec" type="button" data-editar="${esc(m.id)}">Editar</button>
     </div>`).join("");
 }
 // Se a lista de plataformas não veio no login (falha de rede passageira), busca de novo antes de abrir o cadastro
 async function garantirPlats() { if (platsLigadas.length) return; try { const j = await api("/marcas"); marcas = j.marcas || marcas; platsLigadas = j.plataformas || []; } catch {} }
-$("listaMarcas").addEventListener("click", async (e) => { const b = e.target.closest("[data-editar]"); if (b) { await garantirPlats(); abrirForm(b.dataset.editar); } });
+$("listaMarcas").addEventListener("click", async (e) => { const b = e.target.closest("[data-editar]"); if (b) { await garantirPlats(); await carregarLogos; abrirForm(b.dataset.editar); } });
 $("listaMarcas").addEventListener("change", async (e) => {
   const c = e.target.closest("[data-ativa]"); if (!c) return;
   const m = marcas.find((x) => x.id === c.dataset.ativa); if (!m) return;
@@ -526,12 +564,13 @@ $("listaMarcas").addEventListener("change", async (e) => {
   catch (er) { c.checked = !c.checked; aviso(er.message); }
   c.disabled = false; desenharMarcas();
 });
-$("novaMarca").addEventListener("click", async () => { await garantirPlats(); abrirForm(null); });
+$("novaMarca").addEventListener("click", async () => { await garantirPlats(); await carregarLogos; abrirForm(null); });
 
 let form = null; // { id_antigo, excluir }
 function abrirForm(id) {
   const m = id ? marcas.find((x) => x.id === id) : null;
-  form = { id_antigo: m?.id || null, excluir: false };
+  const sug = !m?.logo && sugerirLogo(m?.nome || "");
+  form = { id_antigo: m?.id || null, excluir: false, logo: m?.logo || (sug ? `lib:${sug.arquivo}` : ""), logoManual: !!m?.logo, corAuto: !m?.cor };
   const plats = PLATS.filter((p) => platsLigadas.includes(p) || m?.[p]);
   $("formMarca").innerHTML = `
     <h2>${m ? `Editar ${esc(m.nome)}` : "Nova marca"}</h2>
@@ -541,6 +580,15 @@ function abrirForm(id) {
       <label class="rot">Cor da marca<span class="cor-linha"><input type="color" name="corPicker" value="${esc(m?.cor || "#5B6472")}" aria-label="Escolher cor"><input class="campo" name="cor" maxlength="7" value="${esc(m?.cor || "")}" placeholder="#EB0A1E"></span></label>
       <label class="rot">Como chamar as conversões<input class="campo" name="conversao" maxlength="30" value="${esc(m?.conversao || "leads")}" placeholder="leads, contatos, vendas…"></label>
     </div>
+    <fieldset class="logo-campo"><legend>Logo da marca</legend>
+      <div class="logo-atual"><span id="logoPrevia"></span><span class="dica" id="logoDica"></span></div>
+      ${LOGOS.length ? `<div class="logo-grade" role="group" aria-label="Logos das marcas">${LOGOS.map((l) => `<button type="button" class="logo-op" data-logo="lib:${esc(l.arquivo)}" data-cor="${esc(l.cor)}" title="${esc(l.nome)}" aria-label="${esc(l.nome)}" aria-pressed="false" style="background:${esc(l.cor)}"><img src="../logos/${esc(l.arquivo)}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}
+      <div class="logo-acoes">
+        <label class="btn-sec">Enviar outro logo<input type="file" id="logoArquivo" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label>
+        <button type="button" class="btn-sec" id="logoSem">Sem logo</button>
+        <label class="chave"><input type="checkbox" name="logoBranco"${m?.logo_fundo === "branco" ? " checked" : ""}> Fundo branco (logo colorido)</label>
+      </div>
+    </fieldset>
     ${plats.map((p) => `<fieldset><legend>${NOME_PLAT[p]}</legend>
       <label class="rot">Link do dash ${NOME_PLAT[p] === "Instagram" ? "do Instagram" : `do ${NOME_PLAT[p]}`}<input class="campo" name="url_${p}" inputmode="url" value="${esc(m?.[p]?.url || "")}" placeholder="https://…/codigo-da-marca/"><span class="dica" data-cod="${p}">${m?.[p]?.codigo ? `Código: ${esc(m[p].codigo)}` : "Deixe em branco se a marca não tem esse dash."}</span></label>
     </fieldset>`).join("")}
@@ -553,20 +601,69 @@ function abrirForm(id) {
       <div class="direita"><button class="btn-sec" type="button" id="cancelarForm">Cancelar</button><button class="btn" type="submit" id="salvarForm">Salvar</button></div>
     </div>`;
   $("modal").hidden = false;
+  desenharLogoForm();
   $("formMarca").querySelector("[name=nome]").focus();
 }
 function fecharForm() { $("modal").hidden = true; form = null; }
 $("modal").addEventListener("click", (e) => { if (e.target === $("modal") || e.target.id === "cancelarForm") fecharForm(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("modal").hidden) fecharForm(); });
+function desenharLogoForm() {
+  const f = $("formMarca"); if (!f || !form) return;
+  const m = { nome: f.nome.value.trim() || "?", cor: /^#[0-9a-f]{6}$/i.test(f.cor.value) ? f.cor.value : "", logo: form.logo, logo_fundo: f.logoBranco.checked ? "branco" : "" };
+  $("logoPrevia").innerHTML = quadroLogo(m, " grande");
+  const daLib = LOGOS.find((l) => form.logo === `lib:${l.arquivo}`);
+  $("logoDica").textContent = !form.logo ? "Sem logo: o card mostra as iniciais. Escolha um logo abaixo ou envie o seu."
+    : daLib ? `${daLib.nome}${form.logoManual ? "" : " (sugerido pelo nome)"}. Para trocar, clique em outro.` : "Logo enviado por você.";
+  f.querySelectorAll(".logo-op").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.logo === form.logo)));
+}
+// Logo enviado: SVG vai como está; imagem é reduzida para no máximo 480 × 240 (PNG, mantém o fundo transparente)
+async function lerLogo(arq) {
+  if (arq.size > 3 * 1024 * 1024) throw new Error("Imagem grande demais (máximo 3 MB).");
+  if (arq.type === "image/svg+xml") {
+    const txt = await arq.text(); if (txt.length > 200000) throw new Error("SVG grande demais (máximo 200 KB).");
+    return "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(txt)));
+  }
+  const url = URL.createObjectURL(arq);
+  try {
+    const img = await new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(new Error("Não consegui ler essa imagem.")); i.src = url; });
+    const k = Math.min(1, 480 / img.naturalWidth, 240 / img.naturalHeight);
+    const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    let dado = c.toDataURL("image/png"); if (dado.length > 250000) dado = c.toDataURL("image/webp", 0.9);
+    if (dado.length > 250000) throw new Error("Logo grande demais mesmo reduzido. Tente outro arquivo.");
+    return dado;
+  } finally { URL.revokeObjectURL(url); }
+}
+$("formMarca").addEventListener("change", async (e) => {
+  if (e.target.id === "logoArquivo" && e.target.files[0]) {
+    try { form.logo = await lerLogo(e.target.files[0]); form.logoManual = true; desenharLogoForm(); }
+    catch (er) { aviso(er.message); }
+    e.target.value = "";
+  }
+  if (e.target.name === "logoBranco") desenharLogoForm();
+});
 $("formMarca").addEventListener("input", (e) => {
   const f = $("formMarca");
-  if (e.target.name === "corPicker") f.cor.value = e.target.value.toUpperCase();
-  if (e.target.name === "cor" && /^#[0-9a-f]{6}$/i.test(e.target.value)) f.corPicker.value = e.target.value;
+  if (e.target.name === "corPicker") { f.cor.value = e.target.value.toUpperCase(); form.corAuto = false; }
+  if (e.target.name === "cor") { form.corAuto = false; if (/^#[0-9a-f]{6}$/i.test(e.target.value)) f.corPicker.value = e.target.value; }
+  if (e.target.name === "nome" && !form.logoManual) {
+    const sug = sugerirLogo(e.target.value);
+    form.logo = sug ? `lib:${sug.arquivo}` : "";
+    if (sug && (form.corAuto || !f.cor.value)) { f.cor.value = sug.cor.toUpperCase(); f.corPicker.value = sug.cor; form.corAuto = true; }
+  }
+  if (["nome", "cor", "corPicker"].includes(e.target.name)) desenharLogoForm();
   const p = (e.target.name || "").replace(/^url_/, "");
   if (e.target.name?.startsWith("url_")) { const cod = codigoDoLink(e.target.value); f.querySelector(`[data-cod="${p}"]`).textContent = e.target.value.trim() ? (cod ? `Código: ${cod}` : "Não achei o código nesse link.") : "Deixe em branco se a marca não tem esse dash."; }
 });
 function codigoDoLink(link) { try { return new URL(link.trim()).pathname.split("/").filter((x) => x && !/\.html?$/i.test(x)).pop() || ""; } catch { return ""; } }
 $("formMarca").addEventListener("click", async (e) => {
+  const op = e.target.closest(".logo-op");
+  if (op) {
+    const f = $("formMarca"); form.logo = op.dataset.logo; form.logoManual = true;
+    if (form.corAuto || !f.cor.value) { f.cor.value = op.dataset.cor.toUpperCase(); f.corPicker.value = op.dataset.cor; form.corAuto = true; }
+    desenharLogoForm(); return;
+  }
+  if (e.target.id === "logoSem") { form.logo = ""; form.logoManual = true; desenharLogoForm(); return; }
   if (e.target.id === "excluirMarca") {
     $("zonaExcluir").innerHTML = `<div class="confirmar"><b>Excluir ${esc(marcas.find((m) => m.id === form.id_antigo)?.nome || "")} do painel?</b><span class="dica">Os dashes da marca continuam funcionando; ela só sai da lista. Para só esconder, desmarque "Mostrar no painel".</span><div class="rodape-janela"><button class="btn-sec btn-perigo" type="button" id="confirmaExcluir">Sim, excluir</button><button class="btn-sec" type="button" id="naoExcluir">Não</button></div></div>`;
     return;
@@ -581,7 +678,7 @@ $("formMarca").addEventListener("click", async (e) => {
 $("formMarca").addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = e.target, erro = $("formErro");
-  const m = { id: form.id_antigo || undefined, id_antigo: form.id_antigo || undefined, nome: f.nome.value.trim(), grupo: f.grupo.value.trim(), cor: f.cor.value.trim(), conversao: f.conversao.value.trim(), ativa: f.ativa.checked };
+  const m = { id: form.id_antigo || undefined, id_antigo: form.id_antigo || undefined, nome: f.nome.value.trim(), grupo: f.grupo.value.trim(), cor: f.cor.value.trim(), conversao: f.conversao.value.trim(), ativa: f.ativa.checked, logo: form.logo || "", logo_fundo: f.logoBranco.checked ? "branco" : "" };
   const antigo = marcas.find((x) => x.id === form.id_antigo);
   for (const p of PLATS) {
     const campo = f[`url_${p}`]; if (!campo) { if (antigo?.[p]) m[p] = antigo[p]; continue; }
