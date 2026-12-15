@@ -59,6 +59,23 @@
   .saudacao { margin-top: 36px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px; }
   .saudacao h1 { font-size: clamp(30px, 5vw, 44px); font-weight: 700; line-height: 1.1; }
   .saudacao p { margin: 6px 0 0; color: var(--cinza); }
+  /* Seletores de campanha e conjunto (ao lado do Olá) */
+  .ola-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; min-width: 0; }
+  .ola-bloco { min-width: 0; max-width: 100%; }
+  .camp-sel { position: relative; display: inline-flex; align-items: center; max-width: 100%; min-width: 0; }
+  .camp-sel select { appearance: none; -webkit-appearance: none; min-height: 40px; max-width: min(440px, 100%); width: auto; padding: 0 38px 0 16px; border-radius: 999px; border: 1px solid var(--linha); background: var(--grafite); color: inherit; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+  .camp-sel select:focus-visible { outline: 2px solid var(--ouro); outline-offset: 2px; }
+  .camp-sel::after { content: ""; position: absolute; right: 16px; top: 50%; width: 7px; height: 7px; margin-top: -5px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); pointer-events: none; opacity: .6; }
+  .camp-sel.filtrando select { border-color: var(--ouro); background: rgba(20,115,230,.08); color: var(--ouro); }
+  .camp-sel.filtrando::after { color: var(--ouro); opacity: 1; }
+  .camp-nota { font-size: 12.5px; margin: 6px 0 0; }
+  .saudacao p.camp-nota { color: var(--ouro); }
+  @media (max-width: 600px) { .camp-sel, .camp-sel select { width: 100%; max-width: 100%; } }
+  /* Saldo que o Meta não liberou */
+  .saldo .saldo-falta { font-size: 12.5px; line-height: 1.45; color: var(--cinza); margin-top: 6px; }
+  .kpi.saldo.falta .valor { color: var(--cinza); text-shadow: none; }
+  .kpi.saldo.falta::before { color: var(--linha); }
+  .kpi.saldo.falta .explica { display: none; }
 
   /* Período */
   .periodos { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -74,6 +91,13 @@
   .alternar button:hover { color: var(--branco); }
   .alternar button[aria-pressed="true"] { background: var(--grafite-2); color: var(--ouro-claro); box-shadow: inset 0 0 0 1px rgba(25,120,235,.45); }
   .comparar .datas-comp { font-weight: 300; }
+  /* Período e comparação numa linha só, embaixo do Olá (no celular, quebra) */
+  .saudacao > .periodo-bloco { flex: 1 1 100%; min-width: 0; }
+  .periodo-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
+  .periodo-linha .periodos { flex: 0 1 auto; min-width: 0; }
+  .periodo-linha .comparar { margin-top: 0; flex: 0 0 auto; flex-wrap: nowrap; white-space: nowrap; }
+  .periodo-bloco .personalizado { justify-content: flex-start; }
+  @media (max-width: 760px) { .periodo-linha .comparar { flex: 1 1 auto; flex-wrap: wrap; white-space: normal; } }
   .personalizado { display: none; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; justify-content: flex-end; }
   .personalizado.aberto { display: flex; }
   .personalizado input {
@@ -630,11 +654,19 @@
   </header>
 
   <section class="saudacao">
-    <div>
-      <h1 id="ola">Olá!</h1>
+    <div class="ola-bloco">
+      <div class="ola-linha">
+        <h1 id="ola">Olá!</h1>
+        <!-- Campanha: "Visão geral" (a conta toda) ou só uma campanha ativa. Tudo do dash passa a ser dela. -->
+        <label class="camp-sel" id="campSel" hidden><select id="selCampanha" aria-label="Filtrar por campanha"><option value="">Visão geral · todas as campanhas</option></select></label>
+        <!-- Conjunto de anúncios: aparece quando a campanha escolhida tem 2 ou mais conjuntos ativos -->
+        <label class="camp-sel" id="grupoSel" hidden><select id="selGrupo" aria-label="Filtrar por conjunto de anúncios"><option value="">Campanha inteira · todos os conjuntos</option></select></label>
+      </div>
       <p id="periodoTexto">Resultados do Meta Ads</p>
+      <p class="camp-nota" id="campNota" hidden>Mostrando só esta campanha. Saldo e verba do mês continuam sendo da conta toda.</p>
     </div>
-    <div>
+    <div class="periodo-bloco">
+      <div class="periodo-linha">
       <div class="periodos" role="group" aria-label="Escolha o período">
         <button class="chip" data-p="este_mes" aria-pressed="true">Este mês</button>
         <button class="chip" data-p="mes_passado" aria-pressed="false">Mês anterior</button>
@@ -650,6 +682,7 @@
           <button type="button" data-c="periodo" aria-pressed="false">Período anterior</button>
         </div>
         <span class="datas-comp" id="datasComp"></span>
+      </div>
       </div>
       <div class="personalizado" id="personalizado">
         <label>De <input type="date" id="dataDe"></label>
@@ -949,6 +982,8 @@ const CONFIG = {
   // Diagnóstico dos anúncios (saúde dos anúncios, vídeos e GA4 depois do clique). Lê a API do Meta, sem custo e sem IA.
   // true = ligado; false = desliga só esses blocos.
   diagnosticoMeta: true,
+  // Contatos registrados à mão (Direct, ligação, indicação): desligado. Os leads vão vir do CRM.
+  contatosManuais: false,
 };
 // Página única dos clientes ligados pelo Painel de Performance (sem página própria):
 // o código do cliente vem do endereço (?c=<codigo>); nome, empresa e como chamar as conversões vêm do worker.
@@ -1079,6 +1114,8 @@ function calcularPeriodo(tipo, de, ate, comparar = "mes") {
 async function buscar(periodo, secoes) {
   const p = new URLSearchParams({ cliente: CONFIG.cliente, de: periodo.de, ate: periodo.ate });
   if (secoes) p.set("secoes", secoes);
+  if (CAMPANHA) p.set("campanha", CAMPANHA); // seletor de campanha: o worker traz só ela
+  if (CAMPANHA && GRUPO) p.set("grupo", GRUPO); // e, se escolhido, só o conjunto
   if (new URLSearchParams(location.search).has("demo")) return demo(periodo, secoes);
   const r = await fetch(`${CONFIG.api}?${p}`, { cache: "no-store" }); // o worker já guarda cache; aqui sempre pega a resposta atual
   const j = await r.json().catch(() => ({}));
@@ -1229,7 +1266,7 @@ function render(dados, anteriorDados, per) {
   a.alcance = +contaAnt.reach || null; a.freq = +contaAnt.frequency || null;
 
   $("ola").textContent = `Olá, ${dados.cliente || "tudo bem"}!`;
-  $("periodoTexto").textContent = `${per.rotulo} · Meta Ads`;
+  $("periodoTexto").textContent = `${per.rotulo} · Meta Ads${CAMPANHA && CAMPANHA_NOME ? ` · ${CAMPANHA_NOME}` : ""}${GRUPO && GRUPO_NOME ? ` · ${GRUPO_NOME}` : ""}`;
   document.querySelectorAll(".rotulo-conv").forEach((e) => (e.textContent = nomeConv[0].toUpperCase() + nomeConv.slice(1)));
 
   // Frase-resumo
@@ -1251,9 +1288,22 @@ function render(dados, anteriorDados, per) {
 
   // Saldo da conta (atual, não depende do período)
   const sd = (dados.saldo || [])[0];
-  const valorSaldo = sd ? (sd.disponivel ?? sd.limite_restante) : null;
-  $("cSaldo").hidden = valorSaldo == null;
-  $("cSaldo").parentElement.classList.toggle("com-saldo", valorSaldo != null);
+  // Conta pré-paga sem o "Saldo disponível": o Meta não liberou a leitura (falta acesso total à conta de anúncios)
+  const saldoFalta = !!(GESTAO && sd && sd.sem_permissao && sd.disponivel == null && sd.prepago);
+  const valorSaldo = sd && !saldoFalta ? (sd.disponivel ?? sd.limite_restante) : null;
+  $("cSaldo").hidden = valorSaldo == null && !saldoFalta;
+  $("cSaldo").parentElement.classList.toggle("com-saldo", valorSaldo != null || saldoFalta);
+  $("cSaldo").querySelector(".saldo-falta")?.remove();
+  $("cSaldo").classList.toggle("falta", saldoFalta);
+  if (saldoFalta) {
+    $("cSaldo").classList.remove("baixo");
+    $("cSaldo").querySelector(".rotulo").textContent = "Saldo disponível na conta";
+    $("kSaldo").textContent = "–";
+    $("dSaldo").textContent = "";
+    $("dSaldo").insertAdjacentHTML("afterend", `<div class="saldo-falta">Falta liberar no Meta: o usuário do sistema <b>Claude Maggi</b> precisa de acesso total a esta conta de anúncios. Depois disso o saldo aparece sozinho.</div>`);
+    $("aSaldo").hidden = !sd.cobranca;
+    if (sd.cobranca) $("aSaldo").href = sd.cobranca;
+  }
   if (valorSaldo != null) {
     $("cSaldo").querySelector(".rotulo").textContent = sd.disponivel != null ? "Saldo disponível na conta" : "Limite restante da conta";
     $("kSaldo").textContent = fBRL.format(valorSaldo);
@@ -2219,7 +2269,7 @@ const CLIENTE_PAINEL = CONFIG.cliente.replace(/-[a-z0-9]{5}$/, ""); // "loja-exe
 let perContatos = null;
 const tokenPainel = () => { try { return sessionStorage.getItem("painel-agencia-token"); } catch { return null; } };
 async function carregarContatos(per) {
-  if (!GESTAO) return;
+  if (!GESTAO || CONFIG.contatosManuais !== true) return;
   perContatos = per;
   $("blocoContatos").hidden = false;
   if (!$("ctData").value) $("ctData").value = hojeISO();
@@ -2265,15 +2315,24 @@ async function carregarDiagMeta(per) {
   if (!GESTAO) return;
   if (CONFIG.diagnosticoMeta !== true) { preencherCampanhasContato(); return; } // diagnóstico desligado
   if (DEMO) DIAG = demoDiag();
-  else { try { DIAG = await gestaoGet("/gestao/indices", { de: per.de, ate: per.ate }); } catch { DIAG = null; } }
+  else { try { DIAG = await gestaoGet("/gestao/indices", { de: per.de, ate: per.ate, ...(CAMPANHA ? { campanha: CAMPANHA } : {}), ...(CAMPANHA && GRUPO ? { grupo: GRUPO } : {}) }); } catch (e) { DIAG = { erro: String(e.message || e) }; } }
   renderDiagMeta();
 }
 const classeRank = (t) => (!t ? "" : t.startsWith("acima") ? "bom-dc" : t.startsWith("abaixo") ? "ruim-dc" : "");
 const curtoRank = (t) => (!t ? "–" : t.startsWith("acima") ? "acima" : t.startsWith("na média") ? "na média" : t.replace("abaixo da média ", "abaixo "));
 function renderDiagMeta() {
-  const d = DIAG, ok = !!d && !d.erro;
-  ["blocoDiag", "blocoVideo", "blocoDCm"].forEach((id) => { $(id).hidden = !ok; });
-  if (!ok) return;
+  const d = DIAG, ok = !!d && !d.erro && !d.falha;
+  // Saúde dos anúncios aparece sempre na visão do gestor: se o Meta não deixar ler, diz o motivo no lugar da tabela
+  $("blocoDiag").hidden = !d;
+  $("blocoVideo").hidden = !ok;
+  if (!ok) {
+    $("blocoDCm").hidden = true;
+    if (!d) return;
+    $("tDiag").innerHTML = `<tr><td colspan="10" class="vazio">${esc(d.falha || `Não consegui ler o diagnóstico agora (${d.erro}).`)}</td></tr>`;
+    $("leituraDiag").innerHTML = d.limite ? "O Meta limita quantas leituras cada conta faz por hora, e o app da Maggi ainda está no nível de acesso de desenvolvimento (limite mais baixo). Os números voltam sozinhos; o resto do painel segue normal." : "";
+    renderDepoisCliqueMeta(d.depois_clique);
+    return;
+  }
   const pc = (v) => (v == null ? "–" : `${Math.round(v * 100)}%`);
   const pc1 = (v) => (v == null ? "–" : `${(v * 100).toFixed(1).replace(".", ",")}%`);
   const sel = $("ctCamp");
@@ -2282,7 +2341,7 @@ function renderDiagMeta() {
   $("tDiag").innerHTML = ads.length ? ads.map((a) => `<tr><td>${esc(a.nome)}${a.cansado ? ' <span class="tag" title="Na última semana a frequência passou de 2,5 e o CTR caiu 25% ou mais">cansando</span>' : ""}<div class="sub-dc">${esc(a.formato)}${a.conjunto ? ` · ${esc(a.conjunto)}` : ""}</div></td><td>${fBRL.format(a.gasto)}</td><td class="${a.freq >= 3 ? "ruim-dc" : ""}">${fNum1.format(a.freq)}</td><td>${pc1(a.ctr)}</td><td class="${a.chegou != null && a.cliques >= 20 && a.chegou < 0.7 ? "ruim-dc" : ""}">${a.cliques ? pc(a.chegou) : "–"}</td><td>${fNum.format(a.fora || 0)}</td><td class="${classeRank(a.qualidade)}">${curtoRank(a.qualidade)}</td><td class="${classeRank(a.engajamento)}">${curtoRank(a.engajamento)}</td><td class="${classeRank(a.conversao)}">${curtoRank(a.conversao)}</td><td>${conv(a.resultados)}</td></tr>`).join("") : `<tr><td colspan="10" class="vazio">Nenhum anúncio com impressões no período.</td></tr>`;
   const L = [], f = d.funil || {};
   if (f.cliques >= 20 && f.chegou != null) L.push(f.chegou < 0.7 ? `De cada 10 cliques no link, só <b>${Math.round(f.chegou * 10)}</b> chegam a carregar a página: ela pode estar lenta no navegador do Instagram/Facebook.` : `<b>${pc(f.chegou)}</b> dos cliques chegam a carregar a página: bom sinal.`);
-  if (f.fora) L.push(`<b>${fNum.format(f.fora)}</b> toque(s) fora do link (nome/foto do perfil, "ver mais"): gente que pode ter ido para o Instagram em vez da página. Se chegar contato pelo Direct, registre acima.`);
+  if (f.fora) L.push(`<b>${fNum.format(f.fora)}</b> toque(s) fora do link (nome/foto do perfil, "ver mais"): gente que pode ter ido para o Instagram em vez da página.${CONFIG.contatosManuais === true ? " Se chegar contato pelo Direct, registre acima." : ""}`);
   const cans = ads.filter((a) => a.cansado);
   if (cans.length) L.push(`<b>${cans.length}</b> anúncio(s) cansando (frequência subiu e o CTR caiu): hora de preparar variações.`);
   const abaixo = ads.filter((a) => [a.qualidade, a.engajamento, a.conversao].some((x) => (x || "").startsWith("abaixo")));
@@ -2293,7 +2352,7 @@ function renderDiagMeta() {
   const conjTxt = cj.length ? `Conjuntos ativos: ${cj.map((s) => `${esc(s.nome)}: <b>${APR[s.aprendizado] || "–"}</b> (${conv(s.conv7)} resultado(s) nos últimos 7 dias)`).join(" · ")}.` : "";
   const u = d.utm || {};
   const utmTxt = !u.ativos ? "" : u.com_utm === u.ativos ? `UTM: todos os ${u.ativos} anúncios ativos estão com UTM ✓` : `⚠️ UTM: <b>${u.ativos - u.com_utm} de ${u.ativos}</b> anúncio(s) ativo(s) sem UTM (${esc((u.sem || []).join(", "))}). Sem UTM o GA4 não separa o que veio de cada anúncio.`;
-  $("leituraDiag").innerHTML = [L.length ? `Leitura: ${L.join(" ")}` : "", conjTxt, utmTxt].filter(Boolean).join("<br>") + "";
+  $("leituraDiag").innerHTML = [d.aviso ? `<b>${esc(d.aviso)}.</b>` : "", L.length ? `Leitura: ${L.join(" ")}` : "", conjTxt, utmTxt].filter(Boolean).join("<br>") + "";
   const vids = ads.filter((a) => a.video);
   $("blocoVideo").hidden = !vids.length;
   $("tVideo").innerHTML = vids.map((a) => { const v = a.video; return `<tr><td>${esc(a.nome)}</td><td class="${v.gancho != null && a.impr >= 500 && v.gancho < 0.25 ? "ruim-dc" : ""}">${pc1(v.gancho)}</td><td>${pc(v.p25)}</td><td>${pc(v.p50)}</td><td>${pc(v.p75)}</td><td>${pc(v.p100)}</td><td>${pc1(v.thruplay)}</td></tr>`; }).join("");
@@ -2327,6 +2386,104 @@ function renderDepoisCliqueMeta(d) {
   if (!L.length || (L.length === 1 && tot.sessoes < 50)) L.push("Comportamento saudável: quem chega pelo anúncio fica e interage com a página.");
   $("leituraDCm").innerHTML = `${d.aviso ? `<b>${esc(d.aviso)}.</b> ` : ""}Leitura: ${L.join(" ")} Em vermelho, o que está bem abaixo do total.`;
 }
+/* ---------- Campanha e conjunto: "Visão geral" (a conta toda), uma campanha ativa ou um conjunto dela ----------
+   O worker filtra tudo por campaign.id / adset.id (?campanha=<id>&grupo=<id>): números, gráficos, anúncios, públicos,
+   orçamento, saúde dos anúncios e o GA4 (pelo nome da campanha). Saldo e verba do mês seguem sendo da conta. */
+let CAMPANHA = (() => { const c = new URLSearchParams(location.search).get("campanha") || ""; return /^\d{1,20}$/.test(c) ? c : ""; })();
+let CAMPANHA_NOME = "", CAMPANHAS_LISTA = [];
+let GRUPO = (() => { const g = new URLSearchParams(location.search).get("grupo") || ""; return CAMPANHA && /^\d{1,20}$/.test(g) ? g : ""; })();
+let GRUPO_NOME = "", GRUPOS_LISTA = [];
+const DEMO_FILTRO = new URLSearchParams(location.search).has("demo");
+function notaCampanha() {
+  $("campNota").hidden = !CAMPANHA;
+  $("campNota").textContent = GRUPO
+    ? "Mostrando só este conjunto de anúncios. Saldo e verba do mês continuam sendo da conta toda."
+    : "Mostrando só esta campanha. Saldo e verba do mês continuam sendo da conta toda.";
+}
+function urlFiltro() {
+  try {
+    const u = new URL(location.href);
+    if (CAMPANHA) u.searchParams.set("campanha", CAMPANHA); else u.searchParams.delete("campanha");
+    if (GRUPO) u.searchParams.set("grupo", GRUPO); else u.searchParams.delete("grupo");
+    history.replaceState(history.state, "", u);
+  } catch {}
+}
+async function listaFiltro(secao, extra = {}) {
+  const p = new URLSearchParams({ cliente: CONFIG.cliente, periodo: "this_month", secoes: secao, ...extra });
+  const r = await fetch(`${CONFIG.api}?${p}`);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.erros?.[secao]) throw new Error(j.erro || j.erros?.[secao] || `Erro ${r.status}`);
+  return Array.isArray(j[secao]) ? j[secao] : [];
+}
+async function carregarCampanhas() {
+  try {
+    if (DEMO_FILTRO) {
+      const hoje = hojeISO(), nomes = [...new Set((demo({ de: somaDias(hoje, -6), ate: hoje }, "diario").diario || []).map((l) => l.campaign).filter(Boolean))];
+      CAMPANHAS_LISTA = nomes.map((nome, i) => ({ id: String(1001 + i), nome }));
+    } else CAMPANHAS_LISTA = await listaFiltro("campanhas");
+  } catch { CAMPANHAS_LISTA = []; }
+  desenharCampanhas();
+}
+function desenharCampanhas() {
+  const sel = $("selCampanha"); if (!sel) return;
+  const lista = [...CAMPANHAS_LISTA];
+  if (CAMPANHA && !lista.some((c) => c.id === CAMPANHA)) lista.push({ id: CAMPANHA, nome: CAMPANHA_NOME || "Campanha escolhida (não está mais ativa)" });
+  sel.innerHTML = `<option value="">Visão geral · todas as campanhas</option>` + lista.map((c) => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("");
+  sel.value = CAMPANHA;
+  const nome = lista.find((c) => c.id === CAMPANHA)?.nome || "";
+  const mudouNome = nome !== CAMPANHA_NOME;
+  CAMPANHA_NOME = nome;
+  sel.title = CAMPANHA ? nome : "Visão geral · todas as campanhas";
+  $("campSel").hidden = !lista.length;
+  $("campSel").classList.toggle("filtrando", !!CAMPANHA);
+  notaCampanha();
+  if (mudouNome && CAMPANHA) { const pt = $("periodoTexto"); if (pt && !pt.textContent.includes(nome)) pt.textContent += ` · ${nome}`; aplicarMarcas(MARCAS_LISTA); }
+}
+async function carregarGrupos() {
+  const camp = CAMPANHA;
+  let lista = [];
+  if (camp) {
+    try { lista = DEMO_FILTRO ? [{ id: "2001", nome: "Público aberto" }, { id: "2002", nome: "Remarketing 30 dias" }] : await listaFiltro("grupos", { campanha: camp }); }
+    catch { lista = []; }
+  }
+  if (camp !== CAMPANHA) return; // trocou de campanha enquanto buscava
+  GRUPOS_LISTA = lista;
+  desenharGrupos();
+}
+function desenharGrupos() {
+  const sel = $("selGrupo"); if (!sel) return;
+  const lista = [...GRUPOS_LISTA];
+  if (GRUPO && !lista.some((g) => g.id === GRUPO)) lista.push({ id: GRUPO, nome: GRUPO_NOME || "Conjunto escolhido (não está mais ativo)" });
+  sel.innerHTML = `<option value="">Campanha inteira · todos os conjuntos</option>` + lista.map((g) => `<option value="${esc(g.id)}">${esc(g.nome)}</option>`).join("");
+  sel.value = GRUPO;
+  const nome = lista.find((g) => g.id === GRUPO)?.nome || "";
+  const mudouNome = nome !== GRUPO_NOME;
+  GRUPO_NOME = nome;
+  sel.title = GRUPO ? nome : "Campanha inteira · todos os conjuntos";
+  $("grupoSel").hidden = !CAMPANHA || (lista.length < 2 && !GRUPO);
+  $("grupoSel").classList.toggle("filtrando", !!GRUPO);
+  notaCampanha();
+  if (mudouNome && GRUPO) { const pt = $("periodoTexto"); if (pt && !pt.textContent.endsWith(nome)) pt.textContent += ` · ${nome}`; }
+}
+document.addEventListener("change", (e) => {
+  if (e.target.id === "selGrupo") {
+    GRUPO = e.target.value;
+    GRUPO_NOME = GRUPOS_LISTA.find((g) => g.id === GRUPO)?.nome || "";
+    urlFiltro(); desenharGrupos(); carregar();
+    return;
+  }
+  if (e.target.id !== "selCampanha") return;
+  CAMPANHA = e.target.value;
+  CAMPANHA_NOME = CAMPANHAS_LISTA.find((c) => c.id === CAMPANHA)?.nome || "";
+  GRUPO = ""; GRUPO_NOME = ""; GRUPOS_LISTA = [];
+  urlFiltro();
+  desenharCampanhas();
+  desenharGrupos();
+  carregarGrupos();
+  aplicarMarcas(MARCAS_LISTA); // no gráfico: as marcações desta campanha e as da conta toda
+  carregar();
+});
+
 async function carregar() {
   const per = calcularPeriodo(estado.tipo, estado.de, estado.ate, comparar);
   nomeComp = per.nomeComp;
@@ -2518,7 +2675,7 @@ let MARCAS_LISTA = [], CAMPANHAS_DASH = [];
 function aplicarMarcas(lista) {
   MARCAS_LISTA = Array.isArray(lista) ? lista : [];
   MARCAS = new Map();
-  for (const m of MARCAS_LISTA) { if (!MARCAS.has(m.data)) MARCAS.set(m.data, []); MARCAS.get(m.data).push(m); }
+  for (const m of MARCAS_LISTA.filter((x) => !CAMPANHA || !CAMPANHA_NOME || !x.campanha || x.campanha === CAMPANHA_NOME)) { if (!MARCAS.has(m.data)) MARCAS.set(m.data, []); MARCAS.get(m.data).push(m); }
   if (typeof graficoDiario === "function") graficoDiario();
 }
 async function carregarMarcas() {
@@ -2534,7 +2691,7 @@ function abrirMarcas() {
         <label class="g-campo">Dia<input type="date" name="data" value="${hoje}" max="${hoje}" required></label>
         <label class="g-campo">O que mudou<select name="categoria">${CATEGORIAS_MARCA.map((c) => `<option>${esc(c)}</option>`).join("")}</select></label>
       </div>
-      <label class="g-campo">Campanha (opcional)<input type="text" name="campanha" list="gCampanhas" maxlength="120" placeholder="em branco = a conta toda"><datalist id="gCampanhas">${CAMPANHAS_DASH.map((c) => `<option value="${esc(c)}"></option>`).join("")}</datalist></label>
+      <label class="g-campo">Campanha (opcional)<input type="text" name="campanha" list="gCampanhas" maxlength="120" placeholder="em branco = a conta toda" value="${esc(CAMPANHA ? CAMPANHA_NOME : "")}"><datalist id="gCampanhas">${CAMPANHAS_DASH.map((c) => `<option value="${esc(c)}"></option>`).join("")}</datalist></label>
       <label class="g-campo">O que foi feito<textarea name="descricao" rows="3" maxlength="500" placeholder="${esc(EXEMPLO_MARCA)}"></textarea></label>
       ${recentes.length ? `<p class="g-sub">Marcações recentes</p><ul class="g-lista">${recentes.map((m) => `<li><div><b>${dataCurta(m.data)}</b> · ${esc((m.categorias || []).join(", "))}${m.campanha ? ` · ${esc(m.campanha)}` : ""}<span>${esc(m.descricao)}</span></div><button type="button" data-marca-apagar="${m.id}" title="Apagar esta marcação" aria-label="Apagar esta marcação">✕</button></li>`).join("")}</ul>` : ""}`,
     salvar: (f) => {
@@ -2685,6 +2842,8 @@ function iniciar() {
   $("tentarDeNovo").addEventListener("click", carregar);
 
   carregar();
+  carregarCampanhas();
+  carregarGrupos();
   iniciarGestao();
   // Atualiza sozinho a cada 30 minutos se a página ficar aberta
   setInterval(() => { if (!document.hidden) { carregar(); carregarVerba(); } }, 30 * 60 * 1000);
