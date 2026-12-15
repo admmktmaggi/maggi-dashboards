@@ -86,6 +86,13 @@
   .alternar button:hover { color: var(--branco); }
   .alternar button[aria-pressed="true"] { background: var(--grafite-2); color: var(--ouro-claro); box-shadow: inset 0 0 0 1px rgba(25,120,235,.45); }
   .comparar .datas-comp { font-weight: 300; }
+  /* Período e comparação numa linha só, embaixo do Olá (no celular, quebra) */
+  .saudacao > .periodo-bloco { flex: 1 1 100%; min-width: 0; }
+  .periodo-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
+  .periodo-linha .periodos { flex: 0 1 auto; min-width: 0; }
+  .periodo-linha .comparar { margin-top: 0; flex: 0 0 auto; flex-wrap: nowrap; white-space: nowrap; }
+  .periodo-bloco .personalizado { justify-content: flex-start; }
+  @media (max-width: 760px) { .periodo-linha .comparar { flex: 1 1 auto; flex-wrap: wrap; white-space: normal; } }
   .personalizado { display: none; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; justify-content: flex-end; }
   .personalizado.aberto { display: flex; }
   .personalizado input {
@@ -646,7 +653,8 @@
       <p id="periodoTexto">Resultados do Google Ads</p>
       <p class="camp-nota" id="campNota" hidden>Mostrando só esta campanha. Saldo e verba do mês continuam sendo da conta toda.</p>
     </div>
-    <div>
+    <div class="periodo-bloco">
+      <div class="periodo-linha">
       <div class="periodos" role="group" aria-label="Escolha o período">
         <button class="chip" data-p="este_mes" aria-pressed="true">Este mês</button>
         <button class="chip" data-p="mes_passado" aria-pressed="false">Mês anterior</button>
@@ -662,6 +670,7 @@
           <button type="button" data-c="periodo" aria-pressed="false">Período anterior</button>
         </div>
         <span class="datas-comp" id="datasComp"></span>
+      </div>
       </div>
       <div class="personalizado" id="personalizado">
         <label>De <input type="date" id="dataDe"></label>
