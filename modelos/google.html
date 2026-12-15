@@ -59,6 +59,18 @@
   .saudacao { margin-top: 36px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px; }
   .saudacao h1 { font-size: clamp(30px, 5vw, 44px); font-weight: 700; line-height: 1.1; }
   .saudacao p { margin: 6px 0 0; color: var(--cinza); }
+  /* Seletor de campanha (ao lado do Olá) */
+  .ola-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; min-width: 0; }
+  .ola-bloco { min-width: 0; max-width: 100%; }
+  .camp-sel { position: relative; display: inline-flex; align-items: center; max-width: 100%; min-width: 0; }
+  .camp-sel select { appearance: none; -webkit-appearance: none; min-height: 40px; max-width: min(440px, 100%); width: auto; padding: 0 38px 0 16px; border-radius: 999px; border: 1px solid var(--linha); background: var(--grafite); color: inherit; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+  .camp-sel select:focus-visible { outline: 2px solid var(--ouro); outline-offset: 2px; }
+  .camp-sel::after { content: ""; position: absolute; right: 16px; top: 50%; width: 7px; height: 7px; margin-top: -5px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); pointer-events: none; opacity: .6; }
+  .camp-sel.filtrando select { border-color: var(--ouro); background: rgba(20,115,230,.08); color: var(--ouro); }
+  .camp-sel.filtrando::after { color: var(--ouro); opacity: 1; }
+  .camp-nota { font-size: 12.5px; margin: 6px 0 0; }
+  .saudacao p.camp-nota { color: var(--ouro); }
+  @media (max-width: 600px) { .camp-sel, .camp-sel select { width: 100%; max-width: 100%; } }
 
   /* Período */
   .periodos { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -623,9 +635,14 @@
   </header>
 
   <section class="saudacao">
-    <div>
-      <h1 id="ola">Olá!</h1>
+    <div class="ola-bloco">
+      <div class="ola-linha">
+        <h1 id="ola">Olá!</h1>
+        <!-- Campanha: "Visão geral" (a conta toda) ou só uma campanha ativa. Tudo do dash passa a ser dela. -->
+        <label class="camp-sel" id="campSel" hidden><select id="selCampanha" aria-label="Filtrar por campanha"><option value="">Visão geral · todas as campanhas</option></select></label>
+      </div>
       <p id="periodoTexto">Resultados do Google Ads</p>
+      <p class="camp-nota" id="campNota" hidden>Mostrando só esta campanha. Saldo e verba do mês continuam sendo da conta toda.</p>
     </div>
     <div>
       <div class="periodos" role="group" aria-label="Escolha o período">
@@ -1048,6 +1065,7 @@ async function buscar(periodo, secoes) {
   const p = new URLSearchParams({ cliente: CONFIG.cliente, de: periodo.de, ate: periodo.ate });
   if (secoes) p.set("secoes", secoes);
   p.set("_cache", "2"); // aumente ao mudar o formato dos dados do worker (descarta o cache antigo)
+  if (CAMPANHA) p.set("campanha", CAMPANHA); // seletor de campanha: o worker traz só ela
   if (new URLSearchParams(location.search).has("demo")) return demo(periodo, secoes);
   const r = await fetch(`${CONFIG.api}?${p}`);
   const j = await r.json().catch(() => ({}));
@@ -1180,7 +1198,7 @@ function render(dados, anteriorDados, per) {
   const comp = a.temDados;
 
   $("ola").textContent = `Olá, ${dados.cliente || "tudo bem"}!`;
-  $("periodoTexto").textContent = `${per.rotulo} · Google Ads`;
+  $("periodoTexto").textContent = `${per.rotulo} · Google Ads${CAMPANHA && CAMPANHA_NOME ? ` · ${CAMPANHA_NOME}` : ""}`;
   document.querySelectorAll(".rotulo-conv").forEach((e) => (e.textContent = nomeConv[0].toUpperCase() + nomeConv.slice(1)));
 
   // Frase-resumo
@@ -2317,6 +2335,51 @@ function graficoSemana(rotulos, valores) {
   });
 }
 
+/* ---------- Campanha: "Visão geral" (a conta toda) ou uma campanha ativa ----------
+   O worker filtra tudo por campaign.id (?campanha=<id>): números, gráficos, palavras, anúncios, públicos, orçamento,
+   índices da visão do gestor e o GA4 (pelo nome da campanha). Saldo e verba do mês seguem sendo da conta. */
+let CAMPANHA = (() => { const c = new URLSearchParams(location.search).get("campanha") || ""; return /^\d{1,20}$/.test(c) ? c : ""; })();
+let CAMPANHA_NOME = "", CAMPANHAS_LISTA = [];
+async function carregarCampanhas() {
+  try {
+    if (new URLSearchParams(location.search).has("demo")) {
+      const hoje = hojeISO(), nomes = [...new Set((demo({ de: somaDias(hoje, -6), ate: hoje }, "diario").diario || []).map((l) => l.campaign).filter(Boolean)), "[PESQUISA] Institucional"];
+      CAMPANHAS_LISTA = nomes.map((nome, i) => ({ id: String(1001 + i), nome }));
+    } else {
+      const p = new URLSearchParams({ cliente: CONFIG.cliente, periodo: "this_month", secoes: "campanhas", _cache: "2" });
+      const r = await fetch(`${CONFIG.api}?${p}`);
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || j.erros?.campanhas) throw new Error(j.erro || j.erros?.campanhas || `Erro ${r.status}`);
+      CAMPANHAS_LISTA = Array.isArray(j.campanhas) ? j.campanhas : [];
+    }
+  } catch { CAMPANHAS_LISTA = []; }
+  desenharCampanhas();
+}
+function desenharCampanhas() {
+  const sel = $("selCampanha"); if (!sel) return;
+  const lista = [...CAMPANHAS_LISTA];
+  if (CAMPANHA && !lista.some((c) => c.id === CAMPANHA)) lista.push({ id: CAMPANHA, nome: CAMPANHA_NOME || "Campanha escolhida (não está mais ativa)" });
+  sel.innerHTML = `<option value="">Visão geral · todas as campanhas</option>` + lista.map((c) => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("");
+  sel.value = CAMPANHA;
+  const nome = lista.find((c) => c.id === CAMPANHA)?.nome || "";
+  const mudouNome = nome !== CAMPANHA_NOME;
+  CAMPANHA_NOME = nome;
+  sel.title = CAMPANHA ? nome : "Visão geral · todas as campanhas";
+  $("campSel").hidden = !lista.length;
+  $("campSel").classList.toggle("filtrando", !!CAMPANHA);
+  $("campNota").hidden = !CAMPANHA;
+  if (mudouNome && CAMPANHA) { const pt = $("periodoTexto"); if (pt && !pt.textContent.includes(nome)) pt.textContent += ` · ${nome}`; aplicarMarcas(MARCAS_LISTA); }
+}
+document.addEventListener("change", (e) => {
+  if (e.target.id !== "selCampanha") return;
+  CAMPANHA = e.target.value;
+  CAMPANHA_NOME = CAMPANHAS_LISTA.find((c) => c.id === CAMPANHA)?.nome || "";
+  try { const u = new URL(location.href); if (CAMPANHA) u.searchParams.set("campanha", CAMPANHA); else u.searchParams.delete("campanha"); history.replaceState(history.state, "", u); } catch {}
+  desenharCampanhas();
+  aplicarMarcas(MARCAS_LISTA); // no gráfico: as marcações desta campanha e as da conta toda
+  carregar();
+});
+
 /* ---------- Fluxo ---------- */
 async function carregar() {
   const per = calcularPeriodo(estado.tipo, estado.de, estado.ate, comparar);
@@ -2509,7 +2572,7 @@ let MARCAS_LISTA = [], CAMPANHAS_DASH = [];
 function aplicarMarcas(lista) {
   MARCAS_LISTA = Array.isArray(lista) ? lista : [];
   MARCAS = new Map();
-  for (const m of MARCAS_LISTA) { if (!MARCAS.has(m.data)) MARCAS.set(m.data, []); MARCAS.get(m.data).push(m); }
+  for (const m of MARCAS_LISTA.filter((x) => !CAMPANHA || !CAMPANHA_NOME || !x.campanha || x.campanha === CAMPANHA_NOME)) { if (!MARCAS.has(m.data)) MARCAS.set(m.data, []); MARCAS.get(m.data).push(m); }
   if (typeof graficoDiario === "function") graficoDiario();
 }
 async function carregarMarcas() {
@@ -2525,7 +2588,7 @@ function abrirMarcas() {
         <label class="g-campo">Dia<input type="date" name="data" value="${hoje}" max="${hoje}" required></label>
         <label class="g-campo">O que mudou<select name="categoria">${CATEGORIAS_MARCA.map((c) => `<option>${esc(c)}</option>`).join("")}</select></label>
       </div>
-      <label class="g-campo">Campanha (opcional)<input type="text" name="campanha" list="gCampanhas" maxlength="120" placeholder="em branco = a conta toda"><datalist id="gCampanhas">${CAMPANHAS_DASH.map((c) => `<option value="${esc(c)}"></option>`).join("")}</datalist></label>
+      <label class="g-campo">Campanha (opcional)<input type="text" name="campanha" list="gCampanhas" maxlength="120" placeholder="em branco = a conta toda" value="${esc(CAMPANHA ? CAMPANHA_NOME : "")}"><datalist id="gCampanhas">${CAMPANHAS_DASH.map((c) => `<option value="${esc(c)}"></option>`).join("")}</datalist></label>
       <label class="g-campo">O que foi feito<textarea name="descricao" rows="3" maxlength="500" placeholder="${esc(EXEMPLO_MARCA)}"></textarea></label>
       ${recentes.length ? `<p class="g-sub">Marcações recentes</p><ul class="g-lista">${recentes.map((m) => `<li><div><b>${dataCurta(m.data)}</b> · ${esc((m.categorias || []).join(", "))}${m.campanha ? ` · ${esc(m.campanha)}` : ""}<span>${esc(m.descricao)}</span></div><button type="button" data-marca-apagar="${m.id}" title="Apagar esta marcação" aria-label="Apagar esta marcação">✕</button></li>`).join("")}</ul>` : ""}`,
     salvar: (f) => {
@@ -2604,7 +2667,7 @@ async function carregarIndices(per) {
   if (!GESTAO) return;
   if (DEMO) INDICES = demoIndices();
   else {
-    try { INDICES = await gestaoGet("/gestao/indices", { de: per.de, ate: per.ate }); } catch { INDICES = null; }
+    try { INDICES = await gestaoGet("/gestao/indices", { de: per.de, ate: per.ate, ...(CAMPANHA ? { campanha: CAMPANHA } : {}) }); } catch { INDICES = null; }
   }
   $("legendaQS").hidden = !INDICES;
   renderPalavras(todasPalavras);
@@ -2707,6 +2770,7 @@ function iniciar() {
   $("tentarDeNovo").addEventListener("click", carregar);
 
   carregar();
+  carregarCampanhas();
   carregarSaldo();
   iniciarGestao();
   // Atualiza sozinho a cada 30 minutos se a página ficar aberta
