@@ -640,6 +640,8 @@
         <h1 id="ola">Olá!</h1>
         <!-- Campanha: "Visão geral" (a conta toda) ou só uma campanha ativa. Tudo do dash passa a ser dela. -->
         <label class="camp-sel" id="campSel" hidden><select id="selCampanha" aria-label="Filtrar por campanha"><option value="">Visão geral · todas as campanhas</option></select></label>
+        <!-- Grupo de anúncios: aparece quando a campanha escolhida tem 2 ou mais grupos ativos -->
+        <label class="camp-sel" id="grupoSel" hidden><select id="selGrupo" aria-label="Filtrar por grupo de anúncios"><option value="">Campanha inteira · todos os grupos</option></select></label>
       </div>
       <p id="periodoTexto">Resultados do Google Ads</p>
       <p class="camp-nota" id="campNota" hidden>Mostrando só esta campanha. Saldo e verba do mês continuam sendo da conta toda.</p>
@@ -1066,6 +1068,7 @@ async function buscar(periodo, secoes) {
   if (secoes) p.set("secoes", secoes);
   p.set("_cache", "2"); // aumente ao mudar o formato dos dados do worker (descarta o cache antigo)
   if (CAMPANHA) p.set("campanha", CAMPANHA); // seletor de campanha: o worker traz só ela
+  if (CAMPANHA && GRUPO) p.set("grupo", GRUPO); // e, se escolhido, só o grupo de anúncios
   if (new URLSearchParams(location.search).has("demo")) return demo(periodo, secoes);
   const r = await fetch(`${CONFIG.api}?${p}`);
   const j = await r.json().catch(() => ({}));
@@ -1198,7 +1201,7 @@ function render(dados, anteriorDados, per) {
   const comp = a.temDados;
 
   $("ola").textContent = `Olá, ${dados.cliente || "tudo bem"}!`;
-  $("periodoTexto").textContent = `${per.rotulo} · Google Ads${CAMPANHA && CAMPANHA_NOME ? ` · ${CAMPANHA_NOME}` : ""}`;
+  $("periodoTexto").textContent = `${per.rotulo} · Google Ads${CAMPANHA && CAMPANHA_NOME ? ` · ${CAMPANHA_NOME}` : ""}${GRUPO && GRUPO_NOME ? ` · ${GRUPO_NOME}` : ""}`;
   document.querySelectorAll(".rotulo-conv").forEach((e) => (e.textContent = nomeConv[0].toUpperCase() + nomeConv.slice(1)));
 
   // Frase-resumo
@@ -2340,6 +2343,57 @@ function graficoSemana(rotulos, valores) {
    índices da visão do gestor e o GA4 (pelo nome da campanha). Saldo e verba do mês seguem sendo da conta. */
 let CAMPANHA = (() => { const c = new URLSearchParams(location.search).get("campanha") || ""; return /^\d{1,20}$/.test(c) ? c : ""; })();
 let CAMPANHA_NOME = "", CAMPANHAS_LISTA = [];
+// Grupo de anúncios (só junto com uma campanha): ?grupo=<id>
+let GRUPO = (() => { const g = new URLSearchParams(location.search).get("grupo") || ""; return CAMPANHA && /^\d{1,20}$/.test(g) ? g : ""; })();
+let GRUPO_NOME = "", GRUPOS_LISTA = [];
+function notaCampanha() {
+  $("campNota").hidden = !CAMPANHA;
+  $("campNota").textContent = GRUPO
+    ? "Mostrando só este grupo de anúncios. Orçamento, parcela de impressões e cliques inválidos são da campanha; saldo e verba do mês, da conta toda."
+    : "Mostrando só esta campanha. Saldo e verba do mês continuam sendo da conta toda.";
+}
+function urlFiltro() {
+  try {
+    const u = new URL(location.href);
+    if (CAMPANHA) u.searchParams.set("campanha", CAMPANHA); else u.searchParams.delete("campanha");
+    if (GRUPO) u.searchParams.set("grupo", GRUPO); else u.searchParams.delete("grupo");
+    history.replaceState(history.state, "", u);
+  } catch {}
+}
+async function carregarGrupos() {
+  const camp = CAMPANHA;
+  let lista = [];
+  if (camp) {
+    try {
+      if (new URLSearchParams(location.search).has("demo")) lista = [{ id: "2001", nome: "Implante dentário" }, { id: "2002", nome: "Prótese protocolo" }];
+      else {
+        const p = new URLSearchParams({ cliente: CONFIG.cliente, periodo: "this_month", secoes: "grupos", campanha: camp, _cache: "2" });
+        const r = await fetch(`${CONFIG.api}?${p}`);
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || j.erros?.grupos) throw new Error(j.erro || j.erros?.grupos || `Erro ${r.status}`);
+        lista = Array.isArray(j.grupos) ? j.grupos : [];
+      }
+    } catch { lista = []; }
+  }
+  if (camp !== CAMPANHA) return; // trocou de campanha enquanto buscava
+  GRUPOS_LISTA = lista;
+  desenharGrupos();
+}
+function desenharGrupos() {
+  const sel = $("selGrupo"); if (!sel) return;
+  const lista = [...GRUPOS_LISTA];
+  if (GRUPO && !lista.some((g) => g.id === GRUPO)) lista.push({ id: GRUPO, nome: GRUPO_NOME || "Grupo escolhido (não está mais ativo)" });
+  sel.innerHTML = `<option value="">Campanha inteira · todos os grupos</option>` + lista.map((g) => `<option value="${esc(g.id)}">${esc(g.nome)}</option>`).join("");
+  sel.value = GRUPO;
+  const nome = lista.find((g) => g.id === GRUPO)?.nome || "";
+  const mudouNome = nome !== GRUPO_NOME;
+  GRUPO_NOME = nome;
+  sel.title = GRUPO ? nome : "Campanha inteira · todos os grupos";
+  $("grupoSel").hidden = !CAMPANHA || (lista.length < 2 && !GRUPO);
+  $("grupoSel").classList.toggle("filtrando", !!GRUPO);
+  notaCampanha();
+  if (mudouNome && GRUPO) { const pt = $("periodoTexto"); if (pt && !pt.textContent.endsWith(nome)) pt.textContent += ` · ${nome}`; }
+}
 async function carregarCampanhas() {
   try {
     if (new URLSearchParams(location.search).has("demo")) {
@@ -2367,15 +2421,24 @@ function desenharCampanhas() {
   sel.title = CAMPANHA ? nome : "Visão geral · todas as campanhas";
   $("campSel").hidden = !lista.length;
   $("campSel").classList.toggle("filtrando", !!CAMPANHA);
-  $("campNota").hidden = !CAMPANHA;
+  notaCampanha();
   if (mudouNome && CAMPANHA) { const pt = $("periodoTexto"); if (pt && !pt.textContent.includes(nome)) pt.textContent += ` · ${nome}`; aplicarMarcas(MARCAS_LISTA); }
 }
 document.addEventListener("change", (e) => {
+  if (e.target.id === "selGrupo") {
+    GRUPO = e.target.value;
+    GRUPO_NOME = GRUPOS_LISTA.find((g) => g.id === GRUPO)?.nome || "";
+    urlFiltro(); desenharGrupos(); carregar();
+    return;
+  }
   if (e.target.id !== "selCampanha") return;
   CAMPANHA = e.target.value;
   CAMPANHA_NOME = CAMPANHAS_LISTA.find((c) => c.id === CAMPANHA)?.nome || "";
-  try { const u = new URL(location.href); if (CAMPANHA) u.searchParams.set("campanha", CAMPANHA); else u.searchParams.delete("campanha"); history.replaceState(history.state, "", u); } catch {}
+  GRUPO = ""; GRUPO_NOME = ""; GRUPOS_LISTA = [];
+  urlFiltro();
   desenharCampanhas();
+  desenharGrupos();
+  carregarGrupos();
   aplicarMarcas(MARCAS_LISTA); // no gráfico: as marcações desta campanha e as da conta toda
   carregar();
 });
@@ -2667,7 +2730,7 @@ async function carregarIndices(per) {
   if (!GESTAO) return;
   if (DEMO) INDICES = demoIndices();
   else {
-    try { INDICES = await gestaoGet("/gestao/indices", { de: per.de, ate: per.ate, ...(CAMPANHA ? { campanha: CAMPANHA } : {}) }); } catch { INDICES = null; }
+    try { INDICES = await gestaoGet("/gestao/indices", { de: per.de, ate: per.ate, ...(CAMPANHA ? { campanha: CAMPANHA } : {}), ...(CAMPANHA && GRUPO ? { grupo: GRUPO } : {}) }); } catch { INDICES = null; }
   }
   $("legendaQS").hidden = !INDICES;
   renderPalavras(todasPalavras);
@@ -2771,6 +2834,7 @@ function iniciar() {
 
   carregar();
   carregarCampanhas();
+  carregarGrupos();
   carregarSaldo();
   iniciarGestao();
   // Atualiza sozinho a cada 30 minutos se a página ficar aberta
