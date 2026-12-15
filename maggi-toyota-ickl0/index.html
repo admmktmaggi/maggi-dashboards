@@ -500,6 +500,53 @@
   @media (max-width: 720px) { .vb-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (prefers-reduced-motion: reduce) { .vb-cartao.alerta { animation: none; } }
 
+  /* ---------- Visão do gestor: QS visível, botão de marcação e janelas de edição ---------- */
+  html.gestao .col-qs { display: table-cell; }
+  /* QS "na média" em âmbar (a legenda fala em amarelo; a cor da marca fica para os destaques) */
+  .qs-d.med { background: #EDB33B; }
+  .qs.med { color: #F1C76A; border-color: rgba(237,179,59,.45); }
+  .g-marcar { flex: 0 0 auto; background: none; border: 1px solid var(--linha); color: var(--ouro-claro); border-radius: 999px; padding: 6px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .g-marcar:hover { border-color: var(--ouro); color: var(--branco); }
+  .g-modal { width: min(520px, calc(100vw - 24px)); max-height: calc(100vh - 32px); background: var(--grafite); color: var(--branco); border: 1px solid var(--linha); border-radius: 18px; padding: 0; box-shadow: 0 24px 60px rgba(0,0,0,.55); }
+  .g-modal::backdrop { background: rgba(5,7,14,.72); backdrop-filter: blur(2px); }
+  .g-form { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px 20px; }
+  .g-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-family: var(--titulo); font-size: 16px; }
+  .g-x { background: none; border: 0; color: var(--cinza); font-size: 16px; cursor: pointer; padding: 4px 6px; border-radius: 8px; }
+  .g-x:hover { color: var(--branco); background: var(--grafite-2); }
+  .g-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .g-campo { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--cinza); min-width: 0; }
+  .g-campo input, .g-campo select, .g-campo textarea { background: var(--noite); border: 1px solid var(--linha); color: var(--branco); border-radius: 10px; padding: 9px 11px; font: inherit; font-size: 14px; color-scheme: dark; min-width: 0; width: 100%; }
+  .g-campo textarea { resize: vertical; min-height: 64px; }
+  .g-campo input:focus, .g-campo select:focus, .g-campo textarea:focus { outline: 2px solid var(--ouro); outline-offset: 1px; border-color: transparent; }
+  .g-campo small { color: var(--cinza); font-size: 11.5px; }
+  .g-dica { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--cinza); }
+  .g-dica b { color: var(--branco); font-weight: 600; }
+  .g-opcoes { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13.5px; }
+  .g-opcoes label, .g-check { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-size: 13px; color: var(--cinza); }
+  .g-opcoes input, .g-check input { accent-color: var(--ouro); }
+  .g-sub { margin: 4px 0 -4px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--cinza); }
+  .g-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 210px; overflow: auto; }
+  .g-lista li { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; background: var(--noite); border: 1px solid var(--linha); border-radius: 10px; padding: 8px 10px; font-size: 12.5px; }
+  .g-lista li div { min-width: 0; overflow-wrap: anywhere; }
+  .g-lista li span { display: block; color: var(--cinza); margin-top: 2px; }
+  .g-lista button { flex: 0 0 auto; background: none; border: 0; color: var(--cinza); cursor: pointer; font-size: 13px; padding: 2px 4px; }
+  .g-lista button:hover { color: var(--ruim); }
+  .g-link { align-self: flex-start; background: none; border: 0; padding: 0; color: var(--ouro-claro); font-size: 12.5px; cursor: pointer; text-decoration: underline; }
+  .g-msg { margin: 0; min-height: 1em; font-size: 12.5px; color: var(--ruim); }
+  .g-msg:empty { display: none; }
+  .g-acoes { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+  .g-acoes button { border-radius: 999px; padding: 9px 18px; font-family: var(--titulo); font-weight: 700; font-size: 13.5px; cursor: pointer; }
+  .g-sec { background: none; border: 1px solid var(--linha); color: var(--cinza); }
+  .g-pri { background: var(--ouro); border: 0; color: var(--noite); }
+  .g-pri:hover { filter: brightness(1.1); }
+  .g-pri:disabled { opacity: .6; cursor: wait; }
+  @media (max-width: 480px) {
+    .g-grade { grid-template-columns: 1fr; }
+    .g-form { padding: 16px 14px 16px; }
+    .bloco-cab:has(.g-marcar) { flex-wrap: wrap; }
+    .ct-form label { flex: 1 1 100%; }
+    .ct-form input, .ct-form select { width: 100%; }
+  }
   /* ================= Tema claro (Empresas Maggi): fundo branco, texto escuro, azul #1473E6 ================= */
   :root {
     --noite: #F3F5F9; --grafite: #FFFFFF; --grafite-2: #F1F4F9; --linha: #E1E6EE;
@@ -542,6 +589,11 @@
   .tabela-wrap { scrollbar-color: rgba(20,115,230,.35) transparent; }
   .tag, .selo-ativo { box-shadow: none; }
   .credito-mapa { color: #7A8494; }
+  /* Visão do gestor no tema claro */
+  .g-modal { box-shadow: 0 24px 60px rgba(16,24,40,.22); }
+  .g-modal::backdrop { background: rgba(15,23,42,.45); }
+  .g-campo input, .g-campo select, .g-campo textarea { color-scheme: light; background: #F7F9FC; }
+  .qs.med { color: #A15C00; }
 </style>
 </head>
 <body>
@@ -668,7 +720,7 @@
     </section>
 
     <section class="bloco">
-      <div class="bloco-cab"><div><h2>Evolução dia a dia</h2><p>Escolha até 4 indicadores e passe o mouse pelo gráfico para ver os números de cada dia.</p></div></div>
+      <div class="bloco-cab"><div><h2>Evolução dia a dia</h2><p>Escolha até 4 indicadores e passe o mouse pelo gráfico para ver os números de cada dia.</p></div><button type="button" class="g-marcar" id="gMarcar" hidden>◆ Marcar otimização</button></div>
       <div class="cartao evolucao">
         <div class="ev-metricas" id="evMetricas" role="group" aria-label="Indicadores do gráfico"></div>
         <div class="ev-opcoes">
@@ -855,8 +907,12 @@ const CONFIG = {
   nomeConversao: "contatos",          // como chamar as conversões para a cliente
   logo: "logo.png",                   // arquivo do logo na mesma pasta (se não existir, mostra o texto)
   fuso: "America/Sao_Paulo",
-  // Saldo estimado (conta pré-paga no Pix): depende do painel da agência (fase 2). Vazio = o card não aparece.
-  saldo: "",
+  // Saldo estimado (conta pré-paga no Pix/boleto): "auto" = o worker calcula; você registra os pagamentos no próprio dash.
+  // "" = sem card de saldo (conta com fatura mensal ou cartão).
+  saldo: "auto",
+  // Visão do gestor: true = o link mostra tudo o que a equipe usa (saldo, verba do mês, marcações, índice de
+  // qualidade, parcela de impressões, recursos, cliques inválidos e GA4 depois do clique). false = só a visão do cliente.
+  gestao: true,
 };
 /* ========================================================================= */
 
@@ -1391,9 +1447,9 @@ function renderRecursos() {
   const itens = [...(r.itens || [])].filter((i) => !filtroRec || tipoDe(i.tipo) === filtroRec).sort((a, b) => (a.tipo > b.tipo ? 1 : a.tipo < b.tipo ? -1 : b.imp - a.imp));
   const porTipo = {}; for (const i of itens) if (i.ctr != null && i.imp >= 50) (porTipo[i.tipo] ||= []).push(i.ctr);
   const media = Object.fromEntries(Object.entries(porTipo).map(([t, l]) => [t, l.reduce((x, y) => x + y, 0) / l.length]));
-  $("tRec").innerHTML = itens.length ? itens.map((i) => { const fraco = i.ctr != null && i.imp >= 100 && media[i.tipo] && i.ctr < media[i.tipo] * 0.6; return `<tr><td>${NOME_REC[i.tipo] || esc(i.tipo)}</td><td>${i.img ? `<a href="${esc(i.img)}" target="_blank" rel="noopener" class="rec-mini" title="Abrir a imagem"><img src="${esc(i.img)}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>` : ""}${esc(i.texto || "–")}</td><td>${i.nivel === "conta" ? "toda a conta" : esc(i.campanha)}</td><td>${fNum.format(i.imp)}</td><td>${fNum.format(i.cliques)}</td><td class="${fraco ? "fraco" : ""}" title="${fraco ? "CTR bem abaixo dos outros do mesmo tipo" : ""}">${i.ctr == null ? "–" : `${(i.ctr * 100).toFixed(1).replace(".", ",")}%`}</td><td>${fNum1.format(i.conv)}</td></tr>`; }).join("") : `<tr><td colspan="7" class="vazio">${filtroRec ? `A conta não tem ${(MIN_REC[filtroRec]?.[0] || "esse recurso").toLowerCase()} ativos. A IA considera isso nas recomendações.` : "A conta não tem recursos ativos."}</td></tr>`;
+  $("tRec").innerHTML = itens.length ? itens.map((i) => { const fraco = i.ctr != null && i.imp >= 100 && media[i.tipo] && i.ctr < media[i.tipo] * 0.6; return `<tr><td>${NOME_REC[i.tipo] || esc(i.tipo)}</td><td>${i.img ? `<a href="${esc(i.img)}" target="_blank" rel="noopener" class="rec-mini" title="Abrir a imagem"><img src="${esc(i.img)}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>` : ""}${esc(i.texto || "–")}</td><td>${i.nivel === "conta" ? "toda a conta" : esc(i.campanha)}</td><td>${fNum.format(i.imp)}</td><td>${fNum.format(i.cliques)}</td><td class="${fraco ? "fraco" : ""}" title="${fraco ? "CTR bem abaixo dos outros do mesmo tipo" : ""}">${i.ctr == null ? "–" : `${(i.ctr * 100).toFixed(1).replace(".", ",")}%`}</td><td>${fNum1.format(i.conv)}</td></tr>`; }).join("") : `<tr><td colspan="7" class="vazio">${filtroRec ? `A conta não tem ${(MIN_REC[filtroRec]?.[0] || "esse recurso").toLowerCase()} ativos.` : "A conta não tem recursos ativos."}</td></tr>`;
   const f = (r.forca || []).map((x) => `${esc(x.grupo)}: <b>${FORCA_AD[x.forca] || esc(x.forca)}</b>`).join(" · ");
-  $("recForca").innerHTML = `${(r.avisos || []).length ? `<b>⚠️ Não consegui ler tudo agora</b> (${esc(r.avisos.join(" | "))}). A lista acima pode estar incompleta: recarregue em 1 minuto. ` : ""}${f ? `Força dos anúncios: ${f}. ` : ""}${(r.faltando || []).length ? `Faltando ou abaixo do recomendado: <b>${r.faltando.map((x) => esc(x.nome)).join(", ")}</b>. A IA já considera isso nas recomendações.` : "Todos os tipos principais estão presentes."}`;
+  $("recForca").innerHTML = `${(r.avisos || []).length ? `<b>⚠️ Não consegui ler tudo agora</b> (${esc(r.avisos.join(" | "))}). A lista acima pode estar incompleta: recarregue em 1 minuto. ` : ""}${f ? `Força dos anúncios: ${f}. ` : ""}${(r.faltando || []).length ? `Faltando ou abaixo do recomendado: <b>${r.faltando.map((x) => esc(x.nome)).join(", ")}</b>.` : "Todos os tipos principais estão presentes."}`;
 }
 function renderIS() {
   const d = INDICES;
@@ -1416,7 +1472,7 @@ function renderIS() {
 }
 // ---------- Só no painel da agência: cliques inválidos que o Google filtrou (worker: secoes=invalidos) ----------
 async function carregarInvalidos(per) {
-  if (typeof NO_PAINEL === "undefined" || !NO_PAINEL || new URLSearchParams(location.search).has("demo")) return;
+  if (!GESTAO || DEMO) return;
   let linhas = [];
   try { const d = await buscar(per, "invalidos"); linhas = d.erros?.invalidos ? [] : d.invalidos || []; } catch { linhas = []; }
   renderInvalidos(linhas);
@@ -1464,23 +1520,7 @@ function renderDepoisClique() {
   if (d.site?.engajamento != null && tot.engajamento != null && d.site.engajamento - tot.engajamento > 0.1) L.push(`Quem vem do anúncio engaja menos (<b>${p(tot.engajamento)}</b>) que a média do site (<b>${p(d.site.engajamento)}</b>): a promessa do anúncio pode não bater com a página, ou estão entrando buscas fracas.`);
   if (tot.tempo != null && tot.tempo >= 40 && tot.contato != null && tot.contato < 0.05) L.push(`As pessoas leem (<b>${t(tot.tempo)}</b> de atenção) mas poucas clicam em contato (<b>${p(tot.contato)}</b>): falta chamada clara ou confiança perto do botão.`);
   if (!L.length || (L.length === 1 && tot.sessoes < 50)) L.push("Comportamento saudável: quem chega pelo anúncio fica e interage com a página.");
-  $("leituraDC").innerHTML = `${d.aviso ? `<b>${esc(d.aviso)}.</b> ` : ""}Leitura: ${L.join(" ")} Em vermelho, o que está bem abaixo do total. A IA usa estes números nas recomendações e nas análises.`;
-}
-async function carregarIndices(per) {
-  if (typeof NO_PAINEL === "undefined" || !NO_PAINEL || new URLSearchParams(location.search).has("demo")) return;
-  let tk = null;
-  try { tk = sessionStorage.getItem("painel-agencia-token"); } catch {}
-  if (!tk) return;
-  try {
-    const base = new URL(CONFIG.saldo).origin;
-    const r = await fetch(`${base}/google/indices?codigo=${encodeURIComponent(CONFIG.cliente)}&de=${per.de}&ate=${per.ate}`, { headers: { Authorization: `Bearer ${tk}` }, cache: "no-store" });
-    INDICES = r.ok ? await r.json() : null;
-  } catch { INDICES = null; }
-  $("legendaQS").hidden = !INDICES;
-  renderPalavras(todasPalavras);
-  renderIS();
-  renderRecursos();
-  renderDepoisClique();
+  $("leituraDC").innerHTML = `${d.aviso ? `<b>${esc(d.aviso)}.</b> ` : ""}Leitura: ${L.join(" ")} Em vermelho, o que está bem abaixo do total.`;
 }
 let mostrarTodas = false;
 let ordem = { campo: "invest", dir: -1 }; // -1 = do maior para o menor
@@ -2010,12 +2050,13 @@ const pluginFimDeSemana = {
 async function carregarSaldo() {
   let sd = null;
   try {
-    if (new URLSearchParams(location.search).has("demo")) sd = !CONFIG.saldo ? null : { configurado: true, saldo: 186.4, por_dia: 40, orcamento_dia: 40, cobranca: "#", cobranca_cliente: "#" };
-    else if (CONFIG.saldo) sd = await (await fetch(`${CONFIG.saldo}?codigo=${encodeURIComponent(CONFIG.cliente)}`)).json();
+    if (new URLSearchParams(location.search).has("demo")) sd = !CONFIG.saldo ? null : { configurado: true, saldo: demoGestao.saldo, por_dia: 40, orcamento_dia: 40, cobranca: "#", registros: demoGestao.saldoRegs };
+    else if (CONFIG.saldo) sd = await (await fetch(`${CONFIG.saldo === "auto" ? `${API_ORIGEM}/saldo` : CONFIG.saldo}?codigo=${encodeURIComponent(CONFIG.cliente)}`, { cache: "no-store" })).json();
   } catch { sd = null; }
+  if (typeof SALDO_ULT !== "undefined") SALDO_ULT = sd;
   const ok = !!(sd && sd.configurado && sd.saldo != null);
-  const noPainel = document.documentElement.classList.contains("no-painel");
-  // No painel da agência: botão para registrar crédito (abre o mesmo pop-up da visão geral). A cliente nunca vê.
+  const noPainel = GESTAO; // visão do gestor: botão de crédito, card vazio para começar e link de pagamento
+  // Visão do gestor: botão para registrar crédito. Sem a visão do gestor, a cliente só vê o saldo.
   $("addSaldo").hidden = !noPainel;
   // Ainda sem saldo registrado: no painel o card aparece vazio para você começar; para a cliente, some
   const vazio = !ok && noPainel && sd && sd.configurado === false;
@@ -2039,7 +2080,7 @@ async function carregarSaldo() {
     : resta == null ? "" : resta < 1 ? "⚠️ Acaba hoje no ritmo atual — hora de recarregar"
     : `${baixo ? "⚠️ " : ""}Dá para cerca de ${Math.floor(resta)} dia${Math.floor(resta) === 1 ? "" : "s"} ${sd.orcamento_dia > 0 ? "com o orçamento atual" : "no ritmo dos últimos 7 dias"} (${fBRL.format(porDia)}/dia)`;
   // Botão de pagamento só aparece dentro do painel da agência (a cliente só vê o saldo, igual ao Meta)
-  const link = document.documentElement.classList.contains("no-painel") ? sd.cobranca : "";
+  const link = GESTAO ? sd.cobranca : "";
   $("aSaldo").hidden = !link;
   if (link) $("aSaldo").href = link;
 }
@@ -2052,7 +2093,7 @@ function desenharVerba(d) {
   const el = $("blocoVerba"), box = $("vbCartao");
   if (!el || !box) return;
   el.hidden = false;
-  const vb = d?.verba, cab = `<div class="vb-cab"><span><b>Verba do mês</b> <span class="selo-painel">só no seu painel</span></span><a href="#" class="vb-editar" data-vb-editar>${d?.definida ? "✏️ Editar verba" : "+ Definir verba do mês"}</a></div>`;
+  const vb = d?.verba, cab = `<div class="vb-cab"><span><b>Verba do mês</b> <span class="selo-painel">gestão</span></span><a href="#" class="vb-editar" data-vb-editar>${d?.definida ? "✏️ Editar verba" : "+ Definir verba do mês"}</a></div>`;
   box.classList.toggle("alerta", !!vb?.alerta);
   if (!vb) { box.innerHTML = `${cab}<p class="vb-txt" style="margin:0">${d?.definida ? "Calculando o ritmo…" : "Defina quanto o cliente investe por mês para ver se, no ritmo atual, a conta vai gastar tudo, faltar ou passar."}</p>`; return; }
   const esc0 = Math.max(vb.v, vb.proj, vb.gasto) || 1, pc = (x) => `${Math.min(100, Math.max(0, (x / esc0) * 100)).toFixed(1)}%`;
@@ -2067,7 +2108,7 @@ function desenharVerba(d) {
       <div><span>Dia do mês</span><b>${vb.dia} de ${vb.diasMes}</b><small>faltam ${vb.restantes}, contando hoje</small></div>
     </div>
     <div class="vb-barra${ok ? "" : vb.dif < 0 ? " sobra" : " passa"}" role="img" aria-label="Gasto ${fVb.format(vb.gasto)} de ${fVb.format(vb.v)}; no ritmo atual chega a ${fVb.format(vb.proj)}"><i class="vb-proj" style="width:${pc(vb.proj)}"></i><i class="vb-gasto" style="width:${pc(vb.gasto)}"></i><i class="vb-ideal" style="left:${pc(vb.ideal)}"></i><i class="vb-alvo" style="left:calc(${pc(vb.v)} - 1px)"></i></div>
-    <p class="vb-txt">Dourado: já gasto · listrado: até onde o ritmo dos últimos 7 dias leva no último dia do mês · traço branco: a verba do mês · tracinho fino: onde o gasto deveria estar hoje para cravar.</p>`;
+    <p class="vb-txt">Cor cheia: já gasto · listrado: até onde o ritmo dos últimos 7 dias leva no último dia do mês · traço branco: a verba do mês · tracinho fino: onde o gasto deveria estar hoje para cravar.</p>`;
 }
 if (NO_PAINEL) {
   window.addEventListener("message", (e) => { if (e.origin === location.origin && e.source === window.parent && e.data?.tipo === "painel-verba") desenharVerba(e.data); });
@@ -2214,6 +2255,7 @@ async function carregar() {
       buscar(per.anterior, "diario").catch(() => null),
     ]);
     render(dados, ant, per);
+    if (LOCAL) CAMPANHAS_DASH = [...new Set((dados.diario || []).map((l) => l.campaign).filter(Boolean))].sort();
     $("conteudo").classList.remove("carregando");
     carregarIndices(per.atual);
     carregarInvalidos(per.atual);
@@ -2225,6 +2267,289 @@ async function carregar() {
     $("atualizado").innerHTML = "Sem conexão com os dados";
   }
 }
+
+/* ---------- Visão do gestor: saldo, verba do mês, marcações, índices e o que mais só a equipe usa ----------
+   CONFIG.gestao = true: tudo aparece no próprio link do dash (sem precisar do painel da agência em volta).
+   Ler é aberto para quem tem o link; editar pede a senha da equipe (secret GESTAO_CHAVE no worker), se ela existir.
+   A senha fica guardada só neste navegador. */
+const GESTAO = NO_PAINEL || CONFIG.gestao === true;
+const LOCAL = GESTAO && !NO_PAINEL; // gestão no próprio link: as edições são feitas aqui, direto no worker
+const DEMO = new URLSearchParams(location.search).has("demo");
+const API_ORIGEM = (() => { try { return new URL(CONFIG.api).origin; } catch { return ""; } })();
+if (GESTAO) document.documentElement.classList.add("gestao");
+const senhaGestao = {
+  ler() { try { return localStorage.getItem("gestao-chave") || ""; } catch { return ""; } },
+  gravar(v) { try { if (v) localStorage.setItem("gestao-chave", v); else localStorage.removeItem("gestao-chave"); } catch {} },
+};
+// Demonstração (?demo=1): guarda as edições só na memória da página
+const demoGestao = { verba: null, marcas: [], contatos: [], saldo: 186.4, saldoRegs: [] }; // verba: calculada pelo gasto da demonstração
+function demoGestaoResp(rota, c = {}) {
+  const d = demoGestao;
+  if (rota === "/gestao/verba") { if (c.valor != null) d.verba = +c.valor || null; return { valor: d.verba }; }
+  if (rota === "/gestao/marcas") { if (c.data) d.marcas.push({ id: Date.now(), data: c.data, categorias: c.categorias || ["Outro"], campanha: c.campanha || "", descricao: c.descricao || "" }); return d.marcas; }
+  if (rota === "/gestao/marcas/apagar") { d.marcas = d.marcas.filter((m) => m.id !== c.id); return d.marcas; }
+  if (rota === "/gestao/contatos") { if (c.data) d.contatos.unshift({ id: Date.now(), ...c }); return { ok: true, lista: d.contatos }; }
+  if (rota === "/gestao/contatos/apagar") { d.contatos = d.contatos.filter((x) => x.id !== c.id); return { ok: true }; }
+  if (rota === "/gestao/saldo") {
+    if (c.tipo === "desfazer") { const r = d.saldoRegs.shift(); if (r) d.saldo = r.antes; }
+    else { d.saldoRegs.unshift({ tipo: c.tipo, valor: c.valor, data: hojeISO(), antes: d.saldo }); d.saldo = c.tipo === "ajuste" ? c.valor : d.saldo + c.valor; }
+    return { ok: true };
+  }
+  return {};
+}
+async function gestaoGet(rota, params = {}) {
+  if (DEMO) return demoGestaoResp(rota);
+  const r = await fetch(`${API_ORIGEM}${rota}?${new URLSearchParams({ cliente: CONFIG.cliente, ...params })}`, { cache: "no-store" });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j?.erro) throw new Error(j?.erro || `Erro ${r.status}`);
+  return j;
+}
+async function gestaoPost(rota, corpo, jaPediu = false) {
+  if (DEMO) return demoGestaoResp(rota, corpo);
+  const r = await fetch(`${API_ORIGEM}${rota}?cliente=${encodeURIComponent(CONFIG.cliente)}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-gestao": encodeURIComponent(senhaGestao.ler()) },
+    body: JSON.stringify(corpo),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && !jaPediu) {
+    if (await pedirSenha(senhaGestao.ler() ? "A senha guardada não confere. Digite a senha da equipe de novo." : "")) return gestaoPost(rota, corpo, true);
+    throw new Error("precisa da senha da equipe para editar");
+  }
+  if (!r.ok || j?.erro) throw new Error(j?.erro || `Erro ${r.status}`);
+  return j;
+}
+function pedirSenha(aviso = "") {
+  return new Promise((pronto) => {
+    const dlg = $("gSenhaModal");
+    let feito = false;
+    const fim = (v) => { if (feito) return; feito = true; if (dlg.open) dlg.close(); pronto(v); };
+    $("gSenhaAviso").textContent = aviso || "Para editar, digite a senha da equipe. Ela fica guardada neste navegador e não é pedida de novo.";
+    $("gSenhaInput").value = "";
+    $("gSenhaForm").onsubmit = (e) => { e.preventDefault(); const v = $("gSenhaInput").value.trim(); if (!v) return; senhaGestao.gravar(v); fim(true); };
+    dlg.querySelectorAll("[data-g-senha-fechar]").forEach((b) => { b.onclick = () => fim(false); });
+    dlg.onclose = () => fim(false);
+    dlg.showModal();
+    $("gSenhaInput").focus();
+  });
+}
+// Janela de edição (uma por vez)
+let modalAtual = null;
+function abrirModal({ titulo, corpo, botao = "Salvar", salvar, depois }) {
+  const dlg = $("gModal");
+  $("gTitulo").textContent = titulo;
+  $("gCorpo").innerHTML = corpo;
+  $("gMsg").textContent = "";
+  $("gSalvar").textContent = botao;
+  $("gSalvar").hidden = !salvar;
+  $("gSalvar").disabled = false;
+  modalAtual = { salvar, depois };
+  if (!dlg.open) dlg.showModal();
+  dlg.querySelector("#gCorpo input:not([type=hidden]):not([type=radio]), #gCorpo textarea")?.focus();
+}
+const fecharModal = () => { if ($("gModal").open) $("gModal").close(); };
+document.addEventListener("submit", async (e) => {
+  if (e.target.id !== "gForm") return;
+  e.preventDefault();
+  const m = modalAtual;
+  if (!m?.salvar) return;
+  const b = $("gSalvar");
+  b.disabled = true; $("gMsg").textContent = "";
+  try { const r = await m.salvar(e.target.elements); fecharModal(); m.depois?.(r); }
+  catch (err) { $("gMsg").textContent = `Não consegui salvar: ${err.message}`; }
+  b.disabled = false;
+});
+document.addEventListener("click", (e) => { if (e.target.closest("#gModal [data-g-fechar]")) fecharModal(); });
+// Valor em reais digitado do jeito brasileiro: "3.000", "3.000,50", "1500", "R$ 1.500,00"
+function lerValor(t) {
+  let s = String(t || "").trim().replace(/[^\d,.]/g, "");
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+  const n = Math.round(parseFloat(s) * 100) / 100;
+  return Number.isFinite(n) ? n : NaN;
+}
+const diasDoMes = (iso) => { const [a, m] = iso.split("-").map(Number); return new Date(Date.UTC(a, m, 0)).getUTCDate(); };
+
+// ---------- Verba do mês: o ritmo é calculado aqui com o gasto de cada dia ----------
+let VERBA = { valor: null, porDia: null, erro: "" };
+function calcVerba(v, porDia) {
+  const hoje = hojeISO(), dia = +hoje.slice(8, 10), diasMes = diasDoMes(hoje), restantes = diasMes - dia + 1;
+  const iniMes = hoje.slice(0, 8) + "01", ontem = somaDias(hoje, -1);
+  const soma = (de, ate) => { let t = 0; for (const [k, x] of porDia) if (k >= de && k <= ate) t += x; return t; };
+  const ateOntem = soma(iniMes, ontem), deHoje = porDia.get(hoje) || 0, gasto = ateOntem + deHoje;
+  const media7 = soma(somaDias(hoje, -7), ontem) / 7;
+  const proj = ateOntem + Math.max(deHoje, media7) + media7 * (restantes - 1);
+  const precisaDia = Math.max(0, (v - ateOntem) / restantes);
+  const pct = (proj - v) / v, dif = proj - v;
+  const pausado = media7 === 0 && deHoje === 0;
+  const fimAnt = somaDias(iniMes, -1);
+  return { v, gasto, proj, precisaDia, pct, dif, media7, dia, diasMes, restantes, ideal: (v * (dia - 1)) / diasMes, alerta: !pausado && restantes <= 3 && Math.abs(pct) > 0.05, mesPassado: soma(fimAnt.slice(0, 8) + "01", fimAnt) };
+}
+async function carregarVerba() {
+  if (!LOCAL) return;
+  try {
+    const hoje = hojeISO(), iniAnt = somaDias(hoje.slice(0, 8) + "01", -1).slice(0, 8) + "01";
+    const [v, d] = await Promise.all([gestaoGet("/gestao/verba"), buscar({ de: iniAnt, ate: hoje }, "diario")]);
+    const porDia = new Map();
+    for (const l of d.diario || []) porDia.set(l.date, (porDia.get(l.date) || 0) + (+l.spend || 0));
+    if (DEMO && v.valor == null && porDia.size) { const c = calcVerba(1, porDia); v.valor = demoGestao.verba = Math.max(50, Math.round((c.mesPassado || c.media7 * c.diasMes) / 50) * 50); }
+    VERBA = { valor: v.valor || null, porDia, erro: "" };
+  } catch (e) { VERBA = { valor: null, porDia: null, erro: e.message }; }
+  desenharVerba({ definida: !!VERBA.valor, verba: VERBA.valor && VERBA.porDia ? calcVerba(VERBA.valor, VERBA.porDia) : null });
+  if (VERBA.erro) $("vbCartao").insertAdjacentHTML("beforeend", `<p class="vb-txt">⚠️ Não consegui ler a verba agora: ${esc(VERBA.erro)}</p>`);
+}
+function editarVerba() {
+  const hoje = hojeISO(), diasMes = diasDoMes(hoje);
+  const c = VERBA.porDia ? calcVerba(VERBA.valor || 1, VERBA.porDia) : null;
+  abrirModal({
+    titulo: "Verba do mês",
+    corpo: `<label class="g-campo">Quanto o cliente investe por mês nesta conta (R$)<input type="text" inputmode="decimal" name="valor" value="${VERBA.valor ? fVb.format(VERBA.valor).replace(/^R\$\s?/, "") : ""}" placeholder="ex.: 3.000,00" autocomplete="off"></label>
+      ${c ? `<p class="g-dica">Mês passado a conta gastou <b>${fVb.format(c.mesPassado)}</b>. Ritmo dos últimos 7 dias: <b>${fVb.format(c.media7)}/dia</b> (≈ ${fVb.format(c.media7 * diasMes)} num mês).</p>` : ""}
+      ${VERBA.valor ? `<label class="g-check"><input type="checkbox" name="remover"> Tirar a verba deste cliente</label>` : ""}`,
+    salvar: (f) => {
+      const remover = f.remover?.checked, valor = remover ? 0 : lerValor(f.valor.value);
+      if (!remover && !(valor > 0)) throw new Error("digite um valor maior que zero");
+      return gestaoPost("/gestao/verba", { valor });
+    },
+    depois: () => carregarVerba(),
+  });
+}
+
+// ---------- Marcações do diário de otimizações (losango no gráfico de evolução) ----------
+let MARCAS_LISTA = [], CAMPANHAS_DASH = [];
+function aplicarMarcas(lista) {
+  MARCAS_LISTA = Array.isArray(lista) ? lista : [];
+  MARCAS = new Map();
+  for (const m of MARCAS_LISTA) { if (!MARCAS.has(m.data)) MARCAS.set(m.data, []); MARCAS.get(m.data).push(m); }
+  if (typeof graficoDiario === "function") graficoDiario();
+}
+async function carregarMarcas() {
+  if (!LOCAL) return;
+  try { aplicarMarcas(await gestaoGet("/gestao/marcas")); } catch {}
+}
+function abrirMarcas() {
+  const hoje = hojeISO();
+  const recentes = [...MARCAS_LISTA].sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : b.id - a.id)).slice(0, 20);
+  abrirModal({
+    titulo: "Marcar otimização no gráfico",
+    corpo: `<div class="g-grade">
+        <label class="g-campo">Dia<input type="date" name="data" value="${hoje}" max="${hoje}" required></label>
+        <label class="g-campo">O que mudou<select name="categoria">${CATEGORIAS_MARCA.map((c) => `<option>${esc(c)}</option>`).join("")}</select></label>
+      </div>
+      <label class="g-campo">Campanha (opcional)<input type="text" name="campanha" list="gCampanhas" maxlength="120" placeholder="em branco = a conta toda"><datalist id="gCampanhas">${CAMPANHAS_DASH.map((c) => `<option value="${esc(c)}"></option>`).join("")}</datalist></label>
+      <label class="g-campo">O que foi feito<textarea name="descricao" rows="3" maxlength="500" placeholder="${esc(EXEMPLO_MARCA)}"></textarea></label>
+      ${recentes.length ? `<p class="g-sub">Marcações recentes</p><ul class="g-lista">${recentes.map((m) => `<li><div><b>${dataCurta(m.data)}</b> · ${esc((m.categorias || []).join(", "))}${m.campanha ? ` · ${esc(m.campanha)}` : ""}<span>${esc(m.descricao)}</span></div><button type="button" data-marca-apagar="${m.id}" title="Apagar esta marcação" aria-label="Apagar esta marcação">✕</button></li>`).join("")}</ul>` : ""}`,
+    salvar: (f) => {
+      const descricao = f.descricao.value.trim();
+      if (!f.data.value || !descricao) throw new Error("preencha o dia e o que foi feito");
+      return gestaoPost("/gestao/marcas", { data: f.data.value, categorias: [f.categoria.value], campanha: f.campanha.value.trim(), descricao });
+    },
+    depois: (lista) => aplicarMarcas(lista),
+  });
+}
+document.addEventListener("click", async (e) => {
+  const x = e.target.closest("[data-marca-apagar]");
+  if (!x) return;
+  x.disabled = true;
+  try { aplicarMarcas(await gestaoPost("/gestao/marcas/apagar", { id: +x.dataset.marcaApagar })); x.closest("li")?.remove(); }
+  catch (err) { $("gMsg").textContent = `Não consegui apagar: ${err.message}`; x.disabled = false; }
+});
+
+// Botões da visão do gestor no próprio link
+if (LOCAL) {
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-vb-editar]")) { e.preventDefault(); editarVerba(); }
+    else if (e.target.closest("#gMarcar")) { e.preventDefault(); abrirMarcas(); }
+  });
+}
+// Selos dos blocos: no próprio link eles dizem "gestão" (no painel da agência diziam "só no seu painel")
+function rotularGestao() {
+  document.querySelectorAll(".selo-painel").forEach((s) => { if (/painel/.test(s.textContent)) s.textContent = "gestão"; });
+  const lq = $("legendaQS");
+  if (lq) lq.innerHTML = lq.innerHTML.replace("(só no seu painel)", "(visão do gestor)");
+}
+function iniciarGestao() {
+  if (!LOCAL) return;
+  rotularGestao();
+  textosGestao();
+  $("gMarcar").hidden = false;
+  carregarVerba();
+  carregarMarcas();
+}
+const CATEGORIAS_MARCA = ["Lance", "Orçamento", "Palavras-chave", "Negativas", "Anúncio", "Recursos (extensões)", "Público", "Local e horário", "Página", "Conversões", "Estrutura", "Outro"];
+const EXEMPLO_MARCA = "ex.: subi o CPC máximo da campanha principal em 15% e negativei \"gratuito\"";
+
+// ---------- Saldo pré-pago: registrar pagamento, corrigir o saldo ou desfazer ----------
+let SALDO_ULT = null;
+function abrirSaldo() {
+  const sd = SALDO_ULT || {}, primeiro = !sd.configurado, regs = sd.registros || [];
+  abrirModal({
+    titulo: primeiro ? "Começar a contar o saldo" : "Saldo da conta",
+    botao: primeiro ? "Começar" : "Registrar",
+    corpo: `${primeiro
+      ? `<p class="g-dica">A API do Google não informa o saldo de conta pré-paga. Abra <b>Faturamento</b> no Google Ads, veja o saldo de agora e digite aqui: daí em diante o dash desconta o gasto de cada dia sozinho. Quando pagar um Pix ou boleto, registre como crédito.</p><input type="hidden" name="tipo" value="ajuste">`
+      : `<div class="g-opcoes" role="radiogroup" aria-label="Tipo de registro"><label><input type="radio" name="tipo" value="credito" checked> Paguei / entrou crédito</label><label><input type="radio" name="tipo" value="ajuste"> Corrigir: o saldo agora é</label></div>`}
+      <label class="g-campo">${primeiro ? "Saldo atual da conta (R$)" : "Valor (R$)"}<input type="text" inputmode="decimal" name="valor" placeholder="ex.: 500,00" autocomplete="off"></label>
+      ${regs.length ? `<p class="g-sub">Últimos registros</p><ul class="g-lista">${regs.map((r) => `<li><div><b>${dataCurta(r.data)}</b> · ${r.tipo === "ajuste" ? "saldo informado" : "crédito"} de <b>${fBRL.format(r.valor)}</b></div></li>`).join("")}</ul><button type="button" class="g-link" data-saldo-desfazer>Desfazer o último registro</button>` : ""}`,
+    salvar: (f) => {
+      const valor = lerValor(f.valor.value), tipo = f.tipo.value;
+      if (!(valor >= 0) || (tipo === "credito" && !(valor > 0))) throw new Error("digite um valor válido");
+      return gestaoPost("/gestao/saldo", { tipo, valor });
+    },
+    depois: () => carregarSaldo(),
+  });
+}
+if (LOCAL) {
+  document.addEventListener("click", async (e) => {
+    if (e.target.closest("#addSaldo")) { e.preventDefault(); abrirSaldo(); return; }
+    const d = e.target.closest("[data-saldo-desfazer]");
+    if (!d) return;
+    d.disabled = true; d.textContent = "Desfazendo…";
+    try { await gestaoPost("/gestao/saldo", { tipo: "desfazer" }); fecharModal(); carregarSaldo(); }
+    catch (err) { $("gMsg").textContent = `Não consegui desfazer: ${err.message}`; d.disabled = false; d.textContent = "Desfazer o último registro"; }
+  });
+}
+
+// ---------- Índices da visão do gestor: qualidade, parcela de impressões, recursos e GA4 ----------
+async function carregarIndices(per) {
+  if (!GESTAO) return;
+  if (DEMO) INDICES = demoIndices();
+  else {
+    try { INDICES = await gestaoGet("/gestao/indices", { de: per.de, ate: per.ate }); } catch { INDICES = null; }
+  }
+  $("legendaQS").hidden = !INDICES;
+  renderPalavras(todasPalavras);
+  renderIS();
+  renderRecursos();
+  renderDepoisClique();
+}
+function demoIndices() {
+  // Usa as palavras e campanhas da própria demonstração (assim serve para qualquer nicho)
+  const NOTAS = [[7, "acima", "media", "media"], [5, "media", "media", "abaixo"], [8, "acima", "acima", "media"], [3, "abaixo", "media", "abaixo"]];
+  const camp = CAMPANHAS_DASH[0] || "Campanha de pesquisa";
+  const is = { is: 0.46, is_sup: 0.34, is_1a: 0.12, perd_class: 0.38, perd_class_sup: 0.52, perd_class_1a: 0.71, perd_orc: 0.16, perd_orc_sup: 0.14, perd_orc_1a: 0.17 };
+  const it = (tipo, texto, imp, cliques, conv) => ({ nivel: "campanha", campanha: camp, tipo, texto, img: null, imp, cliques, conv, ctr: imp ? cliques / imp : null });
+  return {
+    palavras: (todasPalavras || []).map((p, i) => { const [qs, ctr, anuncio, pagina] = NOTAS[i % 4]; return { texto: p.palavra, tipo: "PHRASE", grupo: p.grupo, campanha: camp, qs, ctr, anuncio, pagina }; }),
+    campanhas: [{ nome: camp, status: "ENABLED", impressoes: 4200, ...is }],
+    conta: null,
+    recursos: {
+      itens: [it("SITELINK", "Fale no WhatsApp · Resposta rápida", 1800, 96, 9), it("SITELINK", "Conheça a empresa", 1500, 41, 3), it("CALLOUT", "Parcelamos", 2600, 0, 0), it("CALLOUT", "Atendimento humanizado", 2400, 0, 0), it("CALL", "(00) 00000-0000", 900, 22, 4), { ...it("BUSINESS_NAME", "Nome da empresa", 0, 0, 0), nivel: "conta" }],
+      contagem: { SITELINK: 2, CALLOUT: 2, CALL: 1, BUSINESS_NAME: 1, LOCATION: 1 },
+      faltando: [{ tipo: "SITELINK", nome: "Sitelinks", tem: 2, minimo: 4 }, { tipo: "CALLOUT", nome: "Frases de destaque", tem: 2, minimo: 4 }, { tipo: "STRUCTURED_SNIPPET", nome: "Snippets estruturados", tem: 0, minimo: 1 }, { tipo: "IMAGE", nome: "Imagens", tem: 0, minimo: 1 }, { tipo: "BUSINESS_LOGO", nome: "Logo", tem: 0, minimo: 1 }],
+      avisos: [], local_perfil: true, forca: [{ grupo: (todasPalavras || [])[0]?.grupo || "Grupo principal", campanha: camp, forca: "GOOD" }],
+    },
+    depois_clique: {
+      periodo: { de: somaDias(hojeISO(), -30), ate: somaDias(hojeISO(), -1) }, eventos_contato: ["clique_whatsapp"],
+      total: { sessoes: 412, engajamento: 0.61, tempo: 48, paginas: 1.4, rolagem: 0.38, contato: 0.11 },
+      aparelhos: [{ nome: "Celular", sessoes: 351, engajamento: 0.58, tempo: 44, paginas: 1.3, rolagem: 0.36, contato: 0.12 }, { nome: "Computador", sessoes: 61, engajamento: 0.77, tempo: 71, paginas: 1.9, rolagem: 0.49, contato: 0.07 }],
+      paginas: [{ pagina: "/landing-page", sessoes: 380, engajamento: 0.62, tempo: 49, paginas: 1.4, rolagem: 0.39, contato: 0.11 }, { pagina: "/", sessoes: 32, engajamento: 0.5, tempo: 35, paginas: 1.8, rolagem: 0.3, contato: 0.06 }],
+      site: { engajamento: 0.66, tempo: 55 },
+    },
+  };
+}
+
+function textosGestao() {} // no Google não há textos herdados para trocar
 
 function iniciar() {
   // Logo
@@ -2294,8 +2619,9 @@ function iniciar() {
 
   carregar();
   carregarSaldo();
+  iniciarGestao();
   // Atualiza sozinho a cada 30 minutos se a página ficar aberta
-  setInterval(() => { if (!document.hidden) { carregar(); carregarSaldo(); } }, 30 * 60 * 1000);
+  setInterval(() => { if (!document.hidden) { carregar(); carregarSaldo(); carregarVerba(); } }, 30 * 60 * 1000);
 }
 
 /* ---------- Modo demonstração (?demo=1) ---------- */
@@ -2349,5 +2675,22 @@ function demo(periodo, secoes) {
 
 iniciar();
 </script>
+<!-- Visão do gestor: janela de edição (verba, marcações, saldo) e pedido da senha da equipe -->
+<dialog class="g-modal" id="gModal" aria-labelledby="gTitulo">
+  <form class="g-form" id="gForm" novalidate>
+    <div class="g-cab"><b id="gTitulo"></b><button type="button" class="g-x" data-g-fechar aria-label="Fechar">✕</button></div>
+    <div id="gCorpo" class="g-form" style="padding:0"></div>
+    <p class="g-msg" id="gMsg" role="status"></p>
+    <div class="g-acoes"><button type="button" class="g-sec" data-g-fechar>Cancelar</button><button type="submit" class="g-pri" id="gSalvar">Salvar</button></div>
+  </form>
+</dialog>
+<dialog class="g-modal" id="gSenhaModal" aria-labelledby="gSenhaTitulo">
+  <form class="g-form" id="gSenhaForm">
+    <div class="g-cab"><b id="gSenhaTitulo">Senha da equipe</b><button type="button" class="g-x" data-g-senha-fechar aria-label="Fechar">✕</button></div>
+    <p class="g-dica" id="gSenhaAviso"></p>
+    <label class="g-campo">Senha<input type="password" id="gSenhaInput" autocomplete="current-password" required></label>
+    <div class="g-acoes"><button type="button" class="g-sec" data-g-senha-fechar>Cancelar</button><button type="submit" class="g-pri">Continuar</button></div>
+  </form>
+</dialog>
 </body>
 </html>
