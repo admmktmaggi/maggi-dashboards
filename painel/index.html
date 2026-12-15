@@ -191,7 +191,7 @@
     <img class="login-logo" src="logo.png" alt="Empresas Maggi" onerror="this.remove()">
     <h1 class="nomePainel">Painel de Performance</h1>
     <p>Resultados de Google Ads e Meta Ads das marcas que a gente cuida.</p>
-    <label class="rot">Senha<input id="senha" class="campo" type="password" autocomplete="current-password" required></label>
+    <label class="rot">Senha<input id="senha" class="campo" type="password" autocomplete="current-password" required autofocus></label>
     <button class="btn" type="submit" id="entrar">Entrar</button>
     <p id="loginErro" class="erro" hidden></p>
   </form>
@@ -329,9 +329,9 @@ $("formLogin").addEventListener("submit", async (e) => {
     token.set(j.token, j.expira); $("senha").value = "";
     iniciar();
   } catch (er) { $("loginErro").textContent = er.message; $("loginErro").hidden = false; }
-  finally { $("entrar").disabled = false; }
+  finally { $("entrar").disabled = false; if (!$("login").hidden) { $("senha").focus(); $("senha").select(); } }
 });
-function sair() { token.limpar(); $("app").hidden = true; $("login").hidden = false; }
+function sair() { token.limpar(); $("app").hidden = true; $("login").hidden = false; $("senha").focus(); }
 $("sair").addEventListener("click", sair);
 
 /* ---------- Datas e períodos ---------- */
@@ -696,7 +696,7 @@ $("formMarca").addEventListener("submit", async (e) => {
 
 /* ---------- Início ---------- */
 async function iniciar() {
-  if (!token.get()) { $("login").hidden = false; $("app").hidden = true; return; }
+  if (!token.get()) { $("login").hidden = false; $("app").hidden = true; $("senha").focus(); return; }
   $("login").hidden = true; $("app").hidden = false;
   try { const j = await api("/marcas"); marcas = j.marcas || []; platsLigadas = j.plataformas || []; }
   catch (e) { if ($("app").hidden) return; aviso(e.message); }
