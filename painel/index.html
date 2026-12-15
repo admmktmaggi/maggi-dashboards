@@ -585,7 +585,6 @@ function desenharInicio() {
     <div class="bloco"><span>Conversões ${rot}</span><b class="num">${fNum.format(conv)}</b><small>soma das marcas</small></div>
     <div class="bloco"><span>Custo por conversão</span><b class="num">${conv ? fBRL.format(inv / conv) : "—"}</b><small>média geral</small></div>
     <div class="bloco${alerta ? " atencao" : ""}"><span>Pedem atenção</span><b class="num">${alerta}</b><small>${lista.length} marca${lista.length === 1 ? "" : "s"} no painel${alerta ? "" : " · tudo em dia"}</small></div>`;
-  document.title = `${alerta ? `(${alerta}) ` : ""}${CONFIG.nome} · Maggi`;
   $("notaPeriodo").textContent = `${PERIODOS[periodo].desc} (${dataBR(jan.atual[0])}${jan.atual[0] !== jan.atual[1] ? ` a ${dataBR(jan.atual[1])}` : ""})${faltam ? ` · buscando ${faltam} dash${faltam > 1 ? "es" : ""}…` : ""}`;
   if (!marcas.length) { $("grade").innerHTML = `<div class="vazio">Nenhuma marca cadastrada ainda. Vá em <b>Marcas</b> e clique em <b>+ Nova marca</b>.</div>`; return; }
   if (!lista.length) { $("grade").innerHTML = `<div class="vazio">Nenhuma marca com esse filtro.</div>`; return; }
@@ -781,6 +780,9 @@ $("formG").addEventListener("click", async (e) => {
 /* ---------- Menu lateral: Visão geral e Clientes (com as pendências de cada um) ---------- */
 let filtroLat = "ativas";
 function desenharLateral() {
+  // Aba do navegador: o número só aparece quando há pendência de verdade (verba, saldo), não pelo status do período
+  const nPend = ativas().reduce((s, m) => s + pendencias(m).length, 0);
+  document.title = `${nPend ? `(${nPend}) ` : ""}${CONFIG.nome} · Maggi`;
   if (!$("latLista")) return;
   const lista = marcas.filter((m) => filtroLat === "todas" || (filtroLat === "ativas" ? m.ativa : !m.ativa));
   $("latCont").textContent = lista.length || "";
