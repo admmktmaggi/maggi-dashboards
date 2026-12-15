@@ -91,6 +91,7 @@
   .marca { position: relative; display: grid; align-content: start; gap: 12px; background: var(--sup); border: 1px solid var(--linha); border-radius: var(--raio); padding: 16px 16px 14px 22px; min-width: 0; overflow: hidden; box-shadow: var(--sombra); cursor: pointer; text-align: left; width: 100%; color: inherit; }
   .marca::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--cor, var(--linha)); }
   .marca:hover { border-color: #B9C6D8; box-shadow: 0 4px 14px rgba(16,24,40,.08); }
+  .marca:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
   .m-topo { display: flex; align-items: center; gap: 12px; min-width: 0; }
   .m-sigla { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 18px; background: var(--cor, var(--sup2)); color: var(--cor-txt, #fff); }
   .m-nome { flex: 1; min-width: 0; }
@@ -158,6 +159,41 @@
   .confirmar { background: rgba(240,96,93,.08); border: 1px solid rgba(240,96,93,.35); border-radius: 12px; padding: 12px 14px; display: grid; gap: 10px; }
 
   .aviso { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 60; background: var(--acento); color: var(--acento-txt); font-weight: 600; padding: 12px 18px; border-radius: 12px; box-shadow: 0 10px 30px rgba(16,24,40,.18); max-width: calc(100vw - 32px); width: max-content; text-align: center; }
+
+  /* Visão do gestor nos cards: pendências, saldo e verba do mês */
+  .marca.at { border-color: rgba(161,92,0,.55); }
+  .marca.er { border-color: rgba(217,48,37,.65); box-shadow: 0 0 0 1px rgba(217,48,37,.2), var(--sombra); }
+  .pend { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; padding: 9px 12px; border-radius: 10px; font-size: 13px; line-height: 1.4; background: #FFF7E6; border: 1px solid rgba(161,92,0,.35); color: #7A4500; }
+  .pend.er { background: #FDECEA; border-color: rgba(217,48,37,.45); color: #A3241B; }
+  .pend b { font-weight: 800; }
+  .pend button { border: 0; background: none; padding: 0; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; text-align: left; }
+  .pend .sep { opacity: .6; }
+  .gst { display: grid; gap: 7px; margin-top: 2px; padding: 10px 12px; border-radius: 10px; background: var(--sup2); border: 1px solid var(--linha); font-size: 13px; min-width: 0; }
+  .gst.alerta { background: #FDECEA; border-color: rgba(217,48,37,.4); }
+  .gst-lin { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; justify-content: space-between; min-width: 0; }
+  .gst b { font-weight: 700; }
+  .gst .bom { color: var(--bom); } .gst .ruim { color: var(--ruim); } .gst .sobra { color: #B26A00; }
+  .gst small { color: var(--cinza); font-size: 12px; }
+  .gst-acoes { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  .gst-acoes button, .gst-acoes a, .gst-lin button { border: 0; background: none; padding: 0; color: var(--acento); font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; }
+  .gst-acoes button:hover, .gst-acoes a:hover, .gst-lin button:hover { text-decoration: underline; }
+  .gst-sep { border-top: 1px dashed var(--linha); }
+  .gst-aviso { color: var(--ruim); font-weight: 700; }
+  .gst-barra { position: relative; height: 8px; border-radius: 99px; background: #E3E8F0; margin: 2px 0; }
+  .gst-barra i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; }
+  .gst-barra .proj { background: repeating-linear-gradient(-45deg, rgba(20,115,230,.5) 0 4px, rgba(20,115,230,.18) 4px 8px); }
+  .gst-barra.sobra .proj { background: repeating-linear-gradient(-45deg, rgba(178,106,0,.55) 0 4px, rgba(178,106,0,.18) 4px 8px); }
+  .gst-barra.passa .proj { background: repeating-linear-gradient(-45deg, rgba(217,48,37,.6) 0 4px, rgba(217,48,37,.2) 4px 8px); }
+  .gst-barra .gasto { background: var(--acento); }
+  .gst-barra .alvo { width: 2px; top: -3px; bottom: -3px; background: #171717; opacity: .7; border-radius: 2px; }
+  .gst-barra .ideal { width: 2px; top: -2px; bottom: -2px; background: rgba(23,23,23,.35); border-radius: 2px; }
+  .bloco.atencao { border-color: rgba(217,48,37,.45); }
+  .bloco.atencao b { color: var(--ruim); }
+  .opcoes-radio { display: grid; gap: 8px; }
+  .opcoes-radio label { display: flex; gap: 8px; align-items: center; font-weight: 600; cursor: pointer; }
+  .lista-g { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13.5px; }
+  .lista-g li { padding: 8px 10px; border-radius: 8px; background: var(--sup2); }
+  .link-sec { border: 0; background: none; padding: 0; color: var(--acento); font: inherit; font-weight: 700; cursor: pointer; justify-self: start; }
 
   /* ===== Celular: tudo cabe na largura da tela, sem rolagem para o lado ===== */
   @media (max-width: 900px) {
@@ -261,6 +297,10 @@
 <div id="modal" class="modal" hidden>
   <form id="formMarca" class="janela" novalidate></form>
 </div>
+<!-- Verba do mês e saldo (salvam direto no worker do dash; editar pede a senha da equipe uma vez por navegador) -->
+<div id="modalG" class="modal" hidden>
+  <form id="formG" class="janela" novalidate></form>
+</div>
 <div id="aviso" class="aviso" role="status" hidden></div>
 
 <script>
@@ -268,6 +308,11 @@
 const CONFIG = {
   api: "https://maggi-painel.adm-maggi.workers.dev", // worker do painel no Cloudflare da Maggi
   nome: "Painel de Performance",                      // nome que aparece no login e no topo
+  // Workers dos dashes: saldo, verba do mês e pendências de cada marca (rota /gestao/resumo)
+  dashes: {
+    google: "https://maggi-dash-google.adm-maggi.workers.dev",
+    meta: "https://maggi-dash-meta.adm-maggi.workers.dev",
+  },
 };
 /* ==================================================================================== */
 
@@ -423,7 +468,7 @@ async function atualizarTudo() {
   b.disabled = true; b.textContent = "⏳ Atualizando…";
   for (const k of Object.keys(cache)) delete cache[k];
   fresco = true;
-  try { await carregarPeriodo(periodo); } finally { fresco = false; b.disabled = false; b.textContent = "↻ Atualizar"; }
+  try { await Promise.all([carregarPeriodo(periodo), carregarGestao(true)]); } finally { fresco = false; b.disabled = false; b.textContent = "↻ Atualizar"; }
 }
 $("atualizar").addEventListener("click", atualizarTudo);
 $("fPeriodo").addEventListener("change", (e) => { periodo = isNaN(+e.target.value) ? e.target.value : +e.target.value; carregarPeriodo(periodo); });
@@ -443,8 +488,8 @@ function variacao(atual, base, bomQuandoSobe) {
 function linhaPlat(m, p) {
   const r = (cache[periodo] || {})[`${m.id}:${p}`];
   const cab = `<div class="p-nome"><b>${NOME_PLAT[p]}</b>${r ? `<span class="st ${r.status[0]}">${esc(r.status[1])}</span>` : ""}</div>`;
-  if (!r) return `<div class="plat">${cab}<div class="carregando">Buscando os números…</div></div>`;
-  if (!r.ok) return `<div class="plat">${cab}<div class="carregando" title="${esc(r.erro)}">${esc(r.erro).slice(0, 120)}</div></div>`;
+  if (!r) return `<div class="plat">${cab}<div class="carregando">Buscando os números…</div>${p === "organico" ? "" : blocoGestao(m, p)}</div>`;
+  if (!r.ok) return `<div class="plat">${cab}<div class="carregando" title="${esc(r.erro)}">${esc(r.erro).slice(0, 120)}</div>${p === "organico" ? "" : blocoGestao(m, p)}</div>`;
   const a = r.atual, md = r.media;
   if (r.organico) return `<div class="plat">${cab}<div class="p-nums num">
       <div><span>Alcance</span><b>${fNum.format(a.alcance)}</b>${variacao(a.alcance, md.alcance, true)}</div>
@@ -454,7 +499,7 @@ function linhaPlat(m, p) {
   return `<div class="plat">${cab}<div class="p-nums num">
       <div><span>Investimento</span><b>${fBRL.format(a.invest)}</b>${variacao(a.invest, md.invest, null)}</div>
       <div><span>${conv[0].toUpperCase() + conv.slice(1)}</span><b>${fNum.format(a.conv)}</b>${variacao(a.conv, md.conv, true)}</div>
-      <div><span>Custo por ${esc(singular(m.conversao))}</span><b>${a.cpa ? fBRL.format(a.cpa) : "—"}</b>${variacao(a.cpa, md.cpa, false)}</div></div></div>`;
+      <div><span>Custo por ${esc(singular(m.conversao))}</span><b>${a.cpa ? fBRL.format(a.cpa) : "—"}</b>${variacao(a.cpa, md.cpa, false)}</div></div>${blocoGestao(m, p)}</div>`;
 }
 function singular(c) { const s = String(c || "conversão").trim().toLowerCase(); return { "conversões": "conversão", leads: "lead", contatos: "contato", vendas: "venda", agendamentos: "agendamento", "visitas": "visita" }[s] || s.replace(/s$/, ""); }
 // Cor clara (ex.: amarelo da Renault): letra escura na sigla
@@ -473,28 +518,206 @@ function desenharInicio() {
   let inv = 0, conv = 0, faltam = 0, alerta = 0;
   for (const m of lista) {
     for (const p of platsDe(m).filter((p) => p !== "organico" && (filtroPlat === "todas" || p === filtroPlat))) { const r = c[`${m.id}:${p}`]; if (!r) faltam++; else if (r.ok) { inv += r.atual.invest; conv += r.atual.conv; } }
-    if (["at", "er"].includes(estadoMarca(m))) alerta++;
+    if (["at", "er"].includes(estadoMarca(m)) || pendencias(m).length) alerta++;
   }
   const rot = PERIODOS[periodo].rot, jan = janelas(periodo);
   $("resumo").innerHTML = `
     <div class="bloco"><span>Investimento ${rot}</span><b class="num">${fBRL.format(inv)}</b><small>Google + Meta</small></div>
     <div class="bloco"><span>Conversões ${rot}</span><b class="num">${fNum.format(conv)}</b><small>soma das marcas</small></div>
     <div class="bloco"><span>Custo por conversão</span><b class="num">${conv ? fBRL.format(inv / conv) : "—"}</b><small>média geral</small></div>
-    <div class="bloco"><span>Marcas no painel</span><b class="num">${lista.length}</b><small>${alerta ? `${alerta} pede${alerta > 1 ? "m" : ""} atenção` : "tudo em dia"}</small></div>`;
+    <div class="bloco${alerta ? " atencao" : ""}"><span>Pedem atenção</span><b class="num">${alerta}</b><small>${lista.length} marca${lista.length === 1 ? "" : "s"} no painel${alerta ? "" : " · tudo em dia"}</small></div>`;
+  document.title = `${alerta ? `(${alerta}) ` : ""}${CONFIG.nome} · Maggi`;
   $("notaPeriodo").textContent = `${PERIODOS[periodo].desc} (${dataBR(jan.atual[0])}${jan.atual[0] !== jan.atual[1] ? ` a ${dataBR(jan.atual[1])}` : ""})${faltam ? ` · buscando ${faltam} dash${faltam > 1 ? "es" : ""}…` : ""}`;
   if (!marcas.length) { $("grade").innerHTML = `<div class="vazio">Nenhuma marca cadastrada ainda. Vá em <b>Marcas</b> e clique em <b>+ Nova marca</b>.</div>`; return; }
   if (!lista.length) { $("grade").innerHTML = `<div class="vazio">Nenhuma marca com esse filtro.</div>`; return; }
   $("grade").innerHTML = lista.map((m) => {
     const ps = platsDe(m).filter((p) => filtroPlat === "todas" || p === filtroPlat);
-    return `<button class="marca" type="button" data-marca="${esc(m.id)}" style="${estiloCor(m)}">
+    const pend = pendencias(m, ps), nivel = pend.some((a) => a.nivel === "er") ? "er" : pend.length ? "at" : "";
+    return `<article class="marca${nivel ? ` ${nivel}` : ""}" tabindex="0" role="link" aria-label="Abrir os dashes de ${esc(m.nome)}" data-marca="${esc(m.id)}" style="${estiloCor(m)}">
       <div class="m-topo">${quadroLogo(m)}
         <div class="m-nome"><b>${esc(m.nome)}</b>${m.grupo ? `<small>${esc(m.grupo)}</small>` : ""}</div>
         <span class="estado ${estadoMarca(m)}" title="Situação no período"></span></div>
+      ${pend.length ? `<div class="pend ${nivel}"><b>🔔 Pendente:</b> ${pend.map((a, i) => `${i ? '<span class="sep">·</span> ' : ""}<button type="button" data-acao="${a.acao}" data-marca-id="${esc(m.id)}" data-plat="${a.p}">${esc(a.rotulo)}</button>`).join(" ")}</div>` : ""}
       ${ps.map((p) => linhaPlat(m, p)).join("")}
-    </button>`;
+    </article>`;
   }).join("");
 }
-$("grade").addEventListener("click", (e) => { const b = e.target.closest("[data-marca]"); if (b) abrirMarca(b.dataset.marca); });
+$("grade").addEventListener("click", (e) => {
+  const ac = e.target.closest("[data-acao]");
+  if (ac) { if (ac.dataset.acao !== "link") { e.preventDefault(); acaoGestao(ac); } return; }
+  const b = e.target.closest("[data-marca]"); if (b) abrirMarca(b.dataset.marca);
+});
+$("grade").addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-marca]")) { e.preventDefault(); abrirMarca(e.target.dataset.marca); } });
+
+/* ---------- Visão do gestor nos cards: saldo, verba do mês e pendências ----------
+   Lê a rota /gestao/resumo do worker de cada dash (aberta, igual ao dash). Editar (verba, saldo) vai direto no worker
+   do dash com a senha da equipe (secret GESTAO_CHAVE), guardada neste navegador, a mesma que os dashes usam. */
+const GEST = {}; // "marca:plat" -> { ok, dados } | { ok: false, erro, semGestao }
+let gestEm = 0, voltouDe = null;
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const nomeMes = (mes) => MESES[+String(mes || hojeISO()).slice(5, 7) - 1] || "";
+const diaMes = (ts) => { try { return new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, day: "2-digit", month: "2-digit" }).format(new Date(ts)); } catch { return ""; } };
+function apiDash(m, p) { try { if (m[p]?.api) return new URL(m[p].api).origin; } catch {} return (CONFIG.dashes || {})[p] || ""; }
+const senhaEquipe = {
+  ler() { try { return localStorage.getItem("gestao-chave") || ""; } catch { return ""; } },
+  gravar(v) { try { if (v) localStorage.setItem("gestao-chave", v); else localStorage.removeItem("gestao-chave"); } catch {} },
+};
+async function buscarGestao(m, p, fresco = false) {
+  const k = `${m.id}:${p}`, base = apiDash(m, p);
+  if (!base || !m[p]?.codigo) { GEST[k] = { ok: false, semGestao: true }; return; }
+  try {
+    const q = new URLSearchParams({ cliente: m[p].codigo, ...(fresco ? { fresco: "1" } : {}) });
+    const r = await fetch(`${base}/gestao/resumo?${q}`, { cache: "no-store" });
+    const j = await r.json().catch(() => ({}));
+    GEST[k] = r.status === 404 ? { ok: false, semGestao: true, erro: j.erro } : !r.ok || j.erro ? { ok: false, erro: j.erro || `Erro ${r.status}` } : { ok: true, dados: j };
+  } catch (e) { GEST[k] = { ok: false, erro: String(e.message || e) }; }
+  if (tela === "inicio") desenharInicio();
+}
+async function carregarGestao(fresco = false) {
+  gestEm = Date.now();
+  await Promise.all(ativas().flatMap((m) => ["google", "meta"].filter((p) => m[p]).map((p) => buscarGestao(m, p, fresco))));
+}
+// O que o card mostra no "Pendente" (o worker manda os alertas; aqui só decide o clique de cada um)
+function pendencias(m, ps = platsDe(m)) {
+  const pagas = ps.filter((p) => p === "google" || p === "meta"), L = [];
+  for (const p of pagas) {
+    const g = GEST[`${m.id}:${p}`];
+    if (!g?.ok) continue;
+    for (const a of g.dados.alertas || []) {
+      const acao = a.id === "verba_definir" ? "verba" : a.id.startsWith("saldo") ? (g.dados.saldo?.manual ? "saldo" : "pagar") : "abrir";
+      L.push({ ...a, p, acao, rotulo: `${pagas.length > 1 ? `${p === "google" ? "Google" : "Meta"}: ` : ""}${a.texto}` });
+    }
+  }
+  return L.sort((a, b) => (a.nivel === b.nivel ? 0 : a.nivel === "er" ? -1 : 1));
+}
+function blocoGestao(m, p) {
+  if (p !== "google" && p !== "meta") return "";
+  const g = GEST[`${m.id}:${p}`];
+  if (!g) return `<div class="gst"><small>Buscando saldo e verba do mês…</small></div>`;
+  if (!g.ok) return g.semGestao ? "" : `<div class="gst"><small title="${esc(g.erro)}">Saldo e verba não carregaram agora. Clique em ↻ Atualizar.</small></div>`;
+  const d = g.dados, sd = d.saldo || {}, vb = d.verba || {}, mesN = nomeMes(d.mes);
+  const at = (acao, txt) => `<button type="button" data-acao="${acao}" data-marca-id="${esc(m.id)}" data-plat="${p}">${txt}</button>`;
+  // Saldo
+  let saldo = "";
+  if (sd.erro) saldo = `<div class="gst-lin"><span title="${esc(sd.erro)}">Saldo: não consegui ler agora</span></div>`;
+  else if (sd.manual && !sd.configurado) saldo = `<div class="gst-lin"><span>Saldo: <b class="sobra">ainda não registrado</b></span></div>`;
+  else if (sd.saldo != null) {
+    const baixo = sd.saldo <= 0 || (sd.dias != null && sd.dias < 3), dias = sd.dias != null ? Math.floor(sd.dias) : null;
+    saldo = `<div class="gst-lin"><span>Saldo estimado: <b class="${baixo ? "ruim" : "bom"}">${fBRL.format(sd.saldo)}</b>${dias != null ? ` · dá ~${dias} dia${dias === 1 ? "" : "s"}` : ""}</span></div>`;
+    const falta = vb.valor ? Math.max(0, vb.valor - (vb.gasto || 0)) : 0;
+    if (falta > 0 && vb.restantes > 1) saldo += `<small>${sd.saldo >= falta ? `Cobre o que falta gastar da verba de ${mesN} (${fBRL.format(falta)}) ✓` : `Faltam ~${fBRL.format(falta - Math.max(0, sd.saldo))} de crédito para fechar a verba de ${mesN}`}</small>`;
+  }
+  const pagar = sd.cobranca ? `<a href="${esc(sd.cobranca)}" target="_blank" rel="noopener" data-acao="link">${p === "google" ? "Gerar pagamento no Google ↗" : "Adicionar saldo no Meta ↗"}</a>` : "";
+  const acoes = `<div class="gst-acoes">${sd.manual ? at("saldo", sd.configurado ? "+ Adicionar crédito" : "+ Registrar saldo atual") : ""}${pagar}</div>`;
+  // Verba do mês
+  let verba, alerta = false;
+  if (!vb.valor) verba = `<div class="gst-lin"><span>Verba de ${mesN}: <b class="sobra">não definida</b></span>${at("verba", "+ Definir verba")}</div>`;
+  else {
+    alerta = !!(vb.alerta || vb.passou);
+    const ok = Math.abs(vb.pct) <= 0.05 && !vb.passou, cls = ok ? "bom" : (alerta || vb.dif > 0) ? "ruim" : "sobra";
+    const curto = ok ? "no ritmo de cravar" : vb.dif < 0 ? `sobram ${fBRL.format(-vb.dif)}` : `passa ${fBRL.format(vb.dif)}`;
+    const esc0 = Math.max(vb.valor, vb.proj, vb.gasto) || 1, pc = (x) => `${Math.min(100, Math.max(0, (x / esc0) * 100)).toFixed(1)}%`;
+    const aviso = vb.passou ? `⚠️ Já passou a verba em ${fBRL.format(vb.gasto - vb.valor)}` : vb.alerta ? `⚠️ Falta${vb.restantes === 1 ? " 1 dia" : `m ${vb.restantes} dias`}: ${vb.dif < 0 ? "aumente" : "reduza"} para ~${fBRL.format(vb.precisaDia)}/dia` : "";
+    verba = `<div class="gst-lin"><span>Verba de ${mesN}: <b>${fBRL.format(vb.gasto)}</b> de ${fBRL.format(vb.valor)}</span>${at("verba", "✏️ Ajustar")}</div>
+      ${aviso ? `<div class="gst-aviso">${aviso}</div>` : ""}
+      <div class="gst-lin"><span class="${cls}">Ritmo leva a ${fBRL.format(vb.proj)} · ${curto}</span></div>
+      <div class="gst-barra${ok ? "" : vb.dif < 0 ? " sobra" : " passa"}" role="img" aria-label="Gasto ${fBRL.format(vb.gasto)} de ${fBRL.format(vb.valor)}; no ritmo atual chega a ${fBRL.format(vb.proj)}"><i class="proj" style="width:${pc(vb.proj)}"></i><i class="gasto" style="width:${pc(vb.gasto)}"></i><i class="ideal" style="left:${pc(vb.ideal)}"></i><i class="alvo" style="left:calc(${pc(vb.valor)} - 1px)"></i></div>
+      <small>Dia ${vb.dia} de ${vb.diasMes} · para cravar ~${fBRL.format(vb.precisaDia)}/dia · ritmo atual ~${fBRL.format(vb.media7)}/dia</small>`;
+  }
+  return `<div class="gst${alerta ? " alerta" : ""}">${saldo}${acoes}<div class="gst-sep"></div>${verba}</div>`;
+}
+function acaoGestao(el) {
+  const m = marcas.find((x) => x.id === el.dataset.marcaId), p = el.dataset.plat;
+  if (!m) return;
+  const g = GEST[`${m.id}:${p}`];
+  if (el.dataset.acao === "abrir") return abrirMarca(m.id, p);
+  if (el.dataset.acao === "pagar") { if (g?.dados?.saldo?.cobranca) window.open(g.dados.saldo.cobranca, "_blank", "noopener"); return; }
+  if (el.dataset.acao === "verba") return janelaVerba(m, p, g?.dados);
+  if (el.dataset.acao === "saldo") return janelaSaldo(m, p, g?.dados);
+}
+// Valor em reais do jeito brasileiro: "15.000", "15.000,50", "1500", "R$ 1.500,00"
+function lerValor(t) {
+  let s = String(t || "").trim().replace(/[^\d,.]/g, "");
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+  const n = Math.round(parseFloat(s) * 100) / 100;
+  return Number.isFinite(n) ? n : NaN;
+}
+let janelaG = null; // { m, p, salvar }
+const campoSenha = (mostrar, aviso = "") => `<label class="rot" id="gSenhaCampo"${mostrar ? "" : " hidden"}>Senha da equipe<input class="campo" name="senhaEquipe" type="password" autocomplete="off"><span class="dica">${aviso || "Pedida só na primeira vez neste navegador (é a mesma senha de editar os dashes)."}</span></label>`;
+function abrirJanelaG({ m, p, titulo, corpo, botao = "Salvar", salvar }) {
+  janelaG = { m, p, salvar };
+  $("formG").innerHTML = `<h2>${titulo}</h2>${corpo}${campoSenha(!senhaEquipe.ler())}
+    <p class="erro" id="gErro" hidden></p>
+    <div class="rodape-janela"><div class="direita"><button class="btn-sec" type="button" data-g-fechar>Cancelar</button><button class="btn" type="submit" id="gSalvar">${botao}</button></div></div>`;
+  $("modalG").hidden = false;
+  $("formG").querySelector("input:not([type=hidden]):not([type=radio]):not([type=checkbox])")?.focus();
+}
+function fecharJanelaG() { $("modalG").hidden = true; janelaG = null; }
+$("modalG").addEventListener("click", (e) => { if (e.target === $("modalG") || e.target.closest("[data-g-fechar]")) fecharJanelaG(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("modalG").hidden) fecharJanelaG(); });
+async function postGestao(m, p, rota, corpo) {
+  const r = await fetch(`${apiDash(m, p)}${rota}?cliente=${encodeURIComponent(m[p].codigo)}`, {
+    method: "POST", headers: { "Content-Type": "application/json", "x-gestao": encodeURIComponent(senhaEquipe.ler()) }, body: JSON.stringify(corpo),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { const e = new Error("Senha da equipe incorreta"); e.senha = true; throw e; }
+  if (!r.ok || j.erro) throw new Error(j.erro || `Erro ${r.status}`);
+  return j;
+}
+$("formG").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target, J = janelaG; if (!J) return;
+  const s = f.senhaEquipe?.value.trim(); if (s) senhaEquipe.gravar(s);
+  $("gSalvar").disabled = true; $("gErro").hidden = true;
+  try {
+    await J.salvar(f);
+    fecharJanelaG(); aviso("Salvo ✓");
+    await buscarGestao(J.m, J.p);
+  } catch (er) {
+    if (er.senha) { senhaEquipe.gravar(""); $("gSenhaCampo").hidden = false; f.senhaEquipe.value = ""; f.senhaEquipe.focus(); }
+    $("gErro").textContent = er.senha ? "Senha da equipe incorreta. Digite de novo." : `Não consegui salvar: ${er.message}`; $("gErro").hidden = false;
+  }
+  if ($("gSalvar")) $("gSalvar").disabled = false;
+});
+function janelaVerba(m, p, d) {
+  const vb = d?.verba || {}, mesN = nomeMes(d?.mes), hist = vb.historico || [];
+  abrirJanelaG({
+    m, p, titulo: `Verba de ${mesN} · ${esc(m.nome)} (${NOME_PLAT[p]})`,
+    corpo: `<label class="rot">Verba de ${mesN} nesta conta (R$)<input class="campo" name="valor" type="text" inputmode="decimal" autocomplete="off" placeholder="ex.: 15.000,00" value="${vb.valor ? fBRL.format(vb.valor).replace(/^R\$\s?/, "") : ""}"></label>
+      <p class="dica">Todo mês começa sem verba e o painel pede a do mês. Se ela mudar no meio do mês (ex.: a empresa pediu mais), digite o valor novo: o ritmo e o "para cravar" recalculam na hora.${vb.media7 != null ? ` Ritmo dos últimos 7 dias: <b>${fBRL.format(vb.media7)}/dia</b> (≈ ${fBRL.format(vb.media7 * (vb.diasMes || 30))} num mês).` : ""}</p>
+      ${hist.length ? `<ul class="lista-g">${hist.slice(-5).reverse().map((h) => `<li>${diaMes(h.em)} · era <b>${fBRL.format(h.valor)}</b></li>`).join("")}</ul>` : ""}
+      ${vb.valor ? `<label class="chave"><input type="checkbox" name="remover"> Tirar a verba de ${mesN}</label>` : ""}`,
+    salvar: (f) => {
+      const remover = f.remover?.checked, valor = remover ? 0 : lerValor(f.valor.value);
+      if (!remover && !(valor > 0)) throw new Error("digite a verba do mês (maior que zero)");
+      return postGestao(m, p, "/gestao/verba", { valor, mes: d?.mes });
+    },
+  });
+}
+function janelaSaldo(m, p, d) {
+  const sd = d?.saldo || {}, primeiro = !sd.configurado, regs = sd.registros || [];
+  abrirJanelaG({
+    m, p, titulo: `${primeiro ? "Começar a contar o saldo" : "Saldo da conta"} · ${esc(m.nome)}`, botao: primeiro ? "Começar" : "Registrar",
+    corpo: `${primeiro
+      ? `<p class="dica">A API do Google não informa o saldo de conta pré-paga. ${sd.cobranca ? `<a href="${esc(sd.cobranca)}" target="_blank" rel="noopener">Abra o faturamento da conta ↗</a>` : "Abra Faturamento no Google Ads"}, veja os <b>Fundos disponíveis</b> e digite aqui. Daí em diante o painel desconta o gasto de cada dia sozinho. Quando pagar um Pix ou boleto, registre como crédito.</p><input type="hidden" name="tipo" value="ajuste">`
+      : `<div class="opcoes-radio" role="radiogroup" aria-label="Tipo de registro"><label><input type="radio" name="tipo" value="credito" checked> Paguei / entrou crédito</label><label><input type="radio" name="tipo" value="ajuste"> Corrigir: o saldo agora é</label></div>`}
+      <label class="rot">${primeiro ? "Saldo atual da conta (R$)" : "Valor (R$)"}<input class="campo" name="valor" type="text" inputmode="decimal" autocomplete="off" placeholder="ex.: 5.000,00"></label>
+      ${regs.length ? `<ul class="lista-g">${regs.slice(0, 5).map((r) => `<li>${dataBR(r.data)} · ${r.tipo === "ajuste" ? "saldo informado" : "crédito"} de <b>${fBRL.format(r.valor)}</b></li>`).join("")}</ul><button type="button" class="link-sec" id="gDesfazer">Desfazer o último registro</button>` : ""}`,
+    salvar: (f) => {
+      const valor = lerValor(f.valor.value), tipo = f.tipo.value;
+      if (!(valor >= 0) || (tipo === "credito" && !(valor > 0))) throw new Error("digite um valor válido");
+      return postGestao(m, p, "/gestao/saldo", { tipo, valor });
+    },
+  });
+}
+$("formG").addEventListener("click", async (e) => {
+  if (e.target.id !== "gDesfazer" || !janelaG) return;
+  const J = janelaG, b = e.target, s = $("formG").senhaEquipe?.value.trim(); if (s) senhaEquipe.gravar(s);
+  b.disabled = true; b.textContent = "Desfazendo…";
+  try { await postGestao(J.m, J.p, "/gestao/saldo", { tipo: "desfazer" }); fecharJanelaG(); aviso("Último registro desfeito"); await buscarGestao(J.m, J.p); }
+  catch (er) { if (er.senha) { senhaEquipe.gravar(""); $("gSenhaCampo").hidden = false; } $("gErro").textContent = er.senha ? "Senha da equipe incorreta. Digite e clique de novo." : `Não consegui desfazer: ${er.message}`; $("gErro").hidden = false; b.disabled = false; b.textContent = "Desfazer o último registro"; }
+});
 
 /* ---------- Navegação ---------- */
 let tela = "inicio", atual = null, platAtual = null;
@@ -511,6 +734,10 @@ function irInicio() {
   mostrar("inicio"); $("titulo").textContent = "Visão geral"; $("subtitulo").textContent = CONFIG.nome;
   history.replaceState(null, "", location.pathname);
   desenharInicio(); carregarPeriodo(periodo);
+  // Saldo e verba: na primeira vez, a cada 10 min, e de novo na marca que acabou de ser aberta (pode ter mudado a verba lá dentro)
+  if (!gestEm || Date.now() - gestEm > 10 * 60 * 1000) carregarGestao();
+  else if (voltouDe) for (const p of ["google", "meta"]) if (voltouDe[p]) buscarGestao(voltouDe, p);
+  voltouDe = null;
 }
 function irMarcas() {
   mostrar("marcas"); $("titulo").textContent = "Marcas"; $("subtitulo").textContent = "Quais aparecem no painel e os dashes de cada uma";
@@ -518,7 +745,7 @@ function irMarcas() {
 }
 function abrirMarca(id, plat) {
   const m = marcas.find((x) => x.id === id); if (!m) return irInicio();
-  mostrar("marca"); atual = m;
+  mostrar("marca"); atual = m; voltouDe = m;
   $("titulo").textContent = m.nome; $("subtitulo").textContent = m.grupo || "Dashes da marca";
   $("topoMarca").innerHTML = logoSrc(m.logo) ? quadroLogo(m) : ""; $("topoMarca").hidden = !logoSrc(m.logo);
   const ps = platsDe(m);
@@ -691,6 +918,7 @@ $("formMarca").addEventListener("submit", async (e) => {
     marcas = j.marcas;
     for (const k of Object.keys(cache)) for (const c of Object.keys(cache[k])) if (c.startsWith(`${j.marca.id}:`)) delete cache[k][c];
     fecharForm(); desenharMarcas(); aviso(`${j.marca.nome} salva ✓`);
+    for (const p of ["google", "meta"]) { delete GEST[`${j.marca.id}:${p}`]; if (j.marca[p]) buscarGestao(j.marca, p); }
   } catch (er) { erro.textContent = er.message; erro.hidden = false; $("salvarForm").disabled = false; }
 });
 
