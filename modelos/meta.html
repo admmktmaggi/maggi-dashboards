@@ -507,6 +507,53 @@
   @media (max-width: 720px) { .vb-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (prefers-reduced-motion: reduce) { .vb-cartao.alerta { animation: none; } }
 
+  /* ---------- Visão do gestor: QS visível, botão de marcação e janelas de edição ---------- */
+  html.gestao .col-qs { display: table-cell; }
+  /* QS "na média" em âmbar (a legenda fala em amarelo; a cor da marca fica para os destaques) */
+  .qs-d.med { background: #EDB33B; }
+  .qs.med { color: #F1C76A; border-color: rgba(237,179,59,.45); }
+  .g-marcar { flex: 0 0 auto; background: none; border: 1px solid var(--linha); color: var(--ouro-claro); border-radius: 999px; padding: 6px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .g-marcar:hover { border-color: var(--ouro); color: var(--branco); }
+  .g-modal { width: min(520px, calc(100vw - 24px)); max-height: calc(100vh - 32px); background: var(--grafite); color: var(--branco); border: 1px solid var(--linha); border-radius: 18px; padding: 0; box-shadow: 0 24px 60px rgba(0,0,0,.55); }
+  .g-modal::backdrop { background: rgba(5,7,14,.72); backdrop-filter: blur(2px); }
+  .g-form { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px 20px; }
+  .g-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-family: var(--titulo); font-size: 16px; }
+  .g-x { background: none; border: 0; color: var(--cinza); font-size: 16px; cursor: pointer; padding: 4px 6px; border-radius: 8px; }
+  .g-x:hover { color: var(--branco); background: var(--grafite-2); }
+  .g-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .g-campo { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--cinza); min-width: 0; }
+  .g-campo input, .g-campo select, .g-campo textarea { background: var(--noite); border: 1px solid var(--linha); color: var(--branco); border-radius: 10px; padding: 9px 11px; font: inherit; font-size: 14px; color-scheme: dark; min-width: 0; width: 100%; }
+  .g-campo textarea { resize: vertical; min-height: 64px; }
+  .g-campo input:focus, .g-campo select:focus, .g-campo textarea:focus { outline: 2px solid var(--ouro); outline-offset: 1px; border-color: transparent; }
+  .g-campo small { color: var(--cinza); font-size: 11.5px; }
+  .g-dica { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--cinza); }
+  .g-dica b { color: var(--branco); font-weight: 600; }
+  .g-opcoes { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13.5px; }
+  .g-opcoes label, .g-check { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-size: 13px; color: var(--cinza); }
+  .g-opcoes input, .g-check input { accent-color: var(--ouro); }
+  .g-sub { margin: 4px 0 -4px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--cinza); }
+  .g-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 210px; overflow: auto; }
+  .g-lista li { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; background: var(--noite); border: 1px solid var(--linha); border-radius: 10px; padding: 8px 10px; font-size: 12.5px; }
+  .g-lista li div { min-width: 0; overflow-wrap: anywhere; }
+  .g-lista li span { display: block; color: var(--cinza); margin-top: 2px; }
+  .g-lista button { flex: 0 0 auto; background: none; border: 0; color: var(--cinza); cursor: pointer; font-size: 13px; padding: 2px 4px; }
+  .g-lista button:hover { color: var(--ruim); }
+  .g-link { align-self: flex-start; background: none; border: 0; padding: 0; color: var(--ouro-claro); font-size: 12.5px; cursor: pointer; text-decoration: underline; }
+  .g-msg { margin: 0; min-height: 1em; font-size: 12.5px; color: var(--ruim); }
+  .g-msg:empty { display: none; }
+  .g-acoes { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+  .g-acoes button { border-radius: 999px; padding: 9px 18px; font-family: var(--titulo); font-weight: 700; font-size: 13.5px; cursor: pointer; }
+  .g-sec { background: none; border: 1px solid var(--linha); color: var(--cinza); }
+  .g-pri { background: var(--ouro); border: 0; color: var(--noite); }
+  .g-pri:hover { filter: brightness(1.1); }
+  .g-pri:disabled { opacity: .6; cursor: wait; }
+  @media (max-width: 480px) {
+    .g-grade { grid-template-columns: 1fr; }
+    .g-form { padding: 16px 14px 16px; }
+    .bloco-cab:has(.g-marcar) { flex-wrap: wrap; }
+    .ct-form label { flex: 1 1 100%; }
+    .ct-form input, .ct-form select { width: 100%; }
+  }
   /* ================= Tema claro (Empresas Maggi): fundo branco, texto escuro, azul #1473E6 ================= */
   :root {
     --noite: #F3F5F9; --grafite: #FFFFFF; --grafite-2: #F1F4F9; --linha: #E1E6EE;
@@ -549,6 +596,11 @@
   .tabela-wrap { scrollbar-color: rgba(20,115,230,.35) transparent; }
   .tag, .selo-ativo { box-shadow: none; }
   .credito-mapa { color: #7A8494; }
+  /* Visão do gestor no tema claro */
+  .g-modal { box-shadow: 0 24px 60px rgba(16,24,40,.22); }
+  .g-modal::backdrop { background: rgba(15,23,42,.45); }
+  .g-campo input, .g-campo select, .g-campo textarea { color-scheme: light; background: #F7F9FC; }
+  .qs.med { color: #A15C00; }
 </style>
 </head>
 <body>
@@ -675,7 +727,7 @@
     </section>
 
     <section class="bloco">
-      <div class="bloco-cab"><div><h2>Evolução dia a dia</h2><p>Escolha até 4 indicadores e passe o mouse pelo gráfico para ver os números de cada dia.</p></div></div>
+      <div class="bloco-cab"><div><h2>Evolução dia a dia</h2><p>Escolha até 4 indicadores e passe o mouse pelo gráfico para ver os números de cada dia.</p></div><button type="button" class="g-marcar" id="gMarcar" hidden>◆ Marcar otimização</button></div>
       <div class="cartao evolucao">
         <div class="ev-metricas" id="evMetricas" role="group" aria-label="Indicadores do gráfico"></div>
         <div class="ev-opcoes">
@@ -824,7 +876,7 @@
             <tbody id="tVideo"></tbody>
           </table>
         </div>
-        <p class="leitura-is">Gancho abaixo de 25% (em vermelho) = os primeiros 3 segundos não estão segurando. A IA usa esses números para sugerir roteiro e cortes.</p>
+        <p class="leitura-is">Gancho abaixo de 25% (em vermelho) = os primeiros 3 segundos não estão segurando.</p>
       </div>
     </section>
 
@@ -876,6 +928,12 @@ const CONFIG = {
   logo: "logo.png",                   // arquivo do logo na mesma pasta (se não existir, mostra o texto)
   fuso: "America/Sao_Paulo",
   origemGa4: "meta_ads",              // valor de plataforma_clique no GA4 que indica clique vindo do Meta
+  // Visão do gestor: true = o link mostra também o que a equipe usa (verba do mês, marcações, contatos à mão
+  // e o diagnóstico dos anúncios). false = só a visão do cliente.
+  gestao: true,
+  // Diagnóstico dos anúncios (saúde dos anúncios, vídeos e GA4 depois do clique). Lê a API do Meta, sem custo e sem IA.
+  // true = ligado; false = desliga só esses blocos.
+  diagnosticoMeta: true,
 };
 /* ========================================================================= */
 
@@ -1179,8 +1237,8 @@ function render(dados, anteriorDados, per) {
   if (valorSaldo != null) {
     $("cSaldo").querySelector(".rotulo").textContent = sd.disponivel != null ? "Saldo disponível na conta" : "Limite restante da conta";
     $("kSaldo").textContent = fBRL.format(valorSaldo);
-    // Botão de pagamento só aparece dentro do painel da agência (o cliente não vê)
-    $("aSaldo").hidden = !(document.documentElement.classList.contains("no-painel") && sd.cobranca);
+    // Botão de pagamento só aparece na visão do gestor
+    $("aSaldo").hidden = !(GESTAO && sd.cobranca);
     if (sd.cobranca) $("aSaldo").href = sd.cobranca;
     // Ritmo: orçamento diário do que está no ar; sem orçamento, a média gasta nos últimos 7 dias
     const porDia = sd.orcamento_dia > 0 ? sd.orcamento_dia : (sd.media_7d || 0);
@@ -1942,7 +2000,7 @@ function desenharVerba(d) {
   const el = $("blocoVerba"), box = $("vbCartao");
   if (!el || !box) return;
   el.hidden = false;
-  const vb = d?.verba, cab = `<div class="vb-cab"><span><b>Verba do mês</b> <span class="selo-painel">só no seu painel</span></span><a href="#" class="vb-editar" data-vb-editar>${d?.definida ? "✏️ Editar verba" : "+ Definir verba do mês"}</a></div>`;
+  const vb = d?.verba, cab = `<div class="vb-cab"><span><b>Verba do mês</b> <span class="selo-painel">gestão</span></span><a href="#" class="vb-editar" data-vb-editar>${d?.definida ? "✏️ Editar verba" : "+ Definir verba do mês"}</a></div>`;
   box.classList.toggle("alerta", !!vb?.alerta);
   if (!vb) { box.innerHTML = `${cab}<p class="vb-txt" style="margin:0">${d?.definida ? "Calculando o ritmo…" : "Defina quanto o cliente investe por mês para ver se, no ritmo atual, a conta vai gastar tudo, faltar ou passar."}</p>`; return; }
   const esc0 = Math.max(vb.v, vb.proj, vb.gasto) || 1, pc = (x) => `${Math.min(100, Math.max(0, (x / esc0) * 100)).toFixed(1)}%`;
@@ -1957,7 +2015,7 @@ function desenharVerba(d) {
       <div><span>Dia do mês</span><b>${vb.dia} de ${vb.diasMes}</b><small>faltam ${vb.restantes}, contando hoje</small></div>
     </div>
     <div class="vb-barra${ok ? "" : vb.dif < 0 ? " sobra" : " passa"}" role="img" aria-label="Gasto ${fVb.format(vb.gasto)} de ${fVb.format(vb.v)}; no ritmo atual chega a ${fVb.format(vb.proj)}"><i class="vb-proj" style="width:${pc(vb.proj)}"></i><i class="vb-gasto" style="width:${pc(vb.gasto)}"></i><i class="vb-ideal" style="left:${pc(vb.ideal)}"></i><i class="vb-alvo" style="left:calc(${pc(vb.v)} - 1px)"></i></div>
-    <p class="vb-txt">Dourado: já gasto · listrado: até onde o ritmo dos últimos 7 dias leva no último dia do mês · traço branco: a verba do mês · tracinho fino: onde o gasto deveria estar hoje para cravar.</p>`;
+    <p class="vb-txt">Cor cheia: já gasto · listrado: até onde o ritmo dos últimos 7 dias leva no último dia do mês · traço branco: a verba do mês · tracinho fino: onde o gasto deveria estar hoje para cravar.</p>`;
 }
 if (NO_PAINEL) {
   window.addEventListener("message", (e) => { if (e.origin === location.origin && e.source === window.parent && e.data?.tipo === "painel-verba") desenharVerba(e.data); });
@@ -2090,13 +2148,12 @@ const CLIENTE_PAINEL = CONFIG.cliente.replace(/-[a-z0-9]{5}$/, ""); // "loja-exe
 let perContatos = null;
 const tokenPainel = () => { try { return sessionStorage.getItem("painel-agencia-token"); } catch { return null; } };
 async function carregarContatos(per) {
-  if (typeof NO_PAINEL === "undefined" || !NO_PAINEL || !tokenPainel()) return;
+  if (!GESTAO) return;
   perContatos = per;
   $("blocoContatos").hidden = false;
   if (!$("ctData").value) $("ctData").value = hojeISO();
   try {
-    const r = await fetch(`${AGENCIA}/recs/contatos?cliente=${encodeURIComponent(CLIENTE_PAINEL)}&de=${per.de}&ate=${per.ate}`, { headers: { Authorization: `Bearer ${tokenPainel()}` }, cache: "no-store" });
-    const resp = r.ok ? await r.json() : {};
+    const resp = DEMO ? { lista: demoGestao.contatos.filter((c) => c.data >= per.de && c.data <= per.ate) } : await gestaoGet("/gestao/contatos", { de: per.de, ate: per.ate });
     const lista = Array.isArray(resp) ? resp : resp.lista || [];
     const pl = resp.planilha;
     $("ctPlanilha").innerHTML = !pl ? "" : pl.ok
@@ -2116,9 +2173,7 @@ document.addEventListener("submit", async (e) => {
   e.preventDefault();
   const b = $("ctBotao"); b.disabled = true; $("ctMsg").textContent = "Registrando…";
   try {
-    const r = await fetch(`${AGENCIA}/recs/contatos`, { method: "POST", headers: { Authorization: `Bearer ${tokenPainel()}`, "Content-Type": "application/json" }, body: JSON.stringify({ cliente: CLIENTE_PAINEL, data: $("ctData").value, origem: $("ctOrigem").value, instagram: $("ctInsta").value.trim(), nome: $("ctNome").value.trim(), cidade: $("ctCidade").value.trim(), whatsapp: $("ctZap").value.trim(), campanha: $("ctCamp").value, obs: $("ctObs").value.trim() }) });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok || j.erro) throw new Error(j.erro || `Erro ${r.status}`);
+    const j = await gestaoPost("/gestao/contatos", { data: $("ctData").value, origem: $("ctOrigem").value, instagram: $("ctInsta").value.trim(), nome: $("ctNome").value.trim(), cidade: $("ctCidade").value.trim(), whatsapp: $("ctZap").value.trim(), campanha: $("ctCamp").value, obs: $("ctObs").value.trim() });
     $("ctObs").value = ""; $("ctNome").value = ""; $("ctZap").value = ""; $("ctInsta").value = ""; $("ctCidade").value = "";
     await carregarContatos(perContatos);
     const naPlanilha = j.planilha === "ok" ? " e lançado na planilha" : j.planilha?.erro ? ` (não entrou na planilha: ${j.planilha.erro})` : "";
@@ -2130,20 +2185,16 @@ document.addEventListener("click", async (e) => {
   const x = e.target.closest("[data-ct-apagar]");
   if (!x) return;
   x.disabled = true;
-  await fetch(`${AGENCIA}/recs/contatos/apagar`, { method: "POST", headers: { Authorization: `Bearer ${tokenPainel()}`, "Content-Type": "application/json" }, body: JSON.stringify({ cliente: CLIENTE_PAINEL, id: +x.dataset.ctApagar }) }).catch(() => {});
+  await gestaoPost("/gestao/contatos/apagar", { id: +x.dataset.ctApagar }).catch((err) => { $("ctMsg").textContent = `Não consegui apagar: ${err.message}`; });
   carregarContatos(perContatos);
 });
 // ---------- Diagnóstico dos anúncios + GA4 (só dentro do painel da agência) ----------
 let DIAG = null;
 async function carregarDiagMeta(per) {
-  if (typeof NO_PAINEL === "undefined" || !NO_PAINEL || new URLSearchParams(location.search).has("demo")) return;
-  let tk = null;
-  try { tk = sessionStorage.getItem("painel-agencia-token"); } catch {}
-  if (!tk) return;
-  try {
-    const r = await fetch(`${AGENCIA}/meta/indices?codigo=${encodeURIComponent(CONFIG.cliente)}&de=${per.de}&ate=${per.ate}`, { headers: { Authorization: `Bearer ${tk}` }, cache: "no-store" });
-    DIAG = r.ok ? await r.json() : null;
-  } catch { DIAG = null; }
+  if (!GESTAO) return;
+  if (CONFIG.diagnosticoMeta !== true) { preencherCampanhasContato(); return; } // diagnóstico desligado
+  if (DEMO) DIAG = demoDiag();
+  else { try { DIAG = await gestaoGet("/gestao/indices", { de: per.de, ate: per.ate }); } catch { DIAG = null; } }
   renderDiagMeta();
 }
 const classeRank = (t) => (!t ? "" : t.startsWith("acima") ? "bom-dc" : t.startsWith("abaixo") ? "ruim-dc" : "");
@@ -2171,7 +2222,7 @@ function renderDiagMeta() {
   const conjTxt = cj.length ? `Conjuntos ativos: ${cj.map((s) => `${esc(s.nome)}: <b>${APR[s.aprendizado] || "–"}</b> (${conv(s.conv7)} resultado(s) nos últimos 7 dias)`).join(" · ")}.` : "";
   const u = d.utm || {};
   const utmTxt = !u.ativos ? "" : u.com_utm === u.ativos ? `UTM: todos os ${u.ativos} anúncios ativos estão com UTM ✓` : `⚠️ UTM: <b>${u.ativos - u.com_utm} de ${u.ativos}</b> anúncio(s) ativo(s) sem UTM (${esc((u.sem || []).join(", "))}). Sem UTM o GA4 não separa o que veio de cada anúncio.`;
-  $("leituraDiag").innerHTML = [L.length ? `Leitura: ${L.join(" ")}` : "", conjTxt, utmTxt].filter(Boolean).join("<br>") + "<br>A IA usa estes números nas recomendações e nas análises.";
+  $("leituraDiag").innerHTML = [L.length ? `Leitura: ${L.join(" ")}` : "", conjTxt, utmTxt].filter(Boolean).join("<br>") + "";
   const vids = ads.filter((a) => a.video);
   $("blocoVideo").hidden = !vids.length;
   $("tVideo").innerHTML = vids.map((a) => { const v = a.video; return `<tr><td>${esc(a.nome)}</td><td class="${v.gancho != null && a.impr >= 500 && v.gancho < 0.25 ? "ruim-dc" : ""}">${pc1(v.gancho)}</td><td>${pc(v.p25)}</td><td>${pc(v.p50)}</td><td>${pc(v.p75)}</td><td>${pc(v.p100)}</td><td>${pc1(v.thruplay)}</td></tr>`; }).join("");
@@ -2201,7 +2252,7 @@ function renderDepoisCliqueMeta(d) {
   if (d.site?.engajamento != null && tot.engajamento != null && d.site.engajamento - tot.engajamento > 0.1) L.push(`Quem vem do anúncio engaja menos (<b>${p(tot.engajamento)}</b>) que a média do site (<b>${p(d.site.engajamento)}</b>): a promessa do anúncio pode não bater com a página, ou o público está desalinhado.`);
   if (tot.tempo != null && tot.tempo >= 40 && tot.contato != null && tot.contato < 0.05) L.push(`As pessoas leem (<b>${t(tot.tempo)}</b> de atenção) mas poucas clicam em contato (<b>${p(tot.contato)}</b>): falta chamada clara ou confiança perto do botão.`);
   if (!L.length || (L.length === 1 && tot.sessoes < 50)) L.push("Comportamento saudável: quem chega pelo anúncio fica e interage com a página.");
-  $("leituraDCm").innerHTML = `${d.aviso ? `<b>${esc(d.aviso)}.</b> ` : ""}Leitura: ${L.join(" ")} Em vermelho, o que está bem abaixo do total. A IA usa estes números nas recomendações e nas análises.`;
+  $("leituraDCm").innerHTML = `${d.aviso ? `<b>${esc(d.aviso)}.</b> ` : ""}Leitura: ${L.join(" ")} Em vermelho, o que está bem abaixo do total.`;
 }
 async function carregar() {
   const per = calcularPeriodo(estado.tipo, estado.de, estado.ate, comparar);
@@ -2216,6 +2267,7 @@ async function carregar() {
       buscar(per.anterior, "diario,conta").catch(() => null),
     ]);
     render(dados, ant, per);
+    if (LOCAL) CAMPANHAS_DASH = [...new Set((dados.diario || []).map((l) => l.campaign).filter(Boolean))].sort();
     carregarDiagMeta(per.atual); // só no painel: diagnóstico dos anúncios + GA4
     carregarContatos(per.atual); // só no painel: contatos registrados à mão
     $("conteudo").classList.remove("carregando");
@@ -2226,6 +2278,257 @@ async function carregar() {
     $("erroTela").classList.add("visivel");
     $("atualizado").innerHTML = "Sem conexão com os dados";
   }
+}
+
+/* ---------- Visão do gestor: saldo, verba do mês, marcações, índices e o que mais só a equipe usa ----------
+   CONFIG.gestao = true: tudo aparece no próprio link do dash (sem precisar do painel da agência em volta).
+   Ler é aberto para quem tem o link; editar pede a senha da equipe (secret GESTAO_CHAVE no worker), se ela existir.
+   A senha fica guardada só neste navegador. */
+const GESTAO = NO_PAINEL || CONFIG.gestao === true;
+const LOCAL = GESTAO && !NO_PAINEL; // gestão no próprio link: as edições são feitas aqui, direto no worker
+const DEMO = new URLSearchParams(location.search).has("demo");
+const API_ORIGEM = (() => { try { return new URL(CONFIG.api).origin; } catch { return ""; } })();
+if (GESTAO) document.documentElement.classList.add("gestao");
+const senhaGestao = {
+  ler() { try { return localStorage.getItem("gestao-chave") || ""; } catch { return ""; } },
+  gravar(v) { try { if (v) localStorage.setItem("gestao-chave", v); else localStorage.removeItem("gestao-chave"); } catch {} },
+};
+// Demonstração (?demo=1): guarda as edições só na memória da página
+const demoGestao = { verba: null, marcas: [], contatos: [], saldo: 186.4, saldoRegs: [] }; // verba: calculada pelo gasto da demonstração
+function demoGestaoResp(rota, c = {}) {
+  const d = demoGestao;
+  if (rota === "/gestao/verba") { if (c.valor != null) d.verba = +c.valor || null; return { valor: d.verba }; }
+  if (rota === "/gestao/marcas") { if (c.data) d.marcas.push({ id: Date.now(), data: c.data, categorias: c.categorias || ["Outro"], campanha: c.campanha || "", descricao: c.descricao || "" }); return d.marcas; }
+  if (rota === "/gestao/marcas/apagar") { d.marcas = d.marcas.filter((m) => m.id !== c.id); return d.marcas; }
+  if (rota === "/gestao/contatos") { if (c.data) d.contatos.unshift({ id: Date.now(), ...c }); return { ok: true, lista: d.contatos }; }
+  if (rota === "/gestao/contatos/apagar") { d.contatos = d.contatos.filter((x) => x.id !== c.id); return { ok: true }; }
+  if (rota === "/gestao/saldo") {
+    if (c.tipo === "desfazer") { const r = d.saldoRegs.shift(); if (r) d.saldo = r.antes; }
+    else { d.saldoRegs.unshift({ tipo: c.tipo, valor: c.valor, data: hojeISO(), antes: d.saldo }); d.saldo = c.tipo === "ajuste" ? c.valor : d.saldo + c.valor; }
+    return { ok: true };
+  }
+  return {};
+}
+async function gestaoGet(rota, params = {}) {
+  if (DEMO) return demoGestaoResp(rota);
+  const r = await fetch(`${API_ORIGEM}${rota}?${new URLSearchParams({ cliente: CONFIG.cliente, ...params })}`, { cache: "no-store" });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j?.erro) throw new Error(j?.erro || `Erro ${r.status}`);
+  return j;
+}
+async function gestaoPost(rota, corpo, jaPediu = false) {
+  if (DEMO) return demoGestaoResp(rota, corpo);
+  const r = await fetch(`${API_ORIGEM}${rota}?cliente=${encodeURIComponent(CONFIG.cliente)}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-gestao": encodeURIComponent(senhaGestao.ler()) },
+    body: JSON.stringify(corpo),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && !jaPediu) {
+    if (await pedirSenha(senhaGestao.ler() ? "A senha guardada não confere. Digite a senha da equipe de novo." : "")) return gestaoPost(rota, corpo, true);
+    throw new Error("precisa da senha da equipe para editar");
+  }
+  if (!r.ok || j?.erro) throw new Error(j?.erro || `Erro ${r.status}`);
+  return j;
+}
+function pedirSenha(aviso = "") {
+  return new Promise((pronto) => {
+    const dlg = $("gSenhaModal");
+    let feito = false;
+    const fim = (v) => { if (feito) return; feito = true; if (dlg.open) dlg.close(); pronto(v); };
+    $("gSenhaAviso").textContent = aviso || "Para editar, digite a senha da equipe. Ela fica guardada neste navegador e não é pedida de novo.";
+    $("gSenhaInput").value = "";
+    $("gSenhaForm").onsubmit = (e) => { e.preventDefault(); const v = $("gSenhaInput").value.trim(); if (!v) return; senhaGestao.gravar(v); fim(true); };
+    dlg.querySelectorAll("[data-g-senha-fechar]").forEach((b) => { b.onclick = () => fim(false); });
+    dlg.onclose = () => fim(false);
+    dlg.showModal();
+    $("gSenhaInput").focus();
+  });
+}
+// Janela de edição (uma por vez)
+let modalAtual = null;
+function abrirModal({ titulo, corpo, botao = "Salvar", salvar, depois }) {
+  const dlg = $("gModal");
+  $("gTitulo").textContent = titulo;
+  $("gCorpo").innerHTML = corpo;
+  $("gMsg").textContent = "";
+  $("gSalvar").textContent = botao;
+  $("gSalvar").hidden = !salvar;
+  $("gSalvar").disabled = false;
+  modalAtual = { salvar, depois };
+  if (!dlg.open) dlg.showModal();
+  dlg.querySelector("#gCorpo input:not([type=hidden]):not([type=radio]), #gCorpo textarea")?.focus();
+}
+const fecharModal = () => { if ($("gModal").open) $("gModal").close(); };
+document.addEventListener("submit", async (e) => {
+  if (e.target.id !== "gForm") return;
+  e.preventDefault();
+  const m = modalAtual;
+  if (!m?.salvar) return;
+  const b = $("gSalvar");
+  b.disabled = true; $("gMsg").textContent = "";
+  try { const r = await m.salvar(e.target.elements); fecharModal(); m.depois?.(r); }
+  catch (err) { $("gMsg").textContent = `Não consegui salvar: ${err.message}`; }
+  b.disabled = false;
+});
+document.addEventListener("click", (e) => { if (e.target.closest("#gModal [data-g-fechar]")) fecharModal(); });
+// Valor em reais digitado do jeito brasileiro: "3.000", "3.000,50", "1500", "R$ 1.500,00"
+function lerValor(t) {
+  let s = String(t || "").trim().replace(/[^\d,.]/g, "");
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+  const n = Math.round(parseFloat(s) * 100) / 100;
+  return Number.isFinite(n) ? n : NaN;
+}
+const diasDoMes = (iso) => { const [a, m] = iso.split("-").map(Number); return new Date(Date.UTC(a, m, 0)).getUTCDate(); };
+
+// ---------- Verba do mês: o ritmo é calculado aqui com o gasto de cada dia ----------
+let VERBA = { valor: null, porDia: null, erro: "" };
+function calcVerba(v, porDia) {
+  const hoje = hojeISO(), dia = +hoje.slice(8, 10), diasMes = diasDoMes(hoje), restantes = diasMes - dia + 1;
+  const iniMes = hoje.slice(0, 8) + "01", ontem = somaDias(hoje, -1);
+  const soma = (de, ate) => { let t = 0; for (const [k, x] of porDia) if (k >= de && k <= ate) t += x; return t; };
+  const ateOntem = soma(iniMes, ontem), deHoje = porDia.get(hoje) || 0, gasto = ateOntem + deHoje;
+  const media7 = soma(somaDias(hoje, -7), ontem) / 7;
+  const proj = ateOntem + Math.max(deHoje, media7) + media7 * (restantes - 1);
+  const precisaDia = Math.max(0, (v - ateOntem) / restantes);
+  const pct = (proj - v) / v, dif = proj - v;
+  const pausado = media7 === 0 && deHoje === 0;
+  const fimAnt = somaDias(iniMes, -1);
+  return { v, gasto, proj, precisaDia, pct, dif, media7, dia, diasMes, restantes, ideal: (v * (dia - 1)) / diasMes, alerta: !pausado && restantes <= 3 && Math.abs(pct) > 0.05, mesPassado: soma(fimAnt.slice(0, 8) + "01", fimAnt) };
+}
+async function carregarVerba() {
+  if (!LOCAL) return;
+  try {
+    const hoje = hojeISO(), iniAnt = somaDias(hoje.slice(0, 8) + "01", -1).slice(0, 8) + "01";
+    const [v, d] = await Promise.all([gestaoGet("/gestao/verba"), buscar({ de: iniAnt, ate: hoje }, "diario")]);
+    const porDia = new Map();
+    for (const l of d.diario || []) porDia.set(l.date, (porDia.get(l.date) || 0) + (+l.spend || 0));
+    if (DEMO && v.valor == null && porDia.size) { const c = calcVerba(1, porDia); v.valor = demoGestao.verba = Math.max(50, Math.round((c.mesPassado || c.media7 * c.diasMes) / 50) * 50); }
+    VERBA = { valor: v.valor || null, porDia, erro: "" };
+  } catch (e) { VERBA = { valor: null, porDia: null, erro: e.message }; }
+  desenharVerba({ definida: !!VERBA.valor, verba: VERBA.valor && VERBA.porDia ? calcVerba(VERBA.valor, VERBA.porDia) : null });
+  if (VERBA.erro) $("vbCartao").insertAdjacentHTML("beforeend", `<p class="vb-txt">⚠️ Não consegui ler a verba agora: ${esc(VERBA.erro)}</p>`);
+}
+function editarVerba() {
+  const hoje = hojeISO(), diasMes = diasDoMes(hoje);
+  const c = VERBA.porDia ? calcVerba(VERBA.valor || 1, VERBA.porDia) : null;
+  abrirModal({
+    titulo: "Verba do mês",
+    corpo: `<label class="g-campo">Quanto o cliente investe por mês nesta conta (R$)<input type="text" inputmode="decimal" name="valor" value="${VERBA.valor ? fVb.format(VERBA.valor).replace(/^R\$\s?/, "") : ""}" placeholder="ex.: 3.000,00" autocomplete="off"></label>
+      ${c ? `<p class="g-dica">Mês passado a conta gastou <b>${fVb.format(c.mesPassado)}</b>. Ritmo dos últimos 7 dias: <b>${fVb.format(c.media7)}/dia</b> (≈ ${fVb.format(c.media7 * diasMes)} num mês).</p>` : ""}
+      ${VERBA.valor ? `<label class="g-check"><input type="checkbox" name="remover"> Tirar a verba deste cliente</label>` : ""}`,
+    salvar: (f) => {
+      const remover = f.remover?.checked, valor = remover ? 0 : lerValor(f.valor.value);
+      if (!remover && !(valor > 0)) throw new Error("digite um valor maior que zero");
+      return gestaoPost("/gestao/verba", { valor });
+    },
+    depois: () => carregarVerba(),
+  });
+}
+
+// ---------- Marcações do diário de otimizações (losango no gráfico de evolução) ----------
+let MARCAS_LISTA = [], CAMPANHAS_DASH = [];
+function aplicarMarcas(lista) {
+  MARCAS_LISTA = Array.isArray(lista) ? lista : [];
+  MARCAS = new Map();
+  for (const m of MARCAS_LISTA) { if (!MARCAS.has(m.data)) MARCAS.set(m.data, []); MARCAS.get(m.data).push(m); }
+  if (typeof graficoDiario === "function") graficoDiario();
+}
+async function carregarMarcas() {
+  if (!LOCAL) return;
+  try { aplicarMarcas(await gestaoGet("/gestao/marcas")); } catch {}
+}
+function abrirMarcas() {
+  const hoje = hojeISO();
+  const recentes = [...MARCAS_LISTA].sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : b.id - a.id)).slice(0, 20);
+  abrirModal({
+    titulo: "Marcar otimização no gráfico",
+    corpo: `<div class="g-grade">
+        <label class="g-campo">Dia<input type="date" name="data" value="${hoje}" max="${hoje}" required></label>
+        <label class="g-campo">O que mudou<select name="categoria">${CATEGORIAS_MARCA.map((c) => `<option>${esc(c)}</option>`).join("")}</select></label>
+      </div>
+      <label class="g-campo">Campanha (opcional)<input type="text" name="campanha" list="gCampanhas" maxlength="120" placeholder="em branco = a conta toda"><datalist id="gCampanhas">${CAMPANHAS_DASH.map((c) => `<option value="${esc(c)}"></option>`).join("")}</datalist></label>
+      <label class="g-campo">O que foi feito<textarea name="descricao" rows="3" maxlength="500" placeholder="${esc(EXEMPLO_MARCA)}"></textarea></label>
+      ${recentes.length ? `<p class="g-sub">Marcações recentes</p><ul class="g-lista">${recentes.map((m) => `<li><div><b>${dataCurta(m.data)}</b> · ${esc((m.categorias || []).join(", "))}${m.campanha ? ` · ${esc(m.campanha)}` : ""}<span>${esc(m.descricao)}</span></div><button type="button" data-marca-apagar="${m.id}" title="Apagar esta marcação" aria-label="Apagar esta marcação">✕</button></li>`).join("")}</ul>` : ""}`,
+    salvar: (f) => {
+      const descricao = f.descricao.value.trim();
+      if (!f.data.value || !descricao) throw new Error("preencha o dia e o que foi feito");
+      return gestaoPost("/gestao/marcas", { data: f.data.value, categorias: [f.categoria.value], campanha: f.campanha.value.trim(), descricao });
+    },
+    depois: (lista) => aplicarMarcas(lista),
+  });
+}
+document.addEventListener("click", async (e) => {
+  const x = e.target.closest("[data-marca-apagar]");
+  if (!x) return;
+  x.disabled = true;
+  try { aplicarMarcas(await gestaoPost("/gestao/marcas/apagar", { id: +x.dataset.marcaApagar })); x.closest("li")?.remove(); }
+  catch (err) { $("gMsg").textContent = `Não consegui apagar: ${err.message}`; x.disabled = false; }
+});
+
+// Botões da visão do gestor no próprio link
+if (LOCAL) {
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-vb-editar]")) { e.preventDefault(); editarVerba(); }
+    else if (e.target.closest("#gMarcar")) { e.preventDefault(); abrirMarcas(); }
+  });
+}
+// Selos dos blocos: no próprio link eles dizem "gestão" (no painel da agência diziam "só no seu painel")
+function rotularGestao() {
+  document.querySelectorAll(".selo-painel").forEach((s) => { if (/painel/.test(s.textContent)) s.textContent = "gestão"; });
+  const lq = $("legendaQS");
+  if (lq) lq.innerHTML = lq.innerHTML.replace("(só no seu painel)", "(visão do gestor)");
+}
+function iniciarGestao() {
+  if (!LOCAL) return;
+  rotularGestao();
+  textosGestao();
+  $("gMarcar").hidden = false;
+  carregarVerba();
+  carregarMarcas();
+}
+const CATEGORIAS_MARCA = ["Orçamento", "Público", "Criativo novo", "Pausei anúncio", "Posicionamento", "Lance / meta de custo", "Objetivo / otimização", "Página", "Pixel / conversões", "Estrutura", "Outro"];
+const EXEMPLO_MARCA = "ex.: subi o orçamento do conjunto aberto para R$ 60/dia e pausei o carrossel antigo";
+
+// Demonstração (?demo=1) da saúde dos anúncios
+function demoDiag() {
+  const ad = (nome, conjunto, formato, gasto, impr, freq, cliques, lpv, fora, res, q, e, c, video, cansado = false) => ({ nome, conjunto, formato, gasto, impr, freq, cliques, ctr: cliques / impr, chegou: lpv / cliques, fora, resultados: res, qualidade: q, engajamento: e, conversao: c, video, cansado });
+  return {
+    anuncios: [
+      ad("Vídeo depoimento", "Público aberto", "vídeo", 612.4, 38200, 2.7, 520, 401, 140, 21, "acima da média", "na média", "na média", { gancho: 0.31, p25: 0.42, p50: 0.27, p75: 0.18, p100: 0.09, thruplay: 0.08 }, true),
+      ad("Carrossel de produtos", "Público aberto", "carrossel (4 cards)", 388.1, 26100, 1.9, 410, 342, 96, 14, "na média", "acima da média", "abaixo da média (35% piores)", null),
+      ad("Imagem com oferta", "Interesses", "imagem", 205.7, 17400, 1.6, 180, 112, 51, 5, "abaixo da média (20% piores)", "na média", "na média", null),
+    ],
+    conjuntos: [{ nome: "Público aberto", aprendizado: "SUCCESS", conv7: 9 }, { nome: "Interesses", aprendizado: "LEARNING", conv7: 2 }],
+    campanhas: CAMPANHAS_DASH.length ? CAMPANHAS_DASH.map((nome) => ({ nome })) : [{ nome: "Campanha principal" }],
+    funil: { cliques: 1110, lpv: 855, fora: 287, chegou: 0.77 },
+    utm: { ativos: 3, com_utm: 2, sem: ["Imagem com oferta"] },
+    depois_clique: {
+      total: { sessoes: 803, engajamento: 0.48, tempo: 31, paginas: 1.2, rolagem: 0.29, contato: 0.07 },
+      aparelhos: [{ nome: "Celular", sessoes: 771, engajamento: 0.47, tempo: 30, paginas: 1.2, rolagem: 0.28, contato: 0.07 }, { nome: "Computador", sessoes: 32, engajamento: 0.66, tempo: 58, paginas: 1.6, rolagem: 0.41, contato: 0.05 }],
+      paginas: [], site: { engajamento: 0.63, tempo: 52 },
+    },
+  };
+}
+
+// Textos herdados do painel da agência que não valem aqui (trocados na hora, sem mexer nas linhas do HTML que cada cliente pode ter adaptado)
+function textosGestao() {
+  const troca = (el, velho, novo) => { if (el && el.innerHTML.includes(velho)) el.innerHTML = el.innerHTML.replace(velho, novo); };
+  troca($("blocoContatos")?.querySelector(".bloco-cab p"), "conta como resultado real da campanha e a IA passa a considerar nas recomendações e análises.", "fica salvo no dash para a equipe somar aos resultados que o Meta mediu.");
+  troca($("blocoDCm")?.querySelector(".bloco-cab p"), "na página dos médicos", "na página");
+  document.querySelectorAll("#blocoContatos .ct-msg").forEach((el) => troca(el, "vão só para a planilha, não ficam no sistema.", "ficam guardados no banco do dash (Cloudflare da Maggi) e só aparecem nesta lista."));
+  const obs = $("ctObs");
+  if (obs) obs.placeholder = obs.placeholder.replace("; é dermatologista", "");
+}
+
+// Campanhas do formulário de contatos (com o diagnóstico desligado, vêm dos dados do próprio dash)
+function preencherCampanhasContato() {
+  const sel = $("ctCamp");
+  if (!sel) return;
+  const antes = sel.value;
+  sel.innerHTML = `<option value="">Não sei (provavelmente anúncio)</option>${CAMPANHAS_DASH.map((c) => `<option>${esc(c)}</option>`).join("")}<option value="Não veio de anúncio">Não veio de anúncio</option>`;
+  sel.value = antes;
 }
 
 function iniciar() {
@@ -2296,8 +2599,9 @@ function iniciar() {
   $("tentarDeNovo").addEventListener("click", carregar);
 
   carregar();
+  iniciarGestao();
   // Atualiza sozinho a cada 30 minutos se a página ficar aberta
-  setInterval(() => { if (!document.hidden) carregar(); }, 30 * 60 * 1000);
+  setInterval(() => { if (!document.hidden) { carregar(); carregarVerba(); } }, 30 * 60 * 1000);
 }
 
 /* ---------- Modo demonstração (?demo=1) ---------- */
@@ -2364,5 +2668,22 @@ function demo(periodo, secoes) {
 
 iniciar();
 </script>
+<!-- Visão do gestor: janela de edição (verba, marcações, saldo) e pedido da senha da equipe -->
+<dialog class="g-modal" id="gModal" aria-labelledby="gTitulo">
+  <form class="g-form" id="gForm" novalidate>
+    <div class="g-cab"><b id="gTitulo"></b><button type="button" class="g-x" data-g-fechar aria-label="Fechar">✕</button></div>
+    <div id="gCorpo" class="g-form" style="padding:0"></div>
+    <p class="g-msg" id="gMsg" role="status"></p>
+    <div class="g-acoes"><button type="button" class="g-sec" data-g-fechar>Cancelar</button><button type="submit" class="g-pri" id="gSalvar">Salvar</button></div>
+  </form>
+</dialog>
+<dialog class="g-modal" id="gSenhaModal" aria-labelledby="gSenhaTitulo">
+  <form class="g-form" id="gSenhaForm">
+    <div class="g-cab"><b id="gSenhaTitulo">Senha da equipe</b><button type="button" class="g-x" data-g-senha-fechar aria-label="Fechar">✕</button></div>
+    <p class="g-dica" id="gSenhaAviso"></p>
+    <label class="g-campo">Senha<input type="password" id="gSenhaInput" autocomplete="current-password" required></label>
+    <div class="g-acoes"><button type="button" class="g-sec" data-g-senha-fechar>Cancelar</button><button type="submit" class="g-pri">Continuar</button></div>
+  </form>
+</dialog>
 </body>
 </html>
