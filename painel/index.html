@@ -240,6 +240,29 @@
     .topo { border-top: 3px solid var(--acento); }
   }
 
+  /* Cadastro: conta de anúncio escolhida numa lista */
+  .conta-area { display: grid; gap: 10px; min-width: 0; }
+  .conta-escolhida { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border-radius: 10px; background: var(--acento-suave); border: 1px solid rgba(20,115,230,.25); min-width: 0; }
+  .conta-escolhida > span { color: var(--acento); font-weight: 800; }
+  .conta-escolhida > div:first-of-type { min-width: 0; flex: 1 1 180px; }
+  .conta-escolhida b { display: block; font-weight: 700; overflow-wrap: anywhere; }
+  .conta-escolhida small { color: var(--cinza); font-size: 12.5px; }
+  .conta-escolhida .acoes { display: flex; flex-wrap: wrap; gap: 6px; }
+  .btn-mini { min-height: 32px; padding: 0 12px; font-size: 13px; }
+  .btn-conectar { justify-self: start; }
+  .conta-lista { display: grid; gap: 6px; max-height: 300px; overflow-y: auto; padding: 2px; }
+  .conta-op { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--linha); background: var(--sup); color: var(--texto); text-align: left; cursor: pointer; min-width: 0; }
+  .conta-op:hover, .conta-op:focus-visible { border-color: var(--acento); }
+  .conta-op { flex-wrap: wrap; }
+  .conta-op .nm { flex: 1 1 150px; min-width: 0; }
+  .conta-op .nm b { display: block; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .conta-op .nm small { color: var(--cinza); font-size: 12px; }
+  .tag { flex: none; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--sup2); color: var(--cinza); white-space: nowrap; }
+  .tag.ok { background: #E6F4EA; color: var(--bom); }
+  .tag.sug { background: var(--acento-suave); color: var(--acento); }
+  .linha-senha { display: flex; flex-wrap: wrap; gap: 8px; }
+  .linha-senha .campo { flex: 1 1 180px; width: auto; }
+
   /* ===== Celular: tudo cabe na largura da tela, sem rolagem para o lado ===== */
   @media (max-width: 900px) {
     .topo { padding: 10px 14px; }
@@ -802,6 +825,106 @@ $("lateral").addEventListener("click", (e) => { if (e.target.closest("[data-ir],
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("lateral").classList.contains("aberta")) fecharMenu(); });
 try { matchMedia("(min-width: 901px)").addEventListener("change", (e) => { if (e.matches) fecharMenu(); }); } catch {}
 
+/* ---------- Contas de anúncio no cadastro: escolher numa lista (sem link) ----------
+   A lista vem do worker de cada dash (/gestao/contas): no Google, as contas do MCC da Maggi que o robô enxerga;
+   no Meta, as contas compartilhadas com o usuário do sistema. Ao salvar, o worker liga a conta (/gestao/clientes)
+   e devolve o código; o dash abre na página única (dash/<plataforma>/?c=<código>). Pede a senha da equipe. */
+const PLAT_CONTA = ["google", "meta"];
+const BASE_SITE = new URL("../", location.href).href; // .../maggi-dashboards/
+const urlDash = (p, codigo, fixo) => (fixo ? `${BASE_SITE}${codigo}/` : `${BASE_SITE}dash/${p}/?c=${encodeURIComponent(codigo)}`);
+const NOME_STATUS = { ENABLED: ["Ativa", "ok"], CANCELED: ["Cancelada", ""], CANCELLED: ["Cancelada", ""], SUSPENDED: ["Suspensa", ""], CLOSED: ["Encerrada", ""], DISABLED: ["Desativada", ""], UNSETTLED: ["Pagamento pendente", ""], PENDING_CLOSURE: ["Encerrando", ""] };
+const fmtConta = (p, c) => (p === "google" && /^\d{10}$/.test(c || "") ? `${c.slice(0, 3)}-${c.slice(3, 6)}-${c.slice(6)}` : c || "");
+const palavrasNome = (t) => norm(t).split(" ").filter((x) => x && !["maggi", "empresas", "grupo", "de", "da", "do", "e"].includes(x));
+function notaNome(conta, marca) { const a = new Set(palavrasNome(conta)), b = palavrasNome(marca); return b.length ? b.filter((x) => a.has(x)).length / b.length : 0; }
+const CONTAS = {}; // plataforma -> resposta de /gestao/contas
+async function pedirGestaoPainel(p, rota, corpo) {
+  const r = await fetch(`${apiDash({}, p)}${rota}`, {
+    method: corpo ? "POST" : "GET", cache: "no-store",
+    headers: { ...(corpo ? { "Content-Type": "application/json" } : {}), "x-gestao": encodeURIComponent(senhaEquipe.ler()) },
+    ...(corpo ? { body: JSON.stringify(corpo) } : {}),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { const e = new Error("Senha da equipe incorreta"); e.senha = true; throw e; }
+  if (!r.ok || (j.erro && !j.falta_token)) throw new Error(j.erro || `Erro ${r.status}`);
+  return j;
+}
+function desenharConta(p) {
+  const box = $(`conta_${p}`); if (!box || !form) return;
+  const sel = form.contas?.[p], pk = form.picker?.p === p ? form.picker : null;
+  if (pk) {
+    if (pk.pedeSenha) {
+      box.innerHTML = `<p class="dica">Para ver as contas, digite a senha da equipe (é a mesma de editar os dashes; pedida só na primeira vez neste navegador).</p>
+        <div class="linha-senha"><input class="campo" type="password" id="senhaConta" autocomplete="off" aria-label="Senha da equipe"><button type="button" class="btn" data-conta-senha="${p}">Ver contas</button><button type="button" class="btn-sec" data-conta-fechar="${p}">Cancelar</button></div>
+        ${pk.erro ? `<p class="erro">${esc(pk.erro)}</p>` : ""}`;
+      $("senhaConta")?.focus(); return;
+    }
+    if (pk.carregando) { box.innerHTML = `<p class="dica">Buscando as contas de ${NOME_PLAT[p]}…</p>`; return; }
+    if (pk.erro) { box.innerHTML = `<p class="erro">Não consegui listar as contas: ${esc(pk.erro)}</p><div class="linha-senha"><button type="button" class="btn-sec" data-conta-abrir="${p}">Tentar de novo</button><button type="button" class="btn-sec" data-conta-fechar="${p}">Cancelar</button></div>`; return; }
+    const d = CONTAS[p] || {};
+    if (d.falta_token) { box.innerHTML = `<div class="confirmar">O Meta ainda não está ligado ao painel: falta colocar o token do Meta no worker do dash Meta (feito uma vez só, no Cloudflare). Peça ao Claude para esse passo.</div><button type="button" class="btn-sec btn-conectar" data-conta-fechar="${p}">Fechar</button>`; return; }
+    const nomeMarca = $("formMarca").nome.value.trim(), q = norm(pk.busca || "");
+    const todas = d.contas || [];
+    const lista = todas.map((c) => ({ ...c, nota: notaNome(c.nome, nomeMarca) }))
+      .filter((c) => !q || norm(`${c.nome} ${c.id} ${c.formatado}`).includes(q))
+      .sort((a, b) => b.nota - a.nota || (a.status === "ENABLED" ? 0 : 1) - (b.status === "ENABLED" ? 0 : 1) || a.nome.localeCompare(b.nome, "pt-BR"));
+    const melhor = lista[0]?.nota > 0 ? lista[0].id : null;
+    box.innerHTML = `<input class="campo" type="search" id="buscaConta" placeholder="Buscar pelo nome ou número da conta" value="${esc(pk.busca || "")}" aria-label="Buscar conta de ${NOME_PLAT[p]}">
+      <div class="conta-lista" role="listbox" aria-label="Contas de ${NOME_PLAT[p]}">${lista.length ? lista.map((c) => {
+        const st = NOME_STATUS[c.status] || [c.status ? c.status.toLowerCase() : "", ""], outra = c.ligado && c.ligado.codigo !== sel?.codigo;
+        return `<button type="button" class="conta-op" role="option" data-conta-escolher="${p}" data-id="${esc(c.id)}"><span class="nm"><b>${esc(c.nome)}</b><small>${esc(c.formatado)}${outra ? " · já tem dash" : ""}</small></span>${c.id === melhor ? `<span class="tag sug">Sugestão pelo nome</span>` : ""}${st[0] ? `<span class="tag ${st[1]}">${esc(st[0])}</span>` : ""}</button>`;
+      }).join("") : `<p class="dica">Nenhuma conta com essa busca.</p>`}</div>
+      <p class="dica">${todas.length} conta${todas.length === 1 ? "" : "s"} que ${p === "google" ? "o robô enxerga no MCC da Maggi" : "o token do Meta enxerga"}. Não achou? A conta precisa estar ${p === "google" ? "vinculada ao MCC da Maggi" : "compartilhada com o usuário do sistema do Meta"}.</p>
+      <button type="button" class="btn-sec btn-conectar" data-conta-fechar="${p}">Cancelar</button>`;
+    return;
+  }
+  if (sel) {
+    box.innerHTML = `<div class="conta-escolhida"><span aria-hidden="true">✓</span><div><b>${esc(sel.nome || "Dash ligado")}</b><small>${sel.formatado ? esc(sel.formatado) : `código ${esc(sel.codigo || "")}`}${sel.novo ? " · o dash é criado ao salvar" : ""}</small></div>
+      <div class="acoes"><button type="button" class="btn-sec btn-mini" data-conta-abrir="${p}">Trocar conta</button><button type="button" class="btn-sec btn-mini btn-perigo" data-conta-tirar="${p}">Desligar</button></div></div>`;
+    return;
+  }
+  box.innerHTML = `<button type="button" class="btn-sec btn-conectar" data-conta-abrir="${p}">+ Conectar conta do ${NOME_PLAT[p]}</button><span class="dica">Escolha a conta numa lista.</span>`;
+}
+async function abrirContas(p) {
+  const outro = form.picker?.p;
+  if (!senhaEquipe.ler()) { form.picker = { p, pedeSenha: true }; }
+  else {
+    form.picker = { p, carregando: true };
+    if (outro && outro !== p) desenharConta(outro);
+    desenharConta(p);
+    try { CONTAS[p] = await pedirGestaoPainel(p, "/gestao/contas"); if (form?.picker?.p === p) form.picker = { p, busca: "" }; }
+    catch (e) { if (e.senha) senhaEquipe.gravar(""); if (form?.picker?.p === p) form.picker = e.senha ? { p, pedeSenha: true, erro: "Senha da equipe incorreta. Digite de novo." } : { p, erro: e.message }; }
+  }
+  if (outro && outro !== p) desenharConta(outro);
+  if (form?.picker?.p === p) { desenharConta(p); $("buscaConta")?.focus(); }
+}
+$("formMarca").addEventListener("click", (e) => {
+  if (!form) return;
+  const a = e.target.closest("[data-conta-abrir]"); if (a) { abrirContas(a.dataset.contaAbrir); return; }
+  const fe = e.target.closest("[data-conta-fechar]"); if (fe) { form.picker = null; desenharConta(fe.dataset.contaFechar); return; }
+  const ti = e.target.closest("[data-conta-tirar]"); if (ti) { form.contas[ti.dataset.contaTirar] = null; desenharConta(ti.dataset.contaTirar); return; }
+  const se = e.target.closest("[data-conta-senha]"); if (se) { const v = $("senhaConta")?.value.trim(); if (!v) { $("senhaConta")?.focus(); return; } senhaEquipe.gravar(v); abrirContas(se.dataset.contaSenha); return; }
+  const es = e.target.closest("[data-conta-escolher]");
+  if (es) {
+    const p = es.dataset.contaEscolher, c = (CONTAS[p]?.contas || []).find((x) => x.id === es.dataset.id); if (!c) return;
+    const atual = form.contas[p];
+    form.contas[p] = atual?.codigo && c.ligado?.codigo === atual.codigo
+      ? { ...atual, conta: c.id, nome: c.nome, formatado: c.formatado, novo: false } // a mesma conta que já estava ligada
+      : { conta: c.id, nome: c.nome, formatado: c.formatado, novo: true };
+    form.picker = null; desenharConta(p);
+  }
+});
+$("formMarca").addEventListener("input", (e) => {
+  if (e.target.id !== "buscaConta" || !form?.picker) return;
+  form.picker.busca = e.target.value;
+  const pos = e.target.selectionStart; desenharConta(form.picker.p);
+  const i = $("buscaConta"); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch {} }
+});
+$("formMarca").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  if (e.target.id === "senhaConta") { e.preventDefault(); $("formMarca").querySelector("[data-conta-senha]")?.click(); }
+  else if (e.target.id === "buscaConta") { e.preventDefault(); $("formMarca").querySelector("[data-conta-escolher]")?.click(); }
+});
+
 /* ---------- Navegação ---------- */
 let tela = "inicio", atual = null, platAtual = null;
 function mostrar(t) {
@@ -881,7 +1004,8 @@ let form = null; // { id_antigo, excluir }
 function abrirForm(id) {
   const m = id ? marcas.find((x) => x.id === id) : null;
   const sug = !m?.logo && sugerirLogo(m?.nome || "");
-  form = { id_antigo: m?.id || null, excluir: false, logo: m?.logo || (sug ? `lib:${sug.arquivo}` : ""), logoManual: !!m?.logo, corAuto: !m?.cor };
+  form = { id_antigo: m?.id || null, excluir: false, logo: m?.logo || (sug ? `lib:${sug.arquivo}` : ""), logoManual: !!m?.logo, corAuto: !m?.cor, picker: null, contas: {} };
+  for (const p of PLAT_CONTA) form.contas[p] = m?.[p] ? { codigo: m[p].codigo, url: m[p].url, ...(m[p].api ? { api: m[p].api } : {}), novo: false } : null;
   const plats = PLATS.filter((p) => platsLigadas.includes(p) || m?.[p]);
   $("formMarca").innerHTML = `
     <h2>${m ? `Editar ${esc(m.nome)}` : "Nova marca"}</h2>
@@ -900,7 +1024,7 @@ function abrirForm(id) {
         <label class="chave"><input type="checkbox" name="logoBranco"${m?.logo_fundo === "branco" ? " checked" : ""}> Fundo branco (logo colorido)</label>
       </div>
     </fieldset>
-    ${plats.map((p) => `<fieldset><legend>${NOME_PLAT[p]}</legend>
+    ${plats.map((p) => PLAT_CONTA.includes(p) ? `<fieldset class="conta-campo"><legend>${NOME_PLAT[p]}</legend><div class="conta-area" id="conta_${p}"></div></fieldset>` : `<fieldset><legend>${NOME_PLAT[p]}</legend>
       <label class="rot">Link do dash ${NOME_PLAT[p] === "Instagram" ? "do Instagram" : `do ${NOME_PLAT[p]}`}<input class="campo" name="url_${p}" inputmode="url" value="${esc(m?.[p]?.url || "")}" placeholder="https://…/codigo-da-marca/"><span class="dica" data-cod="${p}">${m?.[p]?.codigo ? `Código: ${esc(m[p].codigo)}` : "Deixe em branco se a marca não tem esse dash."}</span></label>
     </fieldset>`).join("")}
     ${plats.length ? "" : `<div class="confirmar">O worker ainda não tem nenhum endereço de API de dash (API_GOOGLE, API_META). Peça ao Claude para configurar.</div>`}
@@ -913,6 +1037,15 @@ function abrirForm(id) {
     </div>`;
   $("modal").hidden = false;
   desenharLogoForm();
+  for (const p of PLAT_CONTA) {
+    if (!plats.includes(p)) continue;
+    desenharConta(p);
+    // Já ligado: mostra o nome e o número da conta (precisa da senha da equipe já guardada neste navegador)
+    if (form.contas[p]?.codigo && senhaEquipe.ler()) pedirGestaoPainel(p, "/gestao/clientes").then((j) => {
+      const s = form?.contas?.[p], c = (j.clientes || []).find((x) => x.codigo === s?.codigo);
+      if (s && c) { Object.assign(s, { nome: c.nome, conta: c.conta, formatado: fmtConta(p, c.conta) }); if (form.picker?.p !== p) desenharConta(p); }
+    }).catch(() => {});
+  }
   $("formMarca").querySelector("[name=nome]").focus();
 }
 function fecharForm() { $("modal").hidden = true; form = null; }
@@ -991,12 +1124,29 @@ $("formMarca").addEventListener("submit", async (e) => {
   const f = e.target, erro = $("formErro");
   const m = { id: form.id_antigo || undefined, id_antigo: form.id_antigo || undefined, nome: f.nome.value.trim(), grupo: f.grupo.value.trim(), cor: f.cor.value.trim(), conversao: f.conversao.value.trim(), ativa: f.ativa.checked, logo: form.logo || "", logo_fundo: f.logoBranco.checked ? "branco" : "" };
   const antigo = marcas.find((x) => x.id === form.id_antigo);
-  for (const p of PLATS) {
-    const campo = f[`url_${p}`]; if (!campo) { if (antigo?.[p]) m[p] = antigo[p]; continue; }
-    const url = campo.value.trim();
-    if (url) m[p] = { url, ...(antigo?.[p]?.api ? { api: antigo[p].api } : {}), ...(antigo?.[p] && antigo[p].url === url ? { codigo: antigo[p].codigo } : {}) };
-  }
   $("salvarForm").disabled = true; erro.hidden = true;
+  try {
+    for (const p of PLATS) {
+      if (PLAT_CONTA.includes(p) && form.contas && p in form.contas && f.querySelector(`#conta_${p}`)) {
+        const sel = form.contas[p];
+        if (!sel) continue;
+        if (sel.novo) {
+          if (!f.nome.value.trim()) throw new Error("Falta o nome da marca.");
+          const r = await pedirGestaoPainel(p, "/gestao/clientes", { conta: sel.conta, nome: sel.nome, empresa: sel.nome, conversao: f.conversao.value.trim() });
+          m[p] = { codigo: r.codigo, url: urlDash(p, r.codigo, r.fixo) };
+          Object.assign(sel, { codigo: r.codigo, url: m[p].url, novo: false }); // se der erro depois, não liga de novo
+        } else if (sel.codigo) m[p] = { codigo: sel.codigo, url: sel.url, ...(sel.api ? { api: sel.api } : {}) };
+        continue;
+      }
+      const campo = f[`url_${p}`]; if (!campo) { if (antigo?.[p]) m[p] = antigo[p]; continue; }
+      const url = campo.value.trim();
+      if (url) m[p] = { url, ...(antigo?.[p]?.api ? { api: antigo[p].api } : {}), ...(antigo?.[p] && antigo[p].url === url ? { codigo: antigo[p].codigo } : {}) };
+    }
+  } catch (er) {
+    if (er.senha) senhaEquipe.gravar("");
+    erro.textContent = er.senha ? "Senha da equipe incorreta. Clique em \"Trocar conta\" e digite a senha de novo." : `Não consegui ligar a conta: ${er.message}`;
+    erro.hidden = false; $("salvarForm").disabled = false; return;
+  }
   try {
     const j = await api("/marcas", { method: "POST", body: JSON.stringify({ marca: m }) });
     marcas = j.marcas;
