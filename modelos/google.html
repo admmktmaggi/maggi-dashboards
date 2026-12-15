@@ -2112,6 +2112,38 @@ async function carregarSaldo() {
 // Linha vertical no dia em que o mouse está
 // ---------- Marcações do diário de otimizações (só dentro do painel da agência) ----------
 const NO_PAINEL = new URLSearchParams(location.search).has("painel") && window.parent !== window;
+// Dentro do Painel de Performance o iframe tem a altura do dash inteiro e quem rola é o painel: a janela (<dialog>)
+// abriria no meio do dash, longe de onde a pessoa está. Aqui ela abre no meio da parte do dash que aparece na tela
+// e acompanha se a pessoa rolar o painel. (Painel e dashes estão no mesmo endereço, então o dash enxerga o painel.)
+(() => {
+  let moldura = null;
+  try { moldura = window.frameElement; } catch {}
+  if (!moldura || !window.HTMLDialogElement) return;
+  const abrirOriginal = HTMLDialogElement.prototype.showModal;
+  const posicionar = (dlg) => {
+    let r, alturaTela;
+    try { r = moldura.getBoundingClientRect(); alturaTela = window.parent.innerHeight; } catch { return; }
+    const topoVisivel = Math.max(0, -r.top);
+    const visivel = Math.max(200, Math.min(alturaTela, r.bottom) - Math.max(0, r.top));
+    dlg.style.maxHeight = `${Math.max(200, visivel - 32)}px`;
+    dlg.style.overflow = "auto";
+    dlg.style.margin = "0 auto";
+    dlg.style.bottom = "auto";
+    const h = dlg.open ? dlg.offsetHeight : 0;
+    dlg.style.top = `${Math.round(topoVisivel + Math.max(16, (visivel - h) / 2))}px`;
+  };
+  HTMLDialogElement.prototype.showModal = function (...args) {
+    posicionar(this); // já nasce na parte visível (o foco automático não puxa a tela para baixo)
+    abrirOriginal.apply(this, args);
+    posicionar(this); // centraliza com a altura real
+    const seguir = () => { if (this.open) posicionar(this); };
+    try { window.parent.addEventListener("scroll", seguir, { passive: true }); window.parent.addEventListener("resize", seguir); } catch {}
+    this.addEventListener("close", () => {
+      try { window.parent.removeEventListener("scroll", seguir); window.parent.removeEventListener("resize", seguir); } catch {}
+      for (const k of ["top", "bottom", "margin", "maxHeight", "overflow"]) this.style[k] = "";
+    }, { once: true });
+  };
+})();
 // ---------- Verba do mês (só no painel da agência: o painel manda os números; a cliente nunca vê) ----------
 const fVb = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const MESES_VB = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
