@@ -497,6 +497,20 @@
   .vb-barra .vb-ideal { width: 2px; top: -2px; bottom: -2px; background: rgba(255,255,255,.45); border-radius: 2px; }
   .vb-txt { font-size: 12px; color: var(--cinza); margin: 9px 0 0; line-height: 1.5; }
   .vb-aviso { color: var(--ruim); font-weight: 700; font-size: 13px; margin: 0 0 10px; }
+  /* Verba do mês: pedida todo mês no topo do bloco */
+  .vb-cartao.pedir { border-color: var(--ouro); box-shadow: 0 0 0 3px rgba(20,115,230,.12); }
+  .vb-pedir { display: grid; gap: 8px; margin: 0; }
+  .vb-pedir label { font-size: 15px; }
+  .vb-pedir-linha { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .vb-pedir-linha span { font-weight: 700; color: var(--cinza); }
+  .vb-pedir-linha input { flex: 1 1 160px; min-width: 0; max-width: 260px; min-height: 42px; padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(127,140,160,.45); background: transparent; color: inherit; font: inherit; font-size: 16px; }
+  .vb-pedir-linha input:focus { outline: 2px solid var(--ouro); outline-offset: 1px; }
+  .vb-pedir-linha button { min-height: 42px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--ouro); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  .vb-pedir-linha button:disabled { opacity: .6; cursor: default; }
+  .vb-pedir small { color: var(--cinza); font-size: 12px; }
+  .vb-erro { color: var(--ruim); font-size: 13px; margin: 0; }
+  .vb-meta { font-size: 13px; color: var(--cinza); margin: -4px 0 10px; }
+  .vb-cartao.alerta { background: rgba(217,48,37,.045); }
   @media (max-width: 720px) { .vb-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (prefers-reduced-motion: reduce) { .vb-cartao.alerta { animation: none; } }
 
@@ -582,6 +596,7 @@
   .serp, .post { border: 1px solid #E1E6EE; }
   .vb-barra { background: #E6EBF2; }
   .vb-barra .vb-ideal { background: rgba(23,23,23,.35); }
+  .vb-barra .vb-alvo { background: #171717; opacity: .7; }
   .posicao, .erro-tela button { color: #FFFFFF; }
   .mapa-cartao path { stroke: #FFFFFF; }
   .mapa-cartao path.sel { stroke: #171717; }
@@ -1503,6 +1518,8 @@ function renderInvalidos(linhas) {
   txt += " Os créditos devolvidos depois do fechamento do mês e a economia estimada ficam no cartão “Tráfego inválido” da Visão geral do Google Ads (o Google ainda não liberou esses dois números na API).";
   $("leituraIVT").innerHTML = txt;
 }
+// "Clicaram em contato" é pequeno (ex.: 0,3%): mostra com 1 casa decimal para não virar 0%
+const pct1DC = (v) => (v == null ? "–" : `${(v * 100).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`);
 function renderDepoisClique() {
   const d = INDICES?.depois_clique;
   $("blocoDC").hidden = !d || (!d.erro && !d.carregando && !d.total?.sessoes);
@@ -1514,7 +1531,7 @@ function renderDepoisClique() {
   const ref = d.total;
   const lin = (nome, x, forte) => {
     const ruim = (k, lim) => x.sessoes >= 20 && x[k] != null && ref[k] && x[k] < ref[k] * lim;
-    return `<tr${forte ? ' style="font-weight:600"' : ""}><td>${esc(nome)}</td><td>${fNum.format(x.sessoes)}</td><td class="${ruim("engajamento", 0.8) ? "ruim-dc" : ""}">${p(x.engajamento)}</td><td class="${ruim("tempo", 0.7) ? "ruim-dc" : ""}">${t(x.tempo)}</td><td class="${ruim("rolagem", 0.7) ? "ruim-dc" : ""}">${p(x.rolagem)}</td><td class="${ruim("contato", 0.7) ? "ruim-dc" : ""}">${p(x.contato)}</td></tr>`;
+    return `<tr${forte ? ' style="font-weight:600"' : ""}><td>${esc(nome)}</td><td>${fNum.format(x.sessoes)}</td><td class="${ruim("engajamento", 0.8) ? "ruim-dc" : ""}">${p(x.engajamento)}</td><td class="${ruim("tempo", 0.7) ? "ruim-dc" : ""}">${t(x.tempo)}</td><td class="${ruim("rolagem", 0.7) ? "ruim-dc" : ""}">${p(x.rolagem)}</td><td class="${ruim("contato", 0.7) ? "ruim-dc" : ""}">${pct1DC(x.contato)}</td></tr>`;
   };
   const pags = (d.paginas || []).filter((x) => x.sessoes >= 3);
   $("tDC").innerHTML = lin("Total (veio do anúncio)", d.total, true)
@@ -1526,7 +1543,7 @@ function renderDepoisClique() {
   if (tot.rolagem != null && tot.rolagem < 0.35) L.push(`Só <b>${p(tot.rolagem)}</b> chegam ao fim da página: o botão de contato precisa aparecer antes, logo no começo.`);
   if (cel && pc && cel.sessoes >= 20 && pc.sessoes >= 20 && cel.engajamento != null && pc.engajamento != null && pc.engajamento - cel.engajamento > 0.15) L.push(`No celular o engajamento é <b>${p(cel.engajamento)}</b> contra <b>${p(pc.engajamento)}</b> no computador: vale revisar a página no celular (velocidade e primeira tela).`);
   if (d.site?.engajamento != null && tot.engajamento != null && d.site.engajamento - tot.engajamento > 0.1) L.push(`Quem vem do anúncio engaja menos (<b>${p(tot.engajamento)}</b>) que a média do site (<b>${p(d.site.engajamento)}</b>): a promessa do anúncio pode não bater com a página, ou estão entrando buscas fracas.`);
-  if (tot.tempo != null && tot.tempo >= 40 && tot.contato != null && tot.contato < 0.05) L.push(`As pessoas leem (<b>${t(tot.tempo)}</b> de atenção) mas poucas clicam em contato (<b>${p(tot.contato)}</b>): falta chamada clara ou confiança perto do botão.`);
+  if (tot.tempo != null && tot.tempo >= 40 && tot.contato != null && tot.contato < 0.05) L.push(`As pessoas leem (<b>${t(tot.tempo)}</b> de atenção) mas poucas clicam em contato (<b>${pct1DC(tot.contato)}</b>): falta chamada clara ou confiança perto do botão.`);
   if (!L.length || (L.length === 1 && tot.sessoes < 50)) L.push("Comportamento saudável: quem chega pelo anúncio fica e interage com a página.");
   $("leituraDC").innerHTML = `${d.aviso ? `<b>${esc(d.aviso)}.</b> ` : ""}Leitura: ${L.join(" ")} Em vermelho, o que está bem abaixo do total.`;
 }
@@ -2097,18 +2114,36 @@ async function carregarSaldo() {
 const NO_PAINEL = new URLSearchParams(location.search).has("painel") && window.parent !== window;
 // ---------- Verba do mês (só no painel da agência: o painel manda os números; a cliente nunca vê) ----------
 const fVb = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const MESES_VB = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const nomeMesVb = (iso) => MESES_VB[+String(iso).slice(5, 7) - 1] || "";
+const diaMesVb = (ts) => { try { return new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" }).format(new Date(ts)); } catch { return ""; } };
 function desenharVerba(d) {
   const el = $("blocoVerba"), box = $("vbCartao");
   if (!el || !box) return;
   el.hidden = false;
-  const vb = d?.verba, cab = `<div class="vb-cab"><span><b>Verba do mês</b> <span class="selo-painel">gestão</span></span><a href="#" class="vb-editar" data-vb-editar>${d?.definida ? "✏️ Editar verba" : "+ Definir verba do mês"}</a></div>`;
-  box.classList.toggle("alerta", !!vb?.alerta);
-  if (!vb) { box.innerHTML = `${cab}<p class="vb-txt" style="margin:0">${d?.definida ? "Calculando o ritmo…" : "Defina quanto o cliente investe por mês para ver se, no ritmo atual, a conta vai gastar tudo, faltar ou passar."}</p>`; return; }
+  const vb = d?.verba, info = d?.info || {}, mes = nomeMesVb(info.mes || hojeISO());
+  const cab = `<div class="vb-cab"><span><b>Verba do mês</b> <span class="selo-painel">gestão</span></span>${d?.definida ? `<a href="#" class="vb-editar" data-vb-editar>✏️ Ajustar verba de ${mes}</a>` : ""}</div>`;
+  box.classList.toggle("alerta", !!(vb?.alerta || vb?.passou));
+  box.classList.toggle("pedir", !d?.definida);
+  // Mês sem verba: pergunta aqui mesmo, no topo do bloco (todo mês começa sem verba)
+  if (!d?.definida) {
+    box.innerHTML = `${cab}<form class="vb-pedir" data-vb-form novalidate>
+      <label for="vbValor">Qual é a verba de <b>${mes}</b> nesta conta?</label>
+      <div class="vb-pedir-linha"><span>R$</span><input id="vbValor" name="valor" type="text" inputmode="decimal" placeholder="ex.: 15.000,00" autocomplete="off"><button type="submit">Salvar verba</button></div>
+      <small>Todo mês o dash pede a verba de novo. Se ela mudar no meio do mês, é só ajustar: o ritmo e o "para cravar" recalculam na hora.</small>
+      <p class="vb-erro" data-vb-erro hidden></p></form>`;
+    return;
+  }
+  if (!vb) { box.innerHTML = `${cab}<p class="vb-txt" style="margin:0">Calculando o ritmo…</p>`; return; }
+  const ant = (info.historico || []).slice(-1)[0];
+  const meta = `<p class="vb-meta">Verba de ${mes}: <b>${fVb.format(vb.v)}</b>${ant && info.em ? ` · ajustada em ${diaMesVb(info.em)} (era ${fVb.format(ant.valor)})` : ""}</p>`;
   const esc0 = Math.max(vb.v, vb.proj, vb.gasto) || 1, pc = (x) => `${Math.min(100, Math.max(0, (x / esc0) * 100)).toFixed(1)}%`;
-  const ok = Math.abs(vb.pct) <= 0.05, cor = ok ? "var(--bom)" : vb.dif < 0 ? "var(--ouro-claro)" : "var(--ruim)";
+  const ok = Math.abs(vb.pct) <= 0.05 && !vb.passou, cor = ok ? "var(--bom)" : (vb.alerta || vb.passou || vb.dif > 0) ? "var(--ruim)" : "#B26A00";
   const curto = ok ? "no ritmo de cravar" : vb.dif < 0 ? `sobram ${fVb.format(-vb.dif)}` : `passa ${fVb.format(vb.dif)}`;
-  box.innerHTML = `${cab}
-    ${vb.alerta ? `<p class="vb-aviso">⚠️ Falta${vb.restantes === 1 ? " 1 dia" : `m ${vb.restantes} dias`} e o ritmo não crava a verba: ${vb.dif < 0 ? "aumente" : "reduza"} para ~${fVb.format(vb.precisaDia)}/dia</p>` : ""}
+  const aviso = vb.passou ? `⚠️ Já passou a verba de ${mes} em ${fVb.format(vb.gasto - vb.v)}`
+    : vb.alerta ? `⚠️ Falta${vb.restantes === 1 ? " 1 dia" : `m ${vb.restantes} dias`} e o ritmo não crava a verba: ${vb.dif < 0 ? "aumente" : "reduza"} para ~${fVb.format(vb.precisaDia)}/dia` : "";
+  box.innerHTML = `${cab}${meta}
+    ${aviso ? `<p class="vb-aviso">${aviso}</p>` : ""}
     <div class="vb-nums">
       <div><span>Gasto no mês</span><b>${fVb.format(vb.gasto)}</b><small>de ${fVb.format(vb.v)}</small></div>
       <div><span>No ritmo atual chega a</span><b style="color:${cor}">${fVb.format(vb.proj)}</b><small style="color:${cor}">${curto}</small></div>
@@ -2116,9 +2151,10 @@ function desenharVerba(d) {
       <div><span>Dia do mês</span><b>${vb.dia} de ${vb.diasMes}</b><small>faltam ${vb.restantes}, contando hoje</small></div>
     </div>
     <div class="vb-barra${ok ? "" : vb.dif < 0 ? " sobra" : " passa"}" role="img" aria-label="Gasto ${fVb.format(vb.gasto)} de ${fVb.format(vb.v)}; no ritmo atual chega a ${fVb.format(vb.proj)}"><i class="vb-proj" style="width:${pc(vb.proj)}"></i><i class="vb-gasto" style="width:${pc(vb.gasto)}"></i><i class="vb-ideal" style="left:${pc(vb.ideal)}"></i><i class="vb-alvo" style="left:calc(${pc(vb.v)} - 1px)"></i></div>
-    <p class="vb-txt">Cor cheia: já gasto · listrado: até onde o ritmo dos últimos 7 dias leva no último dia do mês · traço branco: a verba do mês · tracinho fino: onde o gasto deveria estar hoje para cravar.</p>`;
+    <p class="vb-txt">Cor cheia: já gasto · listrado: até onde o ritmo dos últimos 7 dias leva no último dia do mês · traço grosso: a verba do mês · tracinho fino: onde o gasto deveria estar hoje para cravar. Nos 3 últimos dias o bloco fica vermelho se o ritmo não crava a verba.</p>`;
 }
-if (NO_PAINEL) {
+// Painel externo (painel da agência antigo): ele manda a verba e abre as janelas. Com CONFIG.gestao = true, o próprio dash faz tudo.
+if (NO_PAINEL && CONFIG.gestao !== true) {
   window.addEventListener("message", (e) => { if (e.origin === location.origin && e.source === window.parent && e.data?.tipo === "painel-verba") desenharVerba(e.data); });
   document.addEventListener("click", (e) => { if (e.target.closest("[data-vb-editar]")) { e.preventDefault(); window.parent.postMessage({ tipo: "painel-verba-editar" }, location.origin); } });
 }
@@ -2138,7 +2174,7 @@ if (NO_PAINEL) {
     if (e.origin === location.origin && e.source === window.parent && e.data?.tipo === "painel-saldo-atualizado") carregarSaldo();
   });
   document.addEventListener("click", (e) => {
-    if (e.target.closest("#addSaldo")) { e.preventDefault(); window.parent.postMessage({ tipo: "painel-saldo-credito" }, location.origin); }
+    if (CONFIG.gestao !== true && e.target.closest("#addSaldo")) { e.preventDefault(); window.parent.postMessage({ tipo: "painel-saldo-credito" }, location.origin); }
   });
   if (window.ResizeObserver) new ResizeObserver(avisarAltura).observe(document.body);
 }
@@ -2281,7 +2317,7 @@ async function carregar() {
    Ler é aberto para quem tem o link; editar pede a senha da equipe (secret GESTAO_CHAVE no worker), se ela existir.
    A senha fica guardada só neste navegador. */
 const GESTAO = NO_PAINEL || CONFIG.gestao === true;
-const LOCAL = GESTAO && !NO_PAINEL; // gestão no próprio link: as edições são feitas aqui, direto no worker
+const LOCAL = GESTAO && (!NO_PAINEL || CONFIG.gestao === true); // gestão no próprio link ou dentro do Painel de Performance: as edições são feitas aqui, direto no worker
 const DEMO = new URLSearchParams(location.search).has("demo");
 const API_ORIGEM = (() => { try { return new URL(CONFIG.api).origin; } catch { return ""; } })();
 if (GESTAO) document.documentElement.classList.add("gestao");
@@ -2391,7 +2427,7 @@ function calcVerba(v, porDia) {
   const pct = (proj - v) / v, dif = proj - v;
   const pausado = media7 === 0 && deHoje === 0;
   const fimAnt = somaDias(iniMes, -1);
-  return { v, gasto, proj, precisaDia, pct, dif, media7, dia, diasMes, restantes, ideal: (v * (dia - 1)) / diasMes, alerta: !pausado && restantes <= 3 && Math.abs(pct) > 0.05, mesPassado: soma(fimAnt.slice(0, 8) + "01", fimAnt) };
+  return { v, gasto, proj, precisaDia, pct, dif, media7, dia, diasMes, restantes, ideal: (v * (dia - 1)) / diasMes, alerta: !pausado && restantes <= 3 && Math.abs(pct) > 0.05, passou: gasto > v, mesPassado: soma(fimAnt.slice(0, 8) + "01", fimAnt) };
 }
 async function carregarVerba() {
   if (!LOCAL) return;
@@ -2401,19 +2437,22 @@ async function carregarVerba() {
     const porDia = new Map();
     for (const l of d.diario || []) porDia.set(l.date, (porDia.get(l.date) || 0) + (+l.spend || 0));
     if (DEMO && v.valor == null && porDia.size) { const c = calcVerba(1, porDia); v.valor = demoGestao.verba = Math.max(50, Math.round((c.mesPassado || c.media7 * c.diasMes) / 50) * 50); }
-    VERBA = { valor: v.valor || null, porDia, erro: "" };
-  } catch (e) { VERBA = { valor: null, porDia: null, erro: e.message }; }
-  desenharVerba({ definida: !!VERBA.valor, verba: VERBA.valor && VERBA.porDia ? calcVerba(VERBA.valor, VERBA.porDia) : null });
+    VERBA = { valor: v.valor || null, porDia, erro: "", info: v };
+  } catch (e) { VERBA = { valor: null, porDia: null, erro: e.message, info: null }; }
+  desenharVerba({ definida: !!VERBA.valor, verba: VERBA.valor && VERBA.porDia ? calcVerba(VERBA.valor, VERBA.porDia) : null, info: VERBA.info });
   if (VERBA.erro) $("vbCartao").insertAdjacentHTML("beforeend", `<p class="vb-txt">⚠️ Não consegui ler a verba agora: ${esc(VERBA.erro)}</p>`);
 }
 function editarVerba() {
   const hoje = hojeISO(), diasMes = diasDoMes(hoje);
   const c = VERBA.porDia ? calcVerba(VERBA.valor || 1, VERBA.porDia) : null;
+  const mes = nomeMesVb(hoje), hist = VERBA.info?.historico || [];
   abrirModal({
-    titulo: "Verba do mês",
-    corpo: `<label class="g-campo">Quanto o cliente investe por mês nesta conta (R$)<input type="text" inputmode="decimal" name="valor" value="${VERBA.valor ? fVb.format(VERBA.valor).replace(/^R\$\s?/, "") : ""}" placeholder="ex.: 3.000,00" autocomplete="off"></label>
+    titulo: `Verba de ${mes}`,
+    corpo: `<label class="g-campo">Verba de ${mes} nesta conta (R$)<input type="text" inputmode="decimal" name="valor" value="${VERBA.valor ? fVb.format(VERBA.valor).replace(/^R\$\s?/, "") : ""}" placeholder="ex.: 15.000,00" autocomplete="off"></label>
+      <p class="g-dica">Mudou a verba no meio do mês (ex.: a empresa pediu mais)? Digite o valor novo: o ritmo e o "para cravar" recalculam com ele.</p>
       ${c ? `<p class="g-dica">Mês passado a conta gastou <b>${fVb.format(c.mesPassado)}</b>. Ritmo dos últimos 7 dias: <b>${fVb.format(c.media7)}/dia</b> (≈ ${fVb.format(c.media7 * diasMes)} num mês).</p>` : ""}
-      ${VERBA.valor ? `<label class="g-check"><input type="checkbox" name="remover"> Tirar a verba deste cliente</label>` : ""}`,
+      ${hist.length ? `<p class="g-sub">Ajustes em ${mes}</p><ul class="g-lista">${hist.slice(-5).reverse().map((h) => `<li><div>${diaMesVb(h.em)} · era <b>${fVb.format(h.valor)}</b></div></li>`).join("")}</ul>` : ""}
+      ${VERBA.valor ? `<label class="g-check"><input type="checkbox" name="remover"> Tirar a verba de ${mes}</label>` : ""}`,
     salvar: (f) => {
       const remover = f.remover?.checked, valor = remover ? 0 : lerValor(f.valor.value);
       if (!remover && !(valor > 0)) throw new Error("digite um valor maior que zero");
@@ -2422,6 +2461,16 @@ function editarVerba() {
     depois: () => carregarVerba(),
   });
 }
+document.addEventListener("submit", async (e) => {
+  const f = e.target.closest?.("[data-vb-form]");
+  if (!f || !LOCAL) return;
+  e.preventDefault();
+  const valor = lerValor(f.valor.value), erro = f.querySelector("[data-vb-erro]"), b = f.querySelector("button");
+  if (!(valor > 0)) { erro.textContent = "Digite a verba do mês (um valor maior que zero)."; erro.hidden = false; f.valor.focus(); return; }
+  b.disabled = true; erro.hidden = true; b.textContent = "Salvando…";
+  try { await gestaoPost("/gestao/verba", { valor }); await carregarVerba(); }
+  catch (err) { erro.textContent = `Não consegui salvar: ${err.message}`; erro.hidden = false; b.disabled = false; b.textContent = "Salvar verba"; }
+});
 
 // ---------- Marcações do diário de otimizações (losango no gráfico de evolução) ----------
 let MARCAS_LISTA = [], CAMPANHAS_DASH = [];
