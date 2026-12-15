@@ -58,6 +58,11 @@ CSS = """
   .tabela-wrap { scrollbar-color: rgba(20,115,230,.35) transparent; }
   .tag, .selo-ativo { box-shadow: none; }
   .credito-mapa { color: #7A8494; }
+  /* Visão do gestor no tema claro */
+  .g-modal { box-shadow: 0 24px 60px rgba(16,24,40,.22); }
+  .g-modal::backdrop { background: rgba(15,23,42,.45); }
+  .g-campo input, .g-campo select, .g-campo textarea { color-scheme: light; background: #F7F9FC; }
+  .qs.med { color: #A15C00; }
 """
 
 # (antes, depois, quantas vezes no mínimo) — só no JavaScript
