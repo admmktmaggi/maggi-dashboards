@@ -1072,16 +1072,16 @@ function calcularPeriodo(tipo, de, ate, comparar = "mes") {
 }
 
 /* ---------- Dados ---------- */
-async function buscar(periodo, secoes) {
+async function buscar(periodo, secoes, opcoes = {}) {
   const p = new URLSearchParams({ cliente: CONFIG.cliente, de: periodo.de, ate: periodo.ate });
   if (secoes) p.set("secoes", secoes);
   p.set("_cache", "2"); // aumente ao mudar o formato dos dados do worker (descarta o cache antigo)
-  if (CAMPANHA) p.set("campanha", CAMPANHA); // seletor de campanha: o worker traz só ela
-  if (CAMPANHA && GRUPO) p.set("grupo", GRUPO); // e, se escolhido, só o grupo de anúncios
+  if (CAMPANHA && !opcoes.conta) p.set("campanha", CAMPANHA); // seletor de campanha: o worker traz só ela
+  if (CAMPANHA && GRUPO && !opcoes.conta) p.set("grupo", GRUPO); // e, se escolhido, só o grupo de anúncios
   if (new URLSearchParams(location.search).has("demo")) return demo(periodo, secoes);
   const r = await fetch(`${CONFIG.api}?${p}`);
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.erro || `Erro ${r.status}`);
+  if (!r.ok) throw new Error(j.erro || Object.values(j.erros || {})[0] || `Erro ${r.status}`);
   return j;
 }
 
@@ -2196,7 +2196,11 @@ function desenharVerba(d) {
       <p class="vb-erro" data-vb-erro hidden></p></form>`;
     return;
   }
-  if (!vb) { box.innerHTML = `${cab}<p class="vb-txt" style="margin:0">Calculando o ritmo…</p>`; return; }
+  if (!vb) {
+    const salva = info.valor ? `<p class="vb-meta">Verba de ${mes}: <b>${fVb.format(info.valor)}</b> (salva)</p>` : "";
+    box.innerHTML = `${cab}${salva}<p class="vb-txt" style="margin:0">${GASTO_FALHOU ? `⚠️ O gasto do mês não veio agora (${esc(GASTO_FALHOU.slice(0, 140))}). Tento de novo em 2 minutos; o ritmo e o "para cravar" aparecem quando a plataforma responder.` : "Calculando o ritmo…"}</p>`;
+    return;
+  }
   const ant = (info.historico || []).slice(-1)[0];
   const meta = `<p class="vb-meta">Verba de ${mes}: <b>${fVb.format(vb.v)}</b>${ant && info.em ? ` · ajustada em ${diaMesVb(info.em)} (era ${fVb.format(ant.valor)})` : ""}</p>`;
   const esc0 = Math.max(vb.v, vb.proj, vb.gasto) || 1, pc = (x) => `${Math.min(100, Math.max(0, (x / esc0) * 100)).toFixed(1)}%`;
@@ -2229,7 +2233,8 @@ if (NO_PAINEL) {
     for (const m of e.data.marcas || []) { if (!MARCAS.has(m.data)) MARCAS.set(m.data, []); MARCAS.get(m.data).push(m); }
     if (typeof graficoDiario === "function") graficoDiario();
   });
-  const avisarAltura = () => window.parent.postMessage({ tipo: "painel-altura", altura: document.documentElement.scrollHeight }, location.origin);
+  // Altura do conteúdo (o scrollHeight da página nunca fica menor que a janela, então o iframe só crescia e sobrava espaço em branco)
+  const avisarAltura = () => window.parent.postMessage({ tipo: "painel-altura", altura: Math.ceil(document.body.getBoundingClientRect().height) }, location.origin);
   window.addEventListener("load", () => { window.parent.postMessage({ tipo: "painel-pronto" }, location.origin); avisarAltura(); });
   // Saldo: o pop-up de crédito é do painel; quando salvar, o painel avisa e o card recarrega
   window.addEventListener("message", (e) => {
@@ -2596,14 +2601,17 @@ function calcVerba(v, porDia) {
   const fimAnt = somaDias(iniMes, -1);
   return { v, gasto, proj, precisaDia, pct, dif, media7, dia, diasMes, restantes, ideal: (v * (dia - 1)) / diasMes, alerta: !pausado && restantes <= 3 && Math.abs(pct) > 0.05, passou: gasto > v, mesPassado: soma(fimAnt.slice(0, 8) + "01", fimAnt) };
 }
+let GASTO_FALHOU = "", VERBA_TENTA = null;
 async function carregarVerba() {
   if (!LOCAL) return;
   try {
     const hoje = hojeISO(), iniAnt = somaDias(hoje.slice(0, 8) + "01", -1).slice(0, 8) + "01";
-    const [v, d] = await Promise.all([gestaoGet("/gestao/verba"), buscar({ de: iniAnt, ate: hoje }, "diario")]);
-    const porDia = new Map();
-    for (const l of d.diario || []) porDia.set(l.date, (porDia.get(l.date) || 0) + (+l.spend || 0));
-    if (DEMO && v.valor == null && porDia.size) { const c = calcVerba(1, porDia); v.valor = demoGestao.verba = Math.max(50, Math.round((c.mesPassado || c.media7 * c.diasMes) / 50) * 50); }
+    // Gasto do mês: sempre da conta toda (a verba é da conta, mesmo com campanha escolhida)
+    const [v, d] = await Promise.all([gestaoGet("/gestao/verba"), buscar({ de: iniAnt, ate: hoje }, "diario", { conta: true }).then((x) => (x.erros?.diario ? { falhou: x.erros.diario } : x)).catch((e) => ({ falhou: String(e.message || e) }))]);
+    const porDia = d.falhou ? null : new Map();
+    for (const l of (porDia && d.diario) || []) porDia.set(l.date, (porDia.get(l.date) || 0) + (+l.spend || 0));
+    if (d.falhou) { GASTO_FALHOU = d.falhou; clearTimeout(VERBA_TENTA); VERBA_TENTA = setTimeout(carregarVerba, 120e3); } else GASTO_FALHOU = "";
+    if (DEMO && v.valor == null && porDia?.size) { const c = calcVerba(1, porDia); v.valor = demoGestao.verba = Math.max(50, Math.round((c.mesPassado || c.media7 * c.diasMes) / 50) * 50); }
     VERBA = { valor: v.valor || null, porDia, erro: "", info: v };
   } catch (e) { VERBA = { valor: null, porDia: null, erro: e.message, info: null }; }
   desenharVerba({ definida: !!VERBA.valor, verba: VERBA.valor && VERBA.porDia ? calcVerba(VERBA.valor, VERBA.porDia) : null, info: VERBA.info });
