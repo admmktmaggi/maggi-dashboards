@@ -1261,7 +1261,7 @@ function render(dados, anteriorDados, per) {
   a.alcance = +contaAnt.reach || null; a.freq = +contaAnt.frequency || null;
 
   $("ola").textContent = `Olá, ${dados.cliente || "tudo bem"}!`;
-  $("periodoTexto").textContent = `${per.rotulo} · Meta Ads${CAMPANHA && CAMPANHA_NOME ? ` · ${CAMPANHA_NOME}` : ""}${GRUPO && GRUPO_NOME ? ` · ${GRUPO_NOME}` : ""}`;
+  ROTULO_PER = per.rotulo; pintarSubtitulo();
   document.querySelectorAll(".rotulo-conv").forEach((e) => (e.textContent = nomeConv[0].toUpperCase() + nomeConv.slice(1)));
 
   // Frase-resumo
@@ -2389,6 +2389,12 @@ let CAMPANHA_NOME = "", CAMPANHAS_LISTA = [];
 let GRUPO = (() => { const g = new URLSearchParams(location.search).get("grupo") || ""; return CAMPANHA && /^\d{1,20}$/.test(g) ? g : ""; })();
 let GRUPO_NOME = "", GRUPOS_LISTA = [];
 const DEMO_FILTRO = new URLSearchParams(location.search).has("demo");
+// Subtítulo: período · Meta Ads · campanha · conjunto (refeito inteiro sempre que um nome muda)
+let ROTULO_PER = "";
+function pintarSubtitulo() {
+  const pt = $("periodoTexto"); if (!pt || !ROTULO_PER) return;
+  pt.textContent = `${ROTULO_PER} · Meta Ads${CAMPANHA && CAMPANHA_NOME ? ` · ${CAMPANHA_NOME}` : ""}${GRUPO && GRUPO_NOME ? ` · ${GRUPO_NOME}` : ""}`;
+}
 function notaCampanha() {
   $("campNota").hidden = !CAMPANHA;
   $("campNota").textContent = GRUPO
@@ -2416,13 +2422,13 @@ async function carregarCampanhas() {
       const hoje = hojeISO(), nomes = [...new Set((demo({ de: somaDias(hoje, -6), ate: hoje }, "diario").diario || []).map((l) => l.campaign).filter(Boolean))];
       CAMPANHAS_LISTA = nomes.map((nome, i) => ({ id: String(1001 + i), nome }));
     } else CAMPANHAS_LISTA = await listaFiltro("campanhas");
-  } catch { CAMPANHAS_LISTA = []; }
+  } catch { /* o Meta não deixou ler agora: fica a lista montada com o período (completarFiltros) */ }
   desenharCampanhas();
 }
 function desenharCampanhas() {
   const sel = $("selCampanha"); if (!sel) return;
   const lista = [...CAMPANHAS_LISTA];
-  if (CAMPANHA && !lista.some((c) => c.id === CAMPANHA)) lista.push({ id: CAMPANHA, nome: CAMPANHA_NOME || "Campanha escolhida (não está mais ativa)" });
+  if (CAMPANHA && !lista.some((c) => c.id === CAMPANHA)) lista.push({ id: CAMPANHA, nome: CAMPANHA_NOME || "Campanha escolhida" });
   sel.innerHTML = `<option value="">Visão geral · todas as campanhas</option>` + lista.map((c) => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("");
   sel.value = CAMPANHA;
   const nome = lista.find((c) => c.id === CAMPANHA)?.nome || "";
@@ -2432,23 +2438,24 @@ function desenharCampanhas() {
   $("campSel").hidden = !lista.length;
   $("campSel").classList.toggle("filtrando", !!CAMPANHA);
   notaCampanha();
-  if (mudouNome && CAMPANHA) { const pt = $("periodoTexto"); if (pt && !pt.textContent.includes(nome)) pt.textContent += ` · ${nome}`; aplicarMarcas(MARCAS_LISTA); }
+  if (mudouNome) { pintarSubtitulo(); if (CAMPANHA) aplicarMarcas(MARCAS_LISTA); }
 }
 async function carregarGrupos() {
   const camp = CAMPANHA;
-  let lista = [];
+  let lista = [], falhou = false;
   if (camp) {
     try { lista = DEMO_FILTRO ? [{ id: "2001", nome: "Público aberto" }, { id: "2002", nome: "Remarketing 30 dias" }] : await listaFiltro("grupos", { campanha: camp }); }
-    catch { lista = []; }
+    catch { lista = []; falhou = true; }
   }
   if (camp !== CAMPANHA) return; // trocou de campanha enquanto buscava
+  if (falhou && GRUPOS_LISTA.length) return; // fica a lista montada com o período (completarFiltros)
   GRUPOS_LISTA = lista;
   desenharGrupos();
 }
 function desenharGrupos() {
   const sel = $("selGrupo"); if (!sel) return;
   const lista = [...GRUPOS_LISTA];
-  if (GRUPO && !lista.some((g) => g.id === GRUPO)) lista.push({ id: GRUPO, nome: GRUPO_NOME || "Conjunto escolhido (não está mais ativo)" });
+  if (GRUPO && !lista.some((g) => g.id === GRUPO)) lista.push({ id: GRUPO, nome: GRUPO_NOME || "Conjunto escolhido" });
   sel.innerHTML = `<option value="">Campanha inteira · todos os conjuntos</option>` + lista.map((g) => `<option value="${esc(g.id)}">${esc(g.nome)}</option>`).join("");
   sel.value = GRUPO;
   const nome = lista.find((g) => g.id === GRUPO)?.nome || "";
@@ -2458,7 +2465,25 @@ function desenharGrupos() {
   $("grupoSel").hidden = !CAMPANHA || (lista.length < 2 && !GRUPO);
   $("grupoSel").classList.toggle("filtrando", !!GRUPO);
   notaCampanha();
-  if (mudouNome && GRUPO) { const pt = $("periodoTexto"); if (pt && !pt.textContent.endsWith(nome)) pt.textContent += ` · ${nome}`; }
+  if (mudouNome) pintarSubtitulo();
+}
+// Se o Meta não deixou ler as listas (limite de leituras por hora), monta os seletores com o que rodou no período
+function completarFiltros(dados) {
+  const linhas = (dados?.diario || []).filter((l) => l.campaign_id && (+l.spend > 0 || +l.impressions > 0));
+  const porNome = (a, b) => a.nome.localeCompare(b.nome, "pt-BR");
+  if (!CAMPANHA && !CAMPANHAS_LISTA.length && linhas.length) {
+    const m = new Map(); for (const l of linhas) m.set(String(l.campaign_id), l.campaign || String(l.campaign_id));
+    CAMPANHAS_LISTA = [...m].map(([id, nome]) => ({ id, nome })).sort(porNome);
+    desenharCampanhas();
+  }
+  if (CAMPANHA && !CAMPANHAS_LISTA.some((c) => c.id === CAMPANHA)) {
+    const l = linhas.find((x) => String(x.campaign_id) === CAMPANHA);
+    if (l?.campaign) { CAMPANHAS_LISTA = [...CAMPANHAS_LISTA, { id: CAMPANHA, nome: l.campaign }]; desenharCampanhas(); }
+  }
+  if (CAMPANHA && !GRUPOS_LISTA.length && linhas.length) {
+    const m = new Map(); for (const l of linhas) if (String(l.campaign_id) === CAMPANHA && l.adset_id) m.set(String(l.adset_id), l.ad_group_name || String(l.adset_id));
+    if (m.size) { GRUPOS_LISTA = [...m].map(([id, nome]) => ({ id, nome })).sort(porNome); desenharGrupos(); }
+  }
 }
 document.addEventListener("change", (e) => {
   if (e.target.id === "selGrupo") {
@@ -2492,6 +2517,7 @@ async function carregar() {
       buscar(per.anterior, "diario,conta").catch(() => null),
     ]);
     render(dados, ant, per);
+    completarFiltros(dados);
     if (LOCAL) CAMPANHAS_DASH = [...new Set((dados.diario || []).map((l) => l.campaign).filter(Boolean))].sort();
     carregarDiagMeta(per.atual); // só no painel: diagnóstico dos anúncios + GA4
     carregarContatos(per.atual); // só no painel: contatos registrados à mão
