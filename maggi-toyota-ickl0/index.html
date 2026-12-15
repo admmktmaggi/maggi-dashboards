@@ -829,6 +829,7 @@
             <tbody id="tRec"></tbody>
           </table>
         </div>
+        <button class="ver-mais" id="recMais" type="button" hidden></button>
         <p class="leitura-is" id="recForca"></p>
       </div>
     </section>
@@ -1435,8 +1436,13 @@ function pctIS(v) {
 const NOME_REC = { SITELINK: "Sitelink", CALLOUT: "Frase de destaque", STRUCTURED_SNIPPET: "Snippet", CALL: "Ligação", LOCATION: "Local", IMAGE: "Imagem", AD_IMAGE: "Imagem", BUSINESS_NAME: "Nome da empresa", BUSINESS_LOGO: "Logo", PRICE: "Preço", PROMOTION: "Promoção", LEAD_FORM: "Formulário" };
 const MIN_REC = { SITELINK: ["Sitelinks", 4], CALLOUT: ["Frases de destaque", 4], STRUCTURED_SNIPPET: ["Snippets", 1], CALL: ["Ligação", 1], LOCATION: ["Local (Perfil da Empresa)", 1], IMAGE: ["Imagens", 1], BUSINESS_NAME: ["Nome da empresa", 1], BUSINESS_LOGO: ["Logo", 1] };
 const FORCA_AD = { EXCELLENT: "excelente", GOOD: "boa", AVERAGE: "média", POOR: "fraca", PENDING: "em análise", NO_ADS: "sem anúncio" };
-let filtroRec = "";
-document.addEventListener("click", (e) => { const b = e.target.closest("[data-rec]"); if (!b) return; filtroRec = filtroRec === b.dataset.rec ? "" : b.dataset.rec; renderRecursos(); });
+// Recursos: mostra os 5 com mais impressões; "Ver mais" lista todos (a conta pode ter centenas)
+let filtroRec = "", recTodos = false;
+const REC_INICIAL = 5;
+document.addEventListener("click", (e) => {
+  if (e.target.id === "recMais") { recTodos = !recTodos; renderRecursos(); if (!recTodos) $("blocoRec").scrollIntoView({ block: "start" }); return; }
+  const b = e.target.closest("[data-rec]"); if (!b) return; filtroRec = filtroRec === b.dataset.rec ? "" : b.dataset.rec; recTodos = false; renderRecursos();
+});
 function renderRecursos() {
   const r = INDICES?.recursos;
   $("blocoRec").hidden = !r || !!r.erro;
@@ -1444,10 +1450,12 @@ function renderRecursos() {
   const cont = r.contagem || {};
   const tipoDe = (t) => (t === "AD_IMAGE" ? "IMAGE" : t);
   $("recResumo").innerHTML = `<button type="button" class="rec-chip todos" data-rec="" aria-pressed="${!filtroRec}">Todos <b>${(r.itens || []).length}</b></button>` + Object.entries(MIN_REC).map(([t, [nome, min]]) => { const n = cont[t] || 0; return `<button type="button" class="rec-chip ${n >= min ? "ok" : "falta"}" data-rec="${t}" aria-pressed="${filtroRec === t}" title="${n >= min ? "No recomendado" : `Recomendado: ${min} ou mais`} · clique para filtrar">${nome} <b>${n}</b></button>`; }).join("");
-  const itens = [...(r.itens || [])].filter((i) => !filtroRec || tipoDe(i.tipo) === filtroRec).sort((a, b) => (a.tipo > b.tipo ? 1 : a.tipo < b.tipo ? -1 : b.imp - a.imp));
+  const itens = [...(r.itens || [])].filter((i) => !filtroRec || tipoDe(i.tipo) === filtroRec).sort((a, b) => (b.imp || 0) - (a.imp || 0) || (a.tipo > b.tipo ? 1 : a.tipo < b.tipo ? -1 : 0));
   const porTipo = {}; for (const i of itens) if (i.ctr != null && i.imp >= 50) (porTipo[i.tipo] ||= []).push(i.ctr);
   const media = Object.fromEntries(Object.entries(porTipo).map(([t, l]) => [t, l.reduce((x, y) => x + y, 0) / l.length]));
-  $("tRec").innerHTML = itens.length ? itens.map((i) => { const fraco = i.ctr != null && i.imp >= 100 && media[i.tipo] && i.ctr < media[i.tipo] * 0.6; return `<tr><td>${NOME_REC[i.tipo] || esc(i.tipo)}</td><td>${i.img ? `<a href="${esc(i.img)}" target="_blank" rel="noopener" class="rec-mini" title="Abrir a imagem"><img src="${esc(i.img)}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>` : ""}${esc(i.texto || "–")}</td><td>${i.nivel === "conta" ? "toda a conta" : esc(i.campanha)}</td><td>${fNum.format(i.imp)}</td><td>${fNum.format(i.cliques)}</td><td class="${fraco ? "fraco" : ""}" title="${fraco ? "CTR bem abaixo dos outros do mesmo tipo" : ""}">${i.ctr == null ? "–" : `${(i.ctr * 100).toFixed(1).replace(".", ",")}%`}</td><td>${fNum1.format(i.conv)}</td></tr>`; }).join("") : `<tr><td colspan="7" class="vazio">${filtroRec ? `A conta não tem ${(MIN_REC[filtroRec]?.[0] || "esse recurso").toLowerCase()} ativos.` : "A conta não tem recursos ativos."}</td></tr>`;
+  $("tRec").innerHTML = itens.length ? itens.slice(0, recTodos ? itens.length : REC_INICIAL).map((i) => { const fraco = i.ctr != null && i.imp >= 100 && media[i.tipo] && i.ctr < media[i.tipo] * 0.6; return `<tr><td>${NOME_REC[i.tipo] || esc(i.tipo)}</td><td>${i.img ? `<a href="${esc(i.img)}" target="_blank" rel="noopener" class="rec-mini" title="Abrir a imagem"><img src="${esc(i.img)}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>` : ""}${esc(i.texto || "–")}</td><td>${i.nivel === "conta" ? "toda a conta" : esc(i.campanha)}</td><td>${fNum.format(i.imp)}</td><td>${fNum.format(i.cliques)}</td><td class="${fraco ? "fraco" : ""}" title="${fraco ? "CTR bem abaixo dos outros do mesmo tipo" : ""}">${i.ctr == null ? "–" : `${(i.ctr * 100).toFixed(1).replace(".", ",")}%`}</td><td>${fNum1.format(i.conv)}</td></tr>`; }).join("") : `<tr><td colspan="7" class="vazio">${filtroRec ? `A conta não tem ${(MIN_REC[filtroRec]?.[0] || "esse recurso").toLowerCase()} ativos.` : "A conta não tem recursos ativos."}</td></tr>`;
+  $("recMais").hidden = itens.length <= REC_INICIAL;
+  $("recMais").textContent = recTodos ? "Mostrar só os 5 principais" : `Ver mais (${itens.length - REC_INICIAL})`;
   const f = (r.forca || []).map((x) => `${esc(x.grupo)}: <b>${FORCA_AD[x.forca] || esc(x.forca)}</b>`).join(" · ");
   $("recForca").innerHTML = `${(r.avisos || []).length ? `<b>⚠️ Não consegui ler tudo agora</b> (${esc(r.avisos.join(" | "))}). A lista acima pode estar incompleta: recarregue em 1 minuto. ` : ""}${f ? `Força dos anúncios: ${f}. ` : ""}${(r.faltando || []).length ? `Faltando ou abaixo do recomendado: <b>${r.faltando.map((x) => esc(x.nome)).join(", ")}</b>.` : "Todos os tipos principais estão presentes."}`;
 }
