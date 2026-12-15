@@ -51,6 +51,7 @@ CSS = """
   .serp, .post { border: 1px solid #E1E6EE; }
   .vb-barra { background: #E6EBF2; }
   .vb-barra .vb-ideal { background: rgba(23,23,23,.35); }
+  .vb-barra .vb-alvo { background: #171717; opacity: .7; }
   .posicao, .erro-tela button { color: #FFFFFF; }
   .mapa-cartao path { stroke: #FFFFFF; }
   .mapa-cartao path.sel { stroke: #171717; }
