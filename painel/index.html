@@ -536,7 +536,7 @@ async function buscar(m, p, n) {
   const jan = janelas(n);
   const de = jan.base[0] < jan.atual[0] ? jan.base[0] : jan.atual[0], ate = jan.atual[1];
   const q = new URLSearchParams({ marca: m.id, plat: p, de, ate });
-  if (fresco || ate >= hojeISO()) q.set("fresco", "1"); // período com hoje: direto da plataforma
+  if (fresco) q.set("fresco", "1"); // ↻ Atualizar: direto da plataforma (sem ele, o dash usa o que leu há poucos minutos)
   try {
     const j = await emFila(() => api(`/dados?${q}`));
     const linhas = j.diario || [];
