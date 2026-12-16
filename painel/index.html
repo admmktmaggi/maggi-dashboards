@@ -739,10 +739,10 @@ function blocoGestao(m, p) {
     saldo = `<small>Saldo na conta: <b class="${baixo ? "ruim" : ""}">${fBRL.format(sd.saldo)}</b>${dias != null ? ` · dá ~${dias} dia${dias === 1 ? "" : "s"}` : ""}</small>`;
   }
   if (!vb.valor) return `<div class="gst"><div class="gst-lin"><span>Verba de ${mesN}: <b class="sobra">não definida</b></span>${at("verba", "+ Definir verba")}</div>${saldo}</div>`;
-  // Verde: no ritmo atual bate a verba (até 5% abaixo) ou passa. Vermelho: fica abaixo.
-  const bate = vb.proj >= vb.valor * 0.95 || vb.gasto >= vb.valor;
+  // Verde só quando no ritmo atual bate ou passa a verba (sem folga). Vermelho: fica abaixo, nem que seja R$ 1.
+  const bate = vb.proj >= vb.valor || vb.gasto >= vb.valor;
   const dif = vb.proj - vb.valor;
-  const ritmo = bate ? (dif > vb.valor * 0.05 ? `passa ${fBRL.format(dif)}` : "bate a verba") : `fica ${fBRL.format(-dif)} abaixo`;
+  const ritmo = bate ? (dif >= 1 ? `passa ${fBRL.format(dif)}` : "bate a verba") : `fica ${fBRL.format(-dif)} abaixo`;
   const esc0 = Math.max(vb.valor, vb.proj, vb.gasto) || 1, pc = (x) => `${Math.min(100, Math.max(0, (x / esc0) * 100)).toFixed(1)}%`;
   return `<div class="gst${vb.alerta || vb.passou ? " alerta" : ""}">
       <div class="gst-nums">
