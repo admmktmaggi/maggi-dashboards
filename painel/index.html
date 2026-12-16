@@ -192,7 +192,8 @@
   .gst-nums button { border: 0; background: none; padding: 0 2px; font-size: 12px; line-height: 1; cursor: pointer; opacity: .75; }
   .gst-nums button:hover { opacity: 1; }
   .gst-ritmo { font-size: 13px; font-weight: 600; }
-  .gst-ritmo.bom { color: var(--bom); } .gst-ritmo.ruim { color: var(--ruim); }
+  .gst-ritmo.bom { color: var(--bom); } .gst-ritmo.ruim { color: var(--ruim); } .gst-ritmo.alto { color: #C65A00; }
+  .gst-barra.acima .proj { background: repeating-linear-gradient(-45deg, rgba(198,90,0,.6) 0 4px, rgba(198,90,0,.2) 4px 8px); }
   .gst-barra.bate .proj { background: repeating-linear-gradient(-45deg, rgba(24,128,56,.55) 0 4px, rgba(24,128,56,.18) 4px 8px); }
   .gst-barra.abaixo .proj { background: repeating-linear-gradient(-45deg, rgba(217,48,37,.6) 0 4px, rgba(217,48,37,.2) 4px 8px); }
   /* Cards ou Lista */
@@ -739,18 +740,20 @@ function blocoGestao(m, p) {
     saldo = `<small>Saldo na conta: <b class="${baixo ? "ruim" : ""}">${fBRL.format(sd.saldo)}</b>${dias != null ? ` · dá ~${dias} dia${dias === 1 ? "" : "s"}` : ""}</small>`;
   }
   if (!vb.valor) return `<div class="gst"><div class="gst-lin"><span>Verba de ${mesN}: <b class="sobra">não definida</b></span>${at("verba", "+ Definir verba")}</div>${saldo}</div>`;
-  // Verde só quando no ritmo atual bate ou passa a verba (sem folga). Vermelho: fica abaixo, nem que seja R$ 1.
-  const bate = vb.proj >= vb.valor || vb.gasto >= vb.valor;
-  const dif = vb.proj - vb.valor;
-  const ritmo = bate ? (dif >= 1 ? `passa ${fBRL.format(dif)}` : "bate a verba") : `fica ${fBRL.format(-dif)} abaixo`;
+  // Ritmo diário (16/12): média dos últimos 7 dias × quanto precisa por dia para bater a verba.
+  // Abaixo = vermelho · bate até 10% acima = verde · mais de 10% acima = laranja. Sem os números do dia, vale o mês.
+  const dif = vb.proj - vb.valor, diaOk = vb.media7 != null && vb.precisaDia != null;
+  const st = diaOk ? (vb.media7 < vb.precisaDia ? "abaixo" : vb.media7 <= vb.precisaDia * 1.1 ? "bate" : "acima") : (dif < 0 ? "abaixo" : "bate");
+  const ritmo = st === "abaixo" ? (dif < 0 ? `fica ${fBRL.format(-dif)} abaixo` : "ritmo diário abaixo do necessário") : dif >= 1 ? `passa ${fBRL.format(dif)}` : "bate a verba";
+  const dica = diaOk ? ` title="Últimos 7 dias: ~${fBRL.format(vb.media7)}/dia · para bater a verba: ~${fBRL.format(vb.precisaDia)}/dia"` : "";
   const esc0 = Math.max(vb.valor, vb.proj, vb.gasto) || 1, pc = (x) => `${Math.min(100, Math.max(0, (x / esc0) * 100)).toFixed(1)}%`;
   return `<div class="gst${vb.alerta || vb.passou ? " alerta" : ""}">
       <div class="gst-nums">
         <div><span>Gasto até agora</span><b>${fBRL.format(vb.gasto)}</b></div>
         <div><span>Verba de ${mesN} ${at("verba", "✏️", `Ajustar a verba de ${mesN}`)}</span><b>${fBRL.format(vb.valor)}</b></div>
       </div>
-      <div class="gst-ritmo ${bate ? "bom" : "ruim"}">No ritmo atual: <b>${fBRL.format(vb.proj)}</b> · ${ritmo}</div>
-      <div class="gst-barra ${bate ? "bate" : "abaixo"}" role="img" aria-label="Gasto ${fBRL.format(vb.gasto)} de ${fBRL.format(vb.valor)}; no ritmo atual chega a ${fBRL.format(vb.proj)}"><i class="proj" style="width:${pc(vb.proj)}"></i><i class="gasto" style="width:${pc(vb.gasto)}"></i><i class="alvo" style="left:calc(${pc(vb.valor)} - 1px)"></i></div>
+      <div class="gst-ritmo ${st === "bate" ? "bom" : st === "abaixo" ? "ruim" : "alto"}"${dica}>No ritmo atual: <b>${fBRL.format(vb.proj)}</b> · ${ritmo}</div>
+      <div class="gst-barra ${st}" role="img" aria-label="Gasto ${fBRL.format(vb.gasto)} de ${fBRL.format(vb.valor)}; no ritmo atual chega a ${fBRL.format(vb.proj)}"><i class="proj" style="width:${pc(vb.proj)}"></i><i class="gasto" style="width:${pc(vb.gasto)}"></i><i class="alvo" style="left:calc(${pc(vb.valor)} - 1px)"></i></div>
       ${saldo}
     </div>`;
 }
