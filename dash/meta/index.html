@@ -1377,7 +1377,8 @@ function render(dados, anteriorDados, per) {
   graficoSemana(ordem.map((i) => DIAS_SEMANA[i]), ordem.map((i) => semana[i]));
 
   // Por grupo
-  const grupos = agrupar(dados.diario, (l) => l.ad_group_name || l.campaign || "Sem nome")
+  // Por conjunto: a seção conjuntos (o período inteiro de cada um); sem ela, o diário
+  const grupos = agrupar(dados.conjuntos?.length ? dados.conjuntos : dados.diario, (l) => l.ad_group_name || l.campaign || "Sem nome")
     .sort((x, y) => y.invest - x.invest)
     .map((g) => ({ ...g, nome: g.chave }));
   listaBarras($("porGrupo"), grupos, {
@@ -2479,7 +2480,7 @@ function desenharGrupos() {
 }
 // Se o Meta não deixou ler as listas (limite de leituras por hora), monta os seletores com o que rodou no período
 function completarFiltros(dados) {
-  const linhas = (dados?.diario || []).filter((l) => l.campaign_id && (+l.spend > 0 || +l.impressions > 0));
+  const linhas = [...(dados?.conjuntos || []), ...(dados?.diario || [])].filter((l) => l.campaign_id && (+l.spend > 0 || +l.impressions > 0));
   const porNome = (a, b) => a.nome.localeCompare(b.nome, "pt-BR");
   if (!CAMPANHA && !CAMPANHAS_LISTA.length && linhas.length) {
     const m = new Map(); for (const l of linhas) m.set(String(l.campaign_id), l.campaign || String(l.campaign_id));
