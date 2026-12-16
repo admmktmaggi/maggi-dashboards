@@ -511,6 +511,8 @@
   .vb-barra .vb-proj { background: repeating-linear-gradient(-45deg, rgba(25,120,235,.55) 0 4px, rgba(25,120,235,.22) 4px 8px); }
   .vb-barra .vb-gasto { background: var(--ouro); }
   .vb-barra.sobra .vb-proj { background: repeating-linear-gradient(-45deg, rgba(255,170,80,.6) 0 4px, rgba(255,170,80,.22) 4px 8px); }
+  .vb-barra.abaixo .vb-proj { background: repeating-linear-gradient(-45deg, rgba(217,48,37,.6) 0 4px, rgba(217,48,37,.2) 4px 8px); }
+  .vb-barra.acima .vb-proj { background: repeating-linear-gradient(-45deg, rgba(198,90,0,.6) 0 4px, rgba(198,90,0,.2) 4px 8px); }
   .vb-barra.passa .vb-proj { background: repeating-linear-gradient(-45deg, rgba(255,123,110,.65) 0 4px, rgba(255,123,110,.25) 4px 8px); }
   .vb-barra .vb-alvo { width: 2px; top: -3px; bottom: -3px; background: var(--branco); opacity: .75; border-radius: 2px; }
   .vb-barra .vb-ideal { width: 2px; top: -2px; bottom: -2px; background: rgba(255,255,255,.45); border-radius: 2px; }
@@ -2209,8 +2211,11 @@ function desenharVerba(d) {
   const ant = (info.historico || []).slice(-1)[0];
   const meta = `<p class="vb-meta">Verba de ${mes}: <b>${fVb.format(vb.v)}</b>${ant && info.em ? ` · ajustada em ${diaMesVb(info.em)} (era ${fVb.format(ant.valor)})` : ""}</p>`;
   const esc0 = Math.max(vb.v, vb.proj, vb.gasto) || 1, pc = (x) => `${Math.min(100, Math.max(0, (x / esc0) * 100)).toFixed(1)}%`;
-  const ok = Math.abs(vb.pct) <= 0.05 && !vb.passou, cor = ok ? "var(--bom)" : (vb.alerta || vb.passou || vb.dif > 0) ? "var(--ruim)" : "#B26A00";
-  const curto = ok ? "no ritmo de cravar" : vb.dif < 0 ? `sobram ${fVb.format(-vb.dif)}` : `passa ${fVb.format(vb.dif)}`;
+  // Ritmo diário (16/12): média dos últimos 7 dias × quanto precisa por dia para bater a verba.
+  // Abaixo = vermelho · bate até 10% acima = verde · mais de 10% acima = laranja.
+  const st = vb.media7 < vb.precisaDia ? "abaixo" : vb.media7 <= vb.precisaDia * 1.1 ? "ok" : "acima";
+  const ok = st === "ok", cor = ok ? "var(--bom)" : st === "abaixo" ? "var(--ruim)" : "#C65A00";
+  const curto = st === "abaixo" ? (vb.dif < 0 ? `sobram ${fVb.format(-vb.dif)}` : "ritmo diário abaixo do necessário") : vb.dif >= 1 ? `passa ${fVb.format(vb.dif)}` : "bate a verba";
   const aviso = vb.passou ? `⚠️ Já passou a verba de ${mes} em ${fVb.format(vb.gasto - vb.v)}`
     : vb.alerta ? `⚠️ Falta${vb.restantes === 1 ? " 1 dia" : `m ${vb.restantes} dias`} e o ritmo não crava a verba: ${vb.dif < 0 ? "aumente" : "reduza"} para ~${fVb.format(vb.precisaDia)}/dia` : "";
   box.innerHTML = `${cab}${meta}
@@ -2218,11 +2223,11 @@ function desenharVerba(d) {
     <div class="vb-nums">
       <div><span>Gasto no mês</span><b>${fVb.format(vb.gasto)}</b><small>de ${fVb.format(vb.v)}</small></div>
       <div><span>No ritmo atual chega a</span><b style="color:${cor}">${fVb.format(vb.proj)}</b><small style="color:${cor}">${curto}</small></div>
-      <div><span>Para cravar</span><b>${fVb.format(vb.precisaDia)}/dia</b><small>ritmo atual ~${fVb.format(vb.media7)}/dia</small></div>
+      <div><span>Para cravar</span><b>${fVb.format(vb.precisaDia)}/dia</b><small style="color:${cor}">ritmo atual ~${fVb.format(vb.media7)}/dia</small></div>
       <div><span>Dia do mês</span><b>${vb.dia} de ${vb.diasMes}</b><small>faltam ${vb.restantes}, contando hoje</small></div>
     </div>
-    <div class="vb-barra${ok ? "" : vb.dif < 0 ? " sobra" : " passa"}" role="img" aria-label="Gasto ${fVb.format(vb.gasto)} de ${fVb.format(vb.v)}; no ritmo atual chega a ${fVb.format(vb.proj)}"><i class="vb-proj" style="width:${pc(vb.proj)}"></i><i class="vb-gasto" style="width:${pc(vb.gasto)}"></i><i class="vb-ideal" style="left:${pc(vb.ideal)}"></i><i class="vb-alvo" style="left:calc(${pc(vb.v)} - 1px)"></i></div>
-    <p class="vb-txt">Cor cheia: já gasto · listrado: até onde o ritmo dos últimos 7 dias leva no último dia do mês · traço grosso: a verba do mês · tracinho fino: onde o gasto deveria estar hoje para cravar. Nos 3 últimos dias o bloco fica vermelho se o ritmo não crava a verba.</p>`;
+    <div class="vb-barra${ok ? "" : ` ${st}`}" role="img" aria-label="Gasto ${fVb.format(vb.gasto)} de ${fVb.format(vb.v)}; no ritmo atual chega a ${fVb.format(vb.proj)}"><i class="vb-proj" style="width:${pc(vb.proj)}"></i><i class="vb-gasto" style="width:${pc(vb.gasto)}"></i><i class="vb-ideal" style="left:${pc(vb.ideal)}"></i><i class="vb-alvo" style="left:calc(${pc(vb.v)} - 1px)"></i></div>
+    <p class="vb-txt">Cor cheia: já gasto · listrado: até onde o ritmo dos últimos 7 dias leva no último dia do mês · traço grosso: a verba do mês · tracinho fino: onde o gasto deveria estar hoje para cravar. Cor: gasto médio dos últimos 7 dias × o que precisa por dia para bater a verba (vermelho abaixo, verde até 10% acima, laranja mais de 10% acima). Nos 3 últimos dias aparece o aviso se o ritmo não crava a verba.</p>`;
 }
 // Painel externo (painel da agência antigo): ele manda a verba e abre as janelas. Com CONFIG.gestao = true, o próprio dash faz tudo.
 if (NO_PAINEL && CONFIG.gestao !== true) {
