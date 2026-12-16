@@ -120,9 +120,9 @@
   .st.ok { color: var(--bom); } .st.at { color: var(--alerta); } .st.er { color: var(--ruim); }
   .p-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; min-width: 0; }
   .p-nums div { min-width: 0; }
-  .p-nums span { display: block; font-size: 11.5px; color: var(--cinza); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .p-nums b { display: block; font-size: 16px; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
-  .var { display: block; font-size: 11.5px; font-weight: 600; color: var(--cinza); }
+  .p-nums span { display: block; font-size: 11px; color: var(--cinza); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .p-nums b { display: block; font-size: 14.5px; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
+  .var { display: block; font-size: 11px; font-weight: 600; color: var(--cinza); }
   .var.sobe-bom, .var.desce-bom { color: var(--bom); } .var.sobe-ruim, .var.desce-ruim { color: var(--ruim); }
   .carregando { color: var(--cinza); font-size: 13px; }
   .vazio { color: var(--cinza); padding: 28px; text-align: center; border: 1px dashed var(--linha); border-radius: var(--raio); }
@@ -185,6 +185,38 @@
   .gst-barra.sobra .proj { background: repeating-linear-gradient(-45deg, rgba(178,106,0,.55) 0 4px, rgba(178,106,0,.18) 4px 8px); }
   .gst-barra.passa .proj { background: repeating-linear-gradient(-45deg, rgba(217,48,37,.6) 0 4px, rgba(217,48,37,.2) 4px 8px); }
   .gst-barra .gasto { background: var(--acento); }
+  /* Verba do mês (enxuto): gasto | verba, ritmo em verde (bate ou passa) ou vermelho (fica abaixo), barra e saldo */
+  .gst-nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .gst-nums span { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--cinza); white-space: nowrap; }
+  .gst-nums b { display: block; font-size: 14.5px; }
+  .gst-nums button { border: 0; background: none; padding: 0 2px; font-size: 12px; line-height: 1; cursor: pointer; opacity: .75; }
+  .gst-nums button:hover { opacity: 1; }
+  .gst-ritmo { font-size: 13px; font-weight: 600; }
+  .gst-ritmo.bom { color: var(--bom); } .gst-ritmo.ruim { color: var(--ruim); }
+  .gst-barra.bate .proj { background: repeating-linear-gradient(-45deg, rgba(24,128,56,.55) 0 4px, rgba(24,128,56,.18) 4px 8px); }
+  .gst-barra.abaixo .proj { background: repeating-linear-gradient(-45deg, rgba(217,48,37,.6) 0 4px, rgba(217,48,37,.2) 4px 8px); }
+  /* Cards ou Lista */
+  .vista { display: inline-flex; padding: 2px; border: 1px solid var(--linha); border-radius: 999px; background: var(--sup); }
+  .vista button { border: 0; background: none; padding: 6px 12px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 600; color: var(--cinza); cursor: pointer; white-space: nowrap; }
+  .vista button[aria-pressed="true"] { background: var(--acento); color: #fff; }
+  .m-lado, .plats { display: grid; gap: 12px; align-content: start; min-width: 0; }
+  .grade.lista { grid-template-columns: 1fr; gap: 10px; }
+  .grade.lista .marca { grid-template-columns: 200px minmax(0, 1fr); align-items: start; gap: 10px 16px; padding: 12px 14px 12px 20px; }
+  .grade.lista .plats { grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); gap: 10px 16px; }
+  .grade.lista .m-topo { flex-direction: column; align-items: flex-start; gap: 8px; position: relative; padding-right: 16px; }
+  .grade.lista .m-topo .estado { position: absolute; right: 0; top: 4px; }
+  .grade.lista .m-nome b { font-size: 16px; overflow-wrap: normal; word-break: normal; }
+  .plat-vazia { color: var(--cinza); font-size: 12.5px; align-content: start; }
+  .grade.lista .plat { border-top: 0; padding-top: 0; padding-left: 16px; border-left: 1px solid var(--linha); }
+  .grade.lista .m-logo { width: 64px; height: 40px; padding: 6px 8px; }
+  .grade.lista .m-sigla { width: 38px; height: 38px; font-size: 16px; }
+  .fbar .acoes { flex-wrap: wrap; }
+  @media (max-width: 1100px) { .grade.lista .plats { grid-template-columns: 1fr; } .grade.lista .plat-vazia { display: none; } }
+  @media (max-width: 900px) {
+    .grade.lista .marca { grid-template-columns: 1fr; }
+    .grade.lista .m-topo { flex-direction: row; align-items: center; }
+    .grade.lista .plat { border-left: 0; padding-left: 0; border-top: 1px solid var(--linha); padding-top: 10px; }
+  }
   .gst-barra .alvo { width: 2px; top: -3px; bottom: -3px; background: #171717; opacity: .7; border-radius: 2px; }
   .gst-barra .ideal { width: 2px; top: -2px; bottom: -2px; background: rgba(23,23,23,.35); border-radius: 2px; }
   .bloco.atencao { border-color: rgba(217,48,37,.45); }
@@ -350,7 +382,7 @@
           </select>
         </label>
         <label class="rot busca">Buscar marca<input id="fBusca" class="campo" type="search" placeholder="Nome da marca ou grupo"></label>
-        <div class="acoes"><span class="atualizado" id="atualizadoEm"></span><button class="btn-sec" type="button" id="atualizar">↻ Atualizar</button></div>
+        <div class="acoes"><div class="vista" role="group" aria-label="Como ver as marcas"><button type="button" data-vista="cards" aria-pressed="true">▦ Cards</button><button type="button" data-vista="lista" aria-pressed="false">☰ Lista</button></div><span class="atualizado" id="atualizadoEm"></span><button class="btn-sec" type="button" id="atualizar">↻ Atualizar</button></div>
       </div>
       <div class="resumo" id="resumo"></div>
       <p class="nota" id="notaPeriodo"></p>
@@ -559,6 +591,20 @@ $("fBusca").addEventListener("input", (e) => { busca = e.target.value.trim().toL
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("app").hidden && tela === "inicio" && Date.now() - ultimaBusca > 10 * 60 * 1000) atualizarTudo(); });
 
 /* ---------- Visão geral ---------- */
+// Cards (grade) ou Lista (uma marca por linha); fica salvo neste navegador
+let vista = (() => { try { return localStorage.getItem("painel-vista") === "lista" ? "lista" : "cards"; } catch { return "cards"; } })();
+function aplicarVista() {
+  $("grade").classList.toggle("lista", vista === "lista");
+  document.querySelectorAll(".vista [data-vista]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.vista === vista)));
+}
+document.querySelector(".vista").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-vista]"); if (!b) return;
+  vista = b.dataset.vista;
+  try { localStorage.setItem("painel-vista", vista); } catch {}
+  aplicarVista();
+  desenharInicio();
+});
+aplicarVista();
 function variacao(atual, base, bomQuandoSobe) {
   if (!base || atual == null) return "";
   const d = (atual - base) / base;
@@ -611,15 +657,21 @@ function desenharInicio() {
   $("notaPeriodo").textContent = `${PERIODOS[periodo].desc} (${dataBR(jan.atual[0])}${jan.atual[0] !== jan.atual[1] ? ` a ${dataBR(jan.atual[1])}` : ""})${faltam ? ` · buscando ${faltam} dash${faltam > 1 ? "es" : ""}…` : ""}`;
   if (!marcas.length) { $("grade").innerHTML = `<div class="vazio">Nenhuma marca cadastrada ainda. Vá em <b>Marcas</b> e clique em <b>+ Nova marca</b>.</div>`; return; }
   if (!lista.length) { $("grade").innerHTML = `<div class="vazio">Nenhuma marca com esse filtro.</div>`; return; }
+  // Lista: uma coluna por plataforma (Google | Meta | Instagram), alinhada entre as marcas
+  const colunas = PLATS.filter((p) => (filtroPlat === "todas" || p === filtroPlat) && lista.some((m) => m[p]));
+  $("grade").style.setProperty("--cols", Math.max(1, colunas.length));
   $("grade").innerHTML = lista.map((m) => {
     const ps = platsDe(m).filter((p) => filtroPlat === "todas" || p === filtroPlat);
+    const celulas = vista === "lista"
+      ? colunas.map((p) => (m[p] ? linhaPlat(m, p) : `<div class="plat plat-vazia"><div class="p-nome"><b>${NOME_PLAT[p]}</b></div>Não ligado nesta marca</div>`)).join("")
+      : ps.map((p) => linhaPlat(m, p)).join("");
     const pend = pendencias(m, ps), nivel = pend.some((a) => a.nivel === "er") ? "er" : pend.length ? "at" : "";
     return `<article class="marca${nivel ? ` ${nivel}` : ""}" tabindex="0" role="link" aria-label="Abrir os dashes de ${esc(m.nome)}" data-marca="${esc(m.id)}" style="${estiloCor(m)}">
-      <div class="m-topo">${quadroLogo(m)}
+      <div class="m-lado"><div class="m-topo">${quadroLogo(m)}
         <div class="m-nome"><b>${esc(m.nome)}</b>${m.grupo ? `<small>${esc(m.grupo)}</small>` : ""}</div>
         <span class="estado ${estadoMarca(m)}" title="Situação no período"></span></div>
-      ${pend.length ? `<div class="pend ${nivel}"><b>🔔 Pendente:</b> ${pend.map((a, i) => `${i ? '<span class="sep">·</span> ' : ""}<button type="button" data-acao="${a.acao}" data-marca-id="${esc(m.id)}" data-plat="${a.p}">${esc(a.rotulo)}</button>`).join(" ")}</div>` : ""}
-      ${ps.map((p) => linhaPlat(m, p)).join("")}
+      ${pend.length ? `<div class="pend ${nivel}"><b>🔔 Pendente:</b> ${pend.map((a, i) => `${i ? '<span class="sep">·</span> ' : ""}<button type="button" data-acao="${a.acao}" data-marca-id="${esc(m.id)}" data-plat="${a.p}">${esc(a.rotulo)}</button>`).join(" ")}</div>` : ""}</div>
+      <div class="plats">${celulas}</div>
     </article>`;
   }).join("");
 }
@@ -674,38 +726,33 @@ function pendencias(m, ps = platsDe(m)) {
 function blocoGestao(m, p) {
   if (p !== "google" && p !== "meta") return "";
   const g = GEST[`${m.id}:${p}`];
-  if (!g) return `<div class="gst"><small>Buscando saldo e verba do mês…</small></div>`;
-  if (!g.ok) return g.semGestao ? "" : `<div class="gst"><small title="${esc(g.erro)}">Saldo e verba não carregaram agora. Clique em ↻ Atualizar.</small></div>`;
+  if (!g) return `<div class="gst"><small>Buscando a verba do mês…</small></div>`;
+  if (!g.ok) return g.semGestao ? "" : `<div class="gst"><small title="${esc(g.erro)}">A verba do mês não carregou agora. Clique em ↻ Atualizar.</small></div>`;
   const d = g.dados, sd = d.saldo || {}, vb = d.verba || {}, mesN = nomeMes(d.mes);
-  const at = (acao, txt) => `<button type="button" data-acao="${acao}" data-marca-id="${esc(m.id)}" data-plat="${p}">${txt}</button>`;
-  // Saldo
+  const at = (acao, txt, tit) => `<button type="button" data-acao="${acao}" data-marca-id="${esc(m.id)}" data-plat="${p}"${tit ? ` title="${esc(tit)}" aria-label="${esc(tit)}"` : ""}>${txt}</button>`;
+  // Saldo da conta: uma linha discreta (crédito e pagamento ficam dentro do dash)
   let saldo = "";
-  if (sd.erro) saldo = `<div class="gst-lin"><span title="${esc(sd.erro)}">Saldo: não consegui ler agora</span></div>`;
-  else if (sd.manual && !sd.configurado) saldo = `<div class="gst-lin"><span>Saldo: <b class="sobra">ainda não registrado</b></span></div>`;
+  if (sd.erro) saldo = `<small title="${esc(sd.erro)}">Saldo na conta: não consegui ler agora</small>`;
+  else if (sd.manual && !sd.configurado) saldo = `<small>Saldo na conta: <b class="sobra">não registrado</b></small>`;
   else if (sd.saldo != null) {
     const baixo = sd.saldo <= 0 || (sd.dias != null && sd.dias < 3), dias = sd.dias != null ? Math.floor(sd.dias) : null;
-    saldo = `<div class="gst-lin"><span>Saldo estimado: <b class="${baixo ? "ruim" : "bom"}">${fBRL.format(sd.saldo)}</b>${dias != null ? ` · dá ~${dias} dia${dias === 1 ? "" : "s"}` : ""}</span></div>`;
-    const falta = vb.valor ? Math.max(0, vb.valor - (vb.gasto || 0)) : 0;
-    if (falta > 0 && vb.restantes > 1) saldo += `<small>${sd.saldo >= falta ? `Cobre o que falta gastar da verba de ${mesN} (${fBRL.format(falta)}) ✓` : `Faltam ~${fBRL.format(falta - Math.max(0, sd.saldo))} de crédito para fechar a verba de ${mesN}`}</small>`;
+    saldo = `<small>Saldo na conta: <b class="${baixo ? "ruim" : ""}">${fBRL.format(sd.saldo)}</b>${dias != null ? ` · dá ~${dias} dia${dias === 1 ? "" : "s"}` : ""}</small>`;
   }
-  const pagar = sd.cobranca ? `<a href="${esc(sd.cobranca)}" target="_blank" rel="noopener" data-acao="link">${p === "google" ? "Gerar pagamento no Google ↗" : "Adicionar saldo no Meta ↗"}</a>` : "";
-  const acoes = `<div class="gst-acoes">${sd.manual ? at("saldo", sd.configurado ? "+ Adicionar crédito" : "+ Registrar saldo atual") : ""}${pagar}</div>`;
-  // Verba do mês
-  let verba, alerta = false;
-  if (!vb.valor) verba = `<div class="gst-lin"><span>Verba de ${mesN}: <b class="sobra">não definida</b></span>${at("verba", "+ Definir verba")}</div>`;
-  else {
-    alerta = !!(vb.alerta || vb.passou);
-    const ok = Math.abs(vb.pct) <= 0.05 && !vb.passou, cls = ok ? "bom" : (alerta || vb.dif > 0) ? "ruim" : "sobra";
-    const curto = ok ? "no ritmo de cravar" : vb.dif < 0 ? `sobram ${fBRL.format(-vb.dif)}` : `passa ${fBRL.format(vb.dif)}`;
-    const esc0 = Math.max(vb.valor, vb.proj, vb.gasto) || 1, pc = (x) => `${Math.min(100, Math.max(0, (x / esc0) * 100)).toFixed(1)}%`;
-    const aviso = vb.passou ? `⚠️ Já passou a verba em ${fBRL.format(vb.gasto - vb.valor)}` : vb.alerta ? `⚠️ Falta${vb.restantes === 1 ? " 1 dia" : `m ${vb.restantes} dias`}: ${vb.dif < 0 ? "aumente" : "reduza"} para ~${fBRL.format(vb.precisaDia)}/dia` : "";
-    verba = `<div class="gst-lin"><span>Verba de ${mesN}: <b>${fBRL.format(vb.gasto)}</b> de ${fBRL.format(vb.valor)}</span>${at("verba", "✏️ Ajustar")}</div>
-      ${aviso ? `<div class="gst-aviso">${aviso}</div>` : ""}
-      <div class="gst-lin"><span class="${cls}">Ritmo leva a ${fBRL.format(vb.proj)} · ${curto}</span></div>
-      <div class="gst-barra${ok ? "" : vb.dif < 0 ? " sobra" : " passa"}" role="img" aria-label="Gasto ${fBRL.format(vb.gasto)} de ${fBRL.format(vb.valor)}; no ritmo atual chega a ${fBRL.format(vb.proj)}"><i class="proj" style="width:${pc(vb.proj)}"></i><i class="gasto" style="width:${pc(vb.gasto)}"></i><i class="ideal" style="left:${pc(vb.ideal)}"></i><i class="alvo" style="left:calc(${pc(vb.valor)} - 1px)"></i></div>
-      <small>Dia ${vb.dia} de ${vb.diasMes} · para cravar ~${fBRL.format(vb.precisaDia)}/dia · ritmo atual ~${fBRL.format(vb.media7)}/dia</small>`;
-  }
-  return `<div class="gst${alerta ? " alerta" : ""}">${saldo}${acoes}<div class="gst-sep"></div>${verba}</div>`;
+  if (!vb.valor) return `<div class="gst"><div class="gst-lin"><span>Verba de ${mesN}: <b class="sobra">não definida</b></span>${at("verba", "+ Definir verba")}</div>${saldo}</div>`;
+  // Verde: no ritmo atual bate a verba (até 5% abaixo) ou passa. Vermelho: fica abaixo.
+  const bate = vb.proj >= vb.valor * 0.95 || vb.gasto >= vb.valor;
+  const dif = vb.proj - vb.valor;
+  const ritmo = bate ? (dif > vb.valor * 0.05 ? `passa ${fBRL.format(dif)}` : "bate a verba") : `fica ${fBRL.format(-dif)} abaixo`;
+  const esc0 = Math.max(vb.valor, vb.proj, vb.gasto) || 1, pc = (x) => `${Math.min(100, Math.max(0, (x / esc0) * 100)).toFixed(1)}%`;
+  return `<div class="gst${vb.alerta || vb.passou ? " alerta" : ""}">
+      <div class="gst-nums">
+        <div><span>Gasto até agora</span><b>${fBRL.format(vb.gasto)}</b></div>
+        <div><span>Verba de ${mesN} ${at("verba", "✏️", `Ajustar a verba de ${mesN}`)}</span><b>${fBRL.format(vb.valor)}</b></div>
+      </div>
+      <div class="gst-ritmo ${bate ? "bom" : "ruim"}">No ritmo atual: <b>${fBRL.format(vb.proj)}</b> · ${ritmo}</div>
+      <div class="gst-barra ${bate ? "bate" : "abaixo"}" role="img" aria-label="Gasto ${fBRL.format(vb.gasto)} de ${fBRL.format(vb.valor)}; no ritmo atual chega a ${fBRL.format(vb.proj)}"><i class="proj" style="width:${pc(vb.proj)}"></i><i class="gasto" style="width:${pc(vb.gasto)}"></i><i class="alvo" style="left:calc(${pc(vb.valor)} - 1px)"></i></div>
+      ${saldo}
+    </div>`;
 }
 function acaoGestao(el) {
   const m = marcas.find((x) => x.id === el.dataset.marcaId), p = el.dataset.plat;
