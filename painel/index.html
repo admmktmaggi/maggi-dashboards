@@ -113,13 +113,14 @@
   .m-nome small { color: var(--cinza); font-size: 13px; }
   .estado { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--linha); }
   /* Quadrinho de campanhas no ar (canto do card): Meta | Google × VJ, VD, Pós */
-  .camp { flex: none; display: flex; margin-left: auto; align-self: flex-start; font-size: 10.5px; line-height: 1.15; color: var(--cinza); }
-  .camp-col { display: grid; gap: 3px; padding: 0 9px; align-content: start; }
+  .camp { flex: none; display: flex; margin-left: auto; align-self: flex-start; font-size: 12px; line-height: 1.15; color: var(--cinza); }
+  .camp-col { display: grid; gap: 4px; padding: 0 11px; align-content: start; }
   .camp-col:first-child { padding-left: 0; } .camp-col:last-child { padding-right: 0; }
   .camp-col + .camp-col { border-left: 1px solid var(--linha); }
   .camp-tit { font-weight: 700; color: var(--texto); margin-bottom: 1px; }
-  .camp-l { display: flex; align-items: center; justify-content: space-between; gap: 7px; font-weight: 600; }
-  .camp-pt { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--linha); }
+  .camp-l { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; }
+  .camp-pt { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--linha); }
+  .tipos-op { display: flex; flex-wrap: wrap; gap: 10px 22px; }
   .camp-pt.sim { background: var(--bom); } .camp-pt.nao { background: var(--ruim); }
   .estado.ok { background: var(--bom); } .estado.at { background: var(--alerta); } .estado.er { background: var(--ruim); }
   .plat { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--linha); min-width: 0; }
@@ -726,9 +727,9 @@ async function carregarGestao(fresco = false) {
    Lê a seção `campanhas` do worker do dash (campanhas ativas, a mesma do seletor do dash) e procura o tipo no nome. */
 const CAMP = {}; // "marca:plat" -> { ok, nomes } | { ok: false, erro }
 const TIPOS_CAMP = [
-  { rot: "VJ", nome: "Varejo ou VJ", re: /varejo|(?<!\p{L})vj(?!\p{L})/iu },
-  { rot: "VD", nome: "Direta(s) ou VD", re: /(?<!\p{L})diretas?(?!\p{L})|(?<!\p{L})vd(?!\p{L})/iu },
-  { rot: "Pós", nome: "Pós ou Pós-venda", re: /(?<!\p{L})p[oó]s(?!\p{L})|p[oó]s-?vendas?/iu },
+  { id: "vj", rot: "VJ", desc: "Venda de varejo", nome: "Varejo ou VJ", re: /varejo|(?<!\p{L})vj(?!\p{L})/iu },
+  { id: "vd", rot: "VD", desc: "Venda direta", nome: "Direta(s) ou VD", re: /(?<!\p{L})diretas?(?!\p{L})|(?<!\p{L})vd(?!\p{L})/iu },
+  { id: "pos", rot: "Pós", desc: "Pós-venda", nome: "Pós ou Pós-venda", re: /(?<!\p{L})p[oó]s(?!\p{L})|p[oó]s-?vendas?/iu },
 ];
 async function buscarCampanhas(m, p, fresco = false) {
   const k = `${m.id}:${p}`, base = apiDash(m, p), hoje = hojeISO();
@@ -743,12 +744,14 @@ async function buscarCampanhas(m, p, fresco = false) {
   } catch (e) { CAMP[k] = { ok: false, erro: String(e.message || e) }; }
   if (tela === "inicio") desenharInicio();
 }
+// Tipos que a marca tem (cadastro). Marca sem o campo = os três.
+const tiposDe = (m) => (Array.isArray(m?.campanhas) ? TIPOS_CAMP.filter((t) => m.campanhas.includes(t.id)) : TIPOS_CAMP);
 function quadroCamp(m) {
-  const cols = ["meta", "google"].filter((p) => m[p]);
-  if (!cols.length) return "";
+  const cols = ["meta", "google"].filter((p) => m[p]), tipos = tiposDe(m);
+  if (!cols.length || !tipos.length) return "";
   return `<div class="camp" aria-label="Campanhas no ar">${cols.map((p) => {
     const c = CAMP[`${m.id}:${p}`], plat = p === "meta" ? "Meta" : "Google";
-    return `<div class="camp-col"><span class="camp-tit">${plat}</span>${TIPOS_CAMP.map((t) => {
+    return `<div class="camp-col"><span class="camp-tit">${plat}</span>${tipos.map((t) => {
       let cls = "", dica;
       if (!c) dica = `${t.rot} no ${plat}: lendo as campanhas…`;
       else if (!c.ok) dica = `${t.rot} no ${plat}: não consegui ler as campanhas (${c.erro})`;
@@ -1128,6 +1131,10 @@ function abrirForm(id) {
       <label class="rot">Link do dash ${NOME_PLAT[p] === "Instagram" ? "do Instagram" : `do ${NOME_PLAT[p]}`}<input class="campo" name="url_${p}" inputmode="url" value="${esc(m?.[p]?.url || "")}" placeholder="https://…/codigo-da-marca/"><span class="dica" data-cod="${p}">${m?.[p]?.codigo ? `Código: ${esc(m[p].codigo)}` : "Deixe em branco se a marca não tem esse dash."}</span></label>
     </fieldset>`).join("")}
     ${plats.length ? "" : `<div class="confirmar">O worker ainda não tem nenhum endereço de API de dash (API_GOOGLE, API_META). Peça ao Claude para configurar.</div>`}
+    <fieldset><legend>Campanhas que a marca tem</legend>
+      <div class="tipos-op">${TIPOS_CAMP.map((t) => `<label class="chave"><input type="checkbox" name="tipo_${t.id}"${tiposDe(m).includes(t) ? " checked" : ""}> ${t.rot} · ${t.desc}</label>`).join("")}</div>
+      <span class="dica">Valem para Meta e Google. O que ficar desmarcado não aparece no quadrinho do card.</span>
+    </fieldset>
     <label class="chave"><input type="checkbox" name="ativa"${!m || m.ativa ? " checked" : ""}> Mostrar no painel</label>
     <p class="erro" id="formErro" hidden></p>
     <div id="zonaExcluir"></div>
@@ -1222,7 +1229,7 @@ $("formMarca").addEventListener("click", async (e) => {
 $("formMarca").addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = e.target, erro = $("formErro");
-  const m = { id: form.id_antigo || undefined, id_antigo: form.id_antigo || undefined, nome: f.nome.value.trim(), grupo: f.grupo.value.trim(), cor: f.cor.value.trim(), conversao: f.conversao.value.trim(), ativa: f.ativa.checked, logo: form.logo || "", logo_fundo: f.logoBranco.checked ? "branco" : "" };
+  const m = { id: form.id_antigo || undefined, id_antigo: form.id_antigo || undefined, nome: f.nome.value.trim(), grupo: f.grupo.value.trim(), cor: f.cor.value.trim(), conversao: f.conversao.value.trim(), ativa: f.ativa.checked, logo: form.logo || "", logo_fundo: f.logoBranco.checked ? "branco" : "", campanhas: TIPOS_CAMP.filter((t) => f[`tipo_${t.id}`]?.checked).map((t) => t.id) };
   const antigo = marcas.find((x) => x.id === form.id_antigo);
   $("salvarForm").disabled = true; erro.hidden = true;
   try {
