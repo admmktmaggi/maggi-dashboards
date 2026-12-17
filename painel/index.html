@@ -112,6 +112,15 @@
   .m-nome b { display: block; font-size: 19px; font-weight: 800; letter-spacing: -.01em; overflow-wrap: anywhere; }
   .m-nome small { color: var(--cinza); font-size: 13px; }
   .estado { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--linha); }
+  /* Quadrinho de campanhas no ar (canto do card): Meta | Google × VJ, VD, Pós */
+  .camp { flex: none; display: flex; margin-left: auto; align-self: flex-start; font-size: 10.5px; line-height: 1.15; color: var(--cinza); }
+  .camp-col { display: grid; gap: 3px; padding: 0 9px; align-content: start; }
+  .camp-col:first-child { padding-left: 0; } .camp-col:last-child { padding-right: 0; }
+  .camp-col + .camp-col { border-left: 1px solid var(--linha); }
+  .camp-tit { font-weight: 700; color: var(--texto); margin-bottom: 1px; }
+  .camp-l { display: flex; align-items: center; justify-content: space-between; gap: 7px; font-weight: 600; }
+  .camp-pt { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--linha); }
+  .camp-pt.sim { background: var(--bom); } .camp-pt.nao { background: var(--ruim); }
   .estado.ok { background: var(--bom); } .estado.at { background: var(--alerta); } .estado.er { background: var(--ruim); }
   .plat { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--linha); min-width: 0; }
   .p-nome { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; }
@@ -204,8 +213,8 @@
   .grade.lista { grid-template-columns: 1fr; gap: 10px; }
   .grade.lista .marca { grid-template-columns: 200px minmax(0, 1fr); align-items: start; gap: 10px 16px; padding: 12px 14px 12px 20px; }
   .grade.lista .plats { grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); gap: 10px 16px; }
-  .grade.lista .m-topo { flex-direction: column; align-items: flex-start; gap: 8px; position: relative; padding-right: 16px; }
-  .grade.lista .m-topo .estado { position: absolute; right: 0; top: 4px; }
+  .grade.lista .m-topo { flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+  .grade.lista .m-topo .m-nome { order: 3; flex: 1 0 100%; }
   .grade.lista .m-nome b { font-size: 16px; overflow-wrap: normal; word-break: normal; }
   .plat-vazia { color: var(--cinza); font-size: 12.5px; align-content: start; }
   .grade.lista .plat { border-top: 0; padding-top: 0; padding-left: 16px; border-left: 1px solid var(--linha); }
@@ -215,7 +224,8 @@
   @media (max-width: 1100px) { .grade.lista .plats { grid-template-columns: 1fr; } .grade.lista .plat-vazia { display: none; } }
   @media (max-width: 900px) {
     .grade.lista .marca { grid-template-columns: 1fr; }
-    .grade.lista .m-topo { flex-direction: row; align-items: center; }
+    .grade.lista .m-topo { flex-wrap: nowrap; align-items: center; }
+    .grade.lista .m-topo .m-nome { order: 0; flex: 1 1 auto; }
     .grade.lista .plat { border-left: 0; padding-left: 0; border-top: 1px solid var(--linha); padding-top: 10px; }
   }
   .gst-barra .alvo { width: 2px; top: -3px; bottom: -3px; background: #171717; opacity: .7; border-radius: 2px; }
@@ -670,7 +680,7 @@ function desenharInicio() {
     return `<article class="marca${nivel ? ` ${nivel}` : ""}" tabindex="0" role="link" aria-label="Abrir os dashes de ${esc(m.nome)}" data-marca="${esc(m.id)}" style="${estiloCor(m)}">
       <div class="m-lado"><div class="m-topo">${quadroLogo(m)}
         <div class="m-nome"><b>${esc(m.nome)}</b>${m.grupo ? `<small>${esc(m.grupo)}</small>` : ""}</div>
-        <span class="estado ${estadoMarca(m)}" title="Situação no período"></span></div>
+        ${quadroCamp(m)}</div>
       ${pend.length ? `<div class="pend ${nivel}"><b>🔔 Pendente:</b> ${pend.map((a, i) => `${i ? '<span class="sep">·</span> ' : ""}<button type="button" data-acao="${a.acao}" data-marca-id="${esc(m.id)}" data-plat="${a.p}">${esc(a.rotulo)}</button>`).join(" ")}</div>` : ""}</div>
       <div class="plats">${celulas}</div>
     </article>`;
@@ -709,7 +719,47 @@ async function buscarGestao(m, p, fresco = false) {
 }
 async function carregarGestao(fresco = false) {
   gestEm = Date.now();
-  await Promise.all(ativas().flatMap((m) => ["google", "meta"].filter((p) => m[p]).map((p) => buscarGestao(m, p, fresco))));
+  await Promise.all(ativas().flatMap((m) => ["google", "meta"].filter((p) => m[p]).flatMap((p) => [buscarGestao(m, p, fresco), buscarCampanhas(m, p, fresco)])));
+}
+
+/* ---------- Campanhas no ar por tipo (quadrinho no canto do card) ----------
+   Lê a seção `campanhas` do worker do dash (campanhas ativas, a mesma do seletor do dash) e procura o tipo no nome. */
+const CAMP = {}; // "marca:plat" -> { ok, nomes } | { ok: false, erro }
+const TIPOS_CAMP = [
+  { rot: "VJ", nome: "Varejo ou VJ", re: /varejo|(?<!\p{L})vj(?!\p{L})/iu },
+  { rot: "VD", nome: "Direta(s) ou VD", re: /(?<!\p{L})diretas?(?!\p{L})|(?<!\p{L})vd(?!\p{L})/iu },
+  { rot: "Pós", nome: "Pós ou Pós-venda", re: /(?<!\p{L})p[oó]s(?!\p{L})|p[oó]s-?vendas?/iu },
+];
+async function buscarCampanhas(m, p, fresco = false) {
+  const k = `${m.id}:${p}`, base = apiDash(m, p), hoje = hojeISO();
+  if (!base || !m[p]?.codigo) { CAMP[k] = { ok: false, erro: "dash sem endereço" }; return; }
+  const q = new URLSearchParams({ cliente: m[p].codigo, de: `${hoje.slice(0, 8)}01`, ate: hoje, secoes: "campanhas" });
+  if (fresco) q.set("fresco", "1");
+  try {
+    const r = await fetch(`${base}/api?${q}`, { signal: AbortSignal.timeout(30000) });
+    const j = await r.json();
+    if (!r.ok || j.erros?.campanhas) throw new Error(j.erros?.campanhas || j.erro || `HTTP ${r.status}`);
+    CAMP[k] = { ok: true, nomes: (j.campanhas || []).map((c) => String(c.nome || c.name || "")).filter(Boolean) };
+  } catch (e) { CAMP[k] = { ok: false, erro: String(e.message || e) }; }
+  if (tela === "inicio") desenharInicio();
+}
+function quadroCamp(m) {
+  const cols = ["meta", "google"].filter((p) => m[p]);
+  if (!cols.length) return "";
+  return `<div class="camp" aria-label="Campanhas no ar">${cols.map((p) => {
+    const c = CAMP[`${m.id}:${p}`], plat = p === "meta" ? "Meta" : "Google";
+    return `<div class="camp-col"><span class="camp-tit">${plat}</span>${TIPOS_CAMP.map((t) => {
+      let cls = "", dica;
+      if (!c) dica = `${t.rot} no ${plat}: lendo as campanhas…`;
+      else if (!c.ok) dica = `${t.rot} no ${plat}: não consegui ler as campanhas (${c.erro})`;
+      else {
+        const achou = c.nomes.filter((n) => t.re.test(n));
+        cls = achou.length ? "sim" : "nao";
+        dica = achou.length ? `${t.rot} no ${plat}:\n${achou.join("\n")}` : `${t.rot} no ${plat}: nenhuma campanha ativa com ${t.nome} no nome`;
+      }
+      return `<span class="camp-l" title="${esc(dica)}">${t.rot}<span class="camp-pt${cls ? ` ${cls}` : ""}"></span></span>`;
+    }).join("")}</div>`;
+  }).join("")}</div>`;
 }
 // O que o card mostra no "Pendente" (o worker manda os alertas; aqui só decide o clique de cada um)
 function pendencias(m, ps = platsDe(m)) {
@@ -992,7 +1042,7 @@ function irInicio() {
   desenharInicio(); carregarPeriodo(periodo);
   // Saldo e verba: na primeira vez, a cada 10 min, e de novo na marca que acabou de ser aberta (pode ter mudado a verba lá dentro)
   if (!gestEm || Date.now() - gestEm > 10 * 60 * 1000) carregarGestao();
-  else if (voltouDe) for (const p of ["google", "meta"]) if (voltouDe[p]) buscarGestao(voltouDe, p);
+  else if (voltouDe) for (const p of ["google", "meta"]) if (voltouDe[p]) { buscarGestao(voltouDe, p); buscarCampanhas(voltouDe, p); }
   voltouDe = null;
 }
 function irMarcas() {
