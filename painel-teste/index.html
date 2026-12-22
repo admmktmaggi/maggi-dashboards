@@ -142,6 +142,11 @@
   .abas button { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--linha); background: transparent; color: var(--cinza); font-weight: 700; cursor: pointer; }
   .abas button[aria-pressed="true"] { background: var(--acento); color: var(--acento-txt); border-color: transparent; }
   .abas .btn-sec { margin-left: auto; }
+  .abas .abas-sep { width: 1px; height: 26px; background: var(--linha); margin: 0 4px; }
+  .abas button.aba-leads { color: #0B8043; border-color: rgba(11,128,67,.35); background: #F3FAF5; }
+  .abas button.aba-leads::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #0B8043; margin-right: 7px; vertical-align: 1px; }
+  .abas button.aba-leads[aria-pressed="true"] { background: #0B8043; color: #FFFFFF; border-color: transparent; }
+  .abas button.aba-leads[aria-pressed="true"]::before { background: #FFFFFF; }
   .dash-moldura { border: 1px solid var(--linha); border-radius: var(--raio); overflow: hidden; background: var(--sup); }
   #dash { display: block; width: 100%; height: calc(100dvh - 170px); min-height: 560px; border: 0; background: var(--fundo); }
 
@@ -1129,7 +1134,7 @@ function abrirMarca(id, plat) {
   $("topoMarca").innerHTML = logoSrc(m.logo) ? quadroLogo(m) : ""; $("topoMarca").hidden = !logoSrc(m.logo);
   const ps = platsDe(m);
   platAtual = ps.includes(plat) || plat === "leads" ? plat : ps[0];
-  $("abas").innerHTML = ps.map((p) => `<button type="button" data-plat="${p}" aria-pressed="${p === platAtual}">${NOME_PLAT[p]}</button>`).join("") + `<button type="button" data-plat="leads" aria-pressed="${platAtual === "leads"}">Leads</button>` + `<a class="btn-sec" id="novaAba" target="_blank" rel="noopener">Abrir em nova aba ↗</a>`;
+  $("abas").innerHTML = ps.map((p) => `<button type="button" data-plat="${p}" aria-pressed="${p === platAtual}">${NOME_PLAT[p]}</button>`).join("") + `<span class="abas-sep" aria-hidden="true"></span><button type="button" class="aba-leads" data-plat="leads" aria-pressed="${platAtual === "leads"}" title="Leads de tráfego pago que chegaram na Duotalk">Leads</button>` + `<a class="btn-sec" id="novaAba" target="_blank" rel="noopener">Abrir em nova aba ↗</a>`;
   abrirDash();
 }
 function abrirDash() {
@@ -1147,7 +1152,8 @@ function abrirDash() {
   if (!cfg.url) { $("moldura").innerHTML = `<div class="vazio">Esse dash foi cadastrado sem o link. Em <b>Marcas</b>, edite a marca e cole o link do dash.</div>`; $("novaAba").hidden = true; return; }
   if (!$("dash")) $("moldura").innerHTML = `<iframe id="dash" title="Dash da marca"></iframe>`;
   $("dash").style.height = "";
-  $("dash").src = `${cfg.url}${cfg.url.includes("?") ? "&" : "?"}painel=1`;
+  const urlT = cfg.url.replace("/maggi-toyota-ickl0/", "/teste-dash-google/").replace("/dash/meta/", "/teste-dash-meta/"); // so no teste
+  $("dash").src = `${urlT}${urlT.includes("?") ? "&" : "?"}painel=1`;
   $("novaAba").hidden = false; $("novaAba").href = cfg.url;
 }
 $("abas").addEventListener("click", (e) => { const b = e.target.closest("[data-plat]"); if (b) { platAtual = b.dataset.plat; abrirDash(); } });
