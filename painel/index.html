@@ -322,6 +322,32 @@
   .ld-datas { display: flex; gap: 8px; flex-wrap: wrap; }
   .ld-datas .campo { width: auto; }
   .ld-resumo { margin: 0; }
+  /* topo: total de leads (Google × Meta) + funil */
+  .ld-topo { display: grid; grid-template-columns: minmax(250px, 1fr) minmax(0, 2.4fr); gap: 14px; }
+  .ld-hero, .ld-funil { background: var(--sup); border: 1px solid var(--linha); border-radius: var(--raio); box-shadow: var(--sombra); padding: 16px 18px; min-width: 0; }
+  .ld-hero { display: flex; flex-direction: column; }
+  .ld-hero-tit, .ld-f-cab > span { color: var(--cinza); font-size: 13px; font-weight: 600; }
+  .ld-hero-num { display: block; font-size: 44px; line-height: 1.05; font-weight: 800; letter-spacing: -.03em; margin-top: 6px; }
+  .ld-prop { display: flex; gap: 2px; height: 10px; margin: 14px 0 12px; }
+  .ld-prop span { background: var(--c); border-radius: 4px; min-width: 6px; }
+  .ld-prop.vazia { background: var(--sup2); border-radius: 4px; }
+  .ld-pls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: auto; }
+  .ld-pl { min-width: 0; }
+  .ld-pl-nome { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--texto); }
+  .ld-pl-nome i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: none; }
+  .ld-pl b { display: block; font-size: 28px; line-height: 1.15; font-weight: 800; letter-spacing: -.02em; margin-top: 2px; }
+  .ld-pl small { display: block; color: var(--cinza); font-size: 12.5px; overflow-wrap: anywhere; }
+  .ld-f-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .ld-f-cab small { color: var(--cinza); font-size: 12px; }
+  .ld-f-grade { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: auto 68px auto; }
+  .ld-etapa { grid-row: 1; text-align: center; padding: 0 8px; min-width: 0; cursor: default; }
+  .ld-e-nome { display: block; color: var(--cinza); font-size: 13px; font-weight: 700; }
+  .ld-e-num { display: block; font-size: 30px; line-height: 1.15; font-weight: 800; letter-spacing: -.02em; }
+  .ld-f-faixa { grid-row: 2; grid-column: 1 / -1; position: relative; margin: 8px 0; }
+  .ld-faixa { display: block; width: 100%; height: 100%; }
+  .ld-taxa { position: absolute; top: 50%; transform: translate(-50%, -50%); background: var(--sup); color: var(--texto); border: 1px solid var(--linha); border-radius: 999px; padding: 2px 9px; font-size: 12.5px; font-weight: 800; font-variant-numeric: tabular-nums; box-shadow: 0 1px 3px rgba(16,24,40,.12); white-space: nowrap; }
+  .ld-e-sub { grid-row: 3; text-align: center; color: var(--cinza); font-size: 12.5px; padding: 0 8px; min-width: 0; overflow-wrap: anywhere; }
+  .ld-toq { display: block; color: var(--cinza); font-size: 11.5px; font-weight: 400; }
   .ld-caixa { background: var(--sup); border: 1px solid var(--linha); border-radius: var(--raio); box-shadow: var(--sombra); padding: 14px 16px; min-width: 0; }
   .ld-caixa h3 { margin: 0 0 8px; font-size: 15px; font-weight: 800; }
   .ld-dupla { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; }
@@ -396,6 +422,17 @@
     .ld-cp-l { grid-template-columns: minmax(0, 1fr) 48px 52px 52px; gap: 6px; padding: 9px 2px; }
     .ld-cp-l .ld-enc { display: none; }
     .ld-gr .ld-cp-nome { padding-left: 24px; }
+    .ld-topo { grid-template-columns: minmax(0, 1fr); }
+    .ld-hero-num { font-size: 40px; }
+    .ld-funil { padding: 14px 10px; }
+    .ld-f-grade { grid-template-rows: auto 52px auto; }
+    .ld-etapa, .ld-e-sub { padding: 0 3px; }
+    .ld-e-nome { font-size: 12px; }
+    .ld-e-num { font-size: 22px; }
+    .ld-e-sub { grid-column: 1 / -1 !important; grid-row: auto; text-align: left; font-size: 12.5px; padding: 3px 2px 0; }
+    .ld-e-sub::before { content: attr(data-nome) ": "; font-weight: 700; color: var(--texto); }
+    .ld-f-faixa { margin-bottom: 10px; }
+    .ld-taxa { font-size: 11.5px; padding: 1px 6px; }
   }
   @media (max-width: 520px) {
     .topo-logo { display: none; }
@@ -1422,20 +1459,22 @@ async function carregarLeads(doZero, fresco) {
 }
 function ldSomar() {
   const d = ld.dados, ok = (o) => LD_ORDEM.includes(o) && (!LD_FILTRO_ORIG[ld.origem] || LD_FILTRO_ORIG[ld.origem].includes(o));
-  const t = { leads: 0, google: 0, meta: 0, encerradas: 0, vendas: 0, perdas: 0, valor: 0, soma_ms: 0, n_tempo: 0, cliques: 0, viraram: 0, porOrig: {}, porLoja: {} };
-  for (const o of LD_ORDEM) t.porOrig[o] = { leads: 0, cliques: 0, viraram: 0, encerradas: 0, vendas: 0 };
+  const t = { leads: 0, google: 0, meta: 0, metaMsg: 0, metaSite: 0, encerradas: 0, vendas: 0, perdas: 0, valor: 0, soma_ms: 0, n_tempo: 0, toques: 0, pessoas: 0, chamaram: 0, porOrig: {}, porLoja: {} };
+  for (const o of LD_ORDEM) t.porOrig[o] = { leads: 0, toques: 0, pessoas: 0, chamaram: 0, encerradas: 0, vendas: 0 };
   for (const r of d.totais || []) {
     if (!ok(r.origem)) continue;
     const n = +r.n || 0;
-    t.leads += n; if (r.origem === "google") t.google += n; else t.meta += n;
+    t.leads += n; if (r.origem === "google") t.google += n; else { t.meta += n; if (r.origem === "meta_msg") t.metaMsg += n; else t.metaSite += n; }
     t.encerradas += +r.encerradas || 0; t.vendas += +r.vendas || 0; t.perdas += +r.perdas || 0; t.valor += +r.valor || 0;
     t.soma_ms += +r.soma_ms || 0; t.n_tempo += +r.n_tempo || 0;
     const po = t.porOrig[r.origem]; po.leads += n; po.encerradas += +r.encerradas || 0; po.vendas += +r.vendas || 0;
   }
   for (const r of d.cliques || []) {
     if (!ok(r.origem)) continue;
-    t.cliques += +r.n || 0; t.viraram += +r.viraram || 0;
-    const po = t.porOrig[r.origem]; po.cliques += +r.n || 0; po.viraram += +r.viraram || 0;
+    // pessoas = cliques diferentes no anúncio (a mesma pessoa pode tocar 2 vezes); chamaram = pessoas cuja conversa chegou
+    const toques = +r.n || 0, pessoas = r.pessoas != null ? +r.pessoas || 0 : toques, chamaram = r.chamaram != null ? +r.chamaram || 0 : +r.viraram || 0;
+    t.toques += toques; t.pessoas += pessoas; t.chamaram += chamaram;
+    const po = t.porOrig[r.origem]; po.toques += toques; po.pessoas += pessoas; po.chamaram += chamaram;
   }
   for (const r of d.por_loja || []) {
     if (!ok(r.origem)) continue;
@@ -1444,6 +1483,56 @@ function ldSomar() {
     if (r.origem === "google") l.google += +r.n || 0; else l.meta += +r.n || 0;
   }
   return t;
+}
+// ---- topo da aba: total de leads (Google × Meta) + funil clicaram → chamaram → encerraram → compraram ----
+const LD_COR_META = "#7B61FF";
+function ldTopo(t, tempoMedio) {
+  const pG = t.leads ? (100 * t.google) / t.leads : 0, pM = t.leads ? (100 * t.meta) / t.leads : 0;
+  const metaDet = t.metaMsg && t.metaSite ? `${fNum.format(t.metaMsg)} mensagem · ${fNum.format(t.metaSite)} site` : t.metaSite ? "anúncio de site" : "anúncio de mensagem";
+  const pl = (cor, nome, n, pct, det) => `<div class="ld-pl" style="--c:${cor}"><span class="ld-pl-nome"><i></i>${nome}</span><b class="num">${fNum.format(n)}</b><small>${t.leads ? `${fPct.format(pct)}%` : "—"}${det ? ` · ${det}` : ""}</small></div>`;
+  const barra = t.leads
+    ? `<div class="ld-prop" role="img" aria-label="Google ${fPct.format(pG)}%, Meta ${fPct.format(pM)}%">${t.google ? `<span style="--c:${LD_ORIG.google.cor};flex:${t.google}" title="Google Ads: ${fNum.format(t.google)} leads (${fPct.format(pG)}%)"></span>` : ""}${t.meta ? `<span style="--c:${LD_COR_META};flex:${t.meta}" title="Meta: ${fNum.format(t.meta)} leads (${fPct.format(pM)}%)"></span>` : ""}</div>`
+    : `<div class="ld-prop vazia"></div>`;
+  const hero = `<div class="ld-hero">
+    <span class="ld-hero-tit">Leads de tráfego pago</span>
+    <b class="ld-hero-num num">${fNum.format(t.leads)}</b>
+    ${barra}
+    <div class="ld-pls">${pl(LD_ORIG.google.cor, "Google Ads", t.google, pG, "")}${pl(LD_COR_META, "Meta", t.meta, pM, t.meta ? metaDet : "")}</div>
+  </div>`;
+  return `<div class="ld-topo">${hero}${ldFunil(t, tempoMedio)}</div>`;
+}
+function ldFunil(t, tempoMedio) {
+  const orig = LD_FILTRO_ORIG[ld.origem] || LD_ORDEM;
+  const temSite = orig.some((o) => o !== "meta_msg"), temMsg = orig.includes("meta_msg");
+  const siteLeads = t.leads - t.metaMsg;
+  // 1ª etapa: no site, pessoas que tocaram no WhatsApp; no anúncio de mensagem do Meta o clique já abre a conversa
+  const clicaram = (temSite ? t.pessoas : 0) + (temMsg ? t.metaMsg : 0);
+  const naoMandaram = temSite ? Math.max(0, t.pessoas - Math.min(t.chamaram, t.pessoas)) : 0;
+  const subClic = temSite && temMsg ? `${fNum.format(t.pessoas)} pelo site · ${fNum.format(t.metaMsg)} no anúncio de mensagem`
+    : temSite ? (t.toques > t.pessoas ? `pessoas que tocaram no WhatsApp do site · ${fNum.format(t.toques)} toques` : "pessoas que tocaram no WhatsApp do site")
+    : "no anúncio de mensagem, o clique já abre a conversa";
+  const etapas = [
+    { nome: "Clicaram", n: clicaram, sub: subClic, dica: "Site: pessoas diferentes que tocaram no botão de WhatsApp vindas de anúncio (quem toca 2 vezes conta 1, como no Google). Meta mensagem: cada conversa aberta pelo anúncio." },
+    { nome: "Chamaram", n: t.leads, sub: temSite ? (naoMandaram ? `chegaram na Duotalk · ${fNum.format(naoMandaram)} do site não mandou mensagem`.replace("não mandou", naoMandaram > 1 ? "não mandaram" : "não mandou") : "chegaram na Duotalk") : "chegaram na Duotalk", dica: "Conversas que chegaram na Duotalk e foram ligadas a um anúncio (Google, Meta mensagem ou Meta site)." },
+    { nome: "Encerraram", n: t.encerradas, sub: `tempo médio ${tempoMedio}`, dica: "Conversas encerradas na Duotalk (venda, perda ou outro motivo)." },
+    { nome: "Compraram", n: t.vendas, sub: `${t.valor ? `${fBRL.format(t.valor)} · ` : ""}${fNum.format(t.perdas)} perda${t.perdas === 1 ? "" : "s"}`, dica: "Conversas encerradas como venda na Duotalk." },
+  ];
+  const max = Math.max(1, ...etapas.map((e) => e.n));
+  // faixa do funil (SVG): cada etapa é um trecho reto com a altura proporcional; entre elas, uma rampa
+  const H = 100, alt = (n) => (n ? Math.max(6, (H * n) / max) : 2);
+  const topo = [], base = [];
+  etapas.forEach((e, i) => {
+    const h = alt(e.n), y0 = (H - h) / 2, x0 = i * 100 + (i ? 14 : 0), x1 = i * 100 + (i < 3 ? 86 : 100);
+    topo.push(`${x0},${y0} ${x1},${y0}`); base.unshift(`${x1},${y0 + h} ${x0},${y0 + h}`);
+  });
+  const faixa = `<svg class="ld-faixa" viewBox="0 0 400 ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ldGrad" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#1473E6"/><stop offset="1" stop-color="#5C9FEF"/></linearGradient></defs><polygon points="${topo.join(" ")} ${base.join(" ")}" fill="url(#ldGrad)"/></svg>`;
+  const taxas = etapas.slice(1).map((e, i) => { const ant = etapas[i].n; return `<span class="ld-taxa" style="left:${(i + 1) * 25}%" title="${e.nome} ÷ ${etapas[i].nome.toLowerCase()}">${ant ? `${fPct.format(Math.min(100, (100 * e.n) / ant))}%` : "—"}</span>`; }).join("");
+  const cols = etapas.map((e, i) => `<div class="ld-etapa" style="grid-column:${i + 1}" title="${e.dica}"><span class="ld-e-nome">${e.nome}</span><b class="ld-e-num num">${fNum.format(e.n)}</b></div>`).join("");
+  const subs = etapas.map((e, i) => `<small class="ld-e-sub" style="grid-column:${i + 1}" data-nome="${e.nome}">${e.sub}</small>`).join("");
+  return `<div class="ld-funil">
+    <div class="ld-f-cab"><span>Do clique à venda</span>${temSite && temMsg && siteLeads >= 0 ? `<small>escolha Google Ads acima para ver só o site</small>` : ""}</div>
+    <div class="ld-f-grade">${cols}<div class="ld-f-faixa">${faixa}${taxas}</div>${subs}</div>
+  </div>`;
 }
 function ldResultado(i) {
   if (!i.saida) return `<span class="ld-res aberto">Em aberto</span>`;
@@ -1463,19 +1552,13 @@ function desenharLeads() {
   const t = ldSomar();
   $("ldEm").textContent = `${dataBR(d.periodo.de)}${d.periodo.de !== d.periodo.ate ? ` a ${dataBR(d.periodo.ate)}` : ""}`;
   const tempoMedio = t.n_tempo ? ldTempo(Math.round(t.soma_ms / t.n_tempo / 60000)) : "—";
-  const soSite = ld.origem === "meta_msg";
-  const blocos = `<div class="resumo ld-resumo">
-    <div class="bloco"><span>Leads de tráfego pago</span><b class="num">${fNum.format(t.leads)}</b><small>Google ${fNum.format(t.google)} · Meta ${fNum.format(t.meta)}</small></div>
-    <div class="bloco"><span>Cliques no WhatsApp do site</span><b class="num">${soSite ? "—" : fNum.format(t.cliques)}</b><small>${soSite ? "O anúncio de mensagem abre o WhatsApp direto, sem passar pelo site" : `vindos de anúncio · ${fNum.format(t.viraram)} chegaram na Duotalk (${ldPct(t.viraram, t.cliques)})`}</small></div>
-    <div class="bloco"><span>Encerradas</span><b class="num">${fNum.format(t.encerradas)}</b><small>${ldPct(t.encerradas, t.leads)} dos leads · tempo médio ${tempoMedio}</small></div>
-    <div class="bloco"><span>Vendas</span><b class="num">${fNum.format(t.vendas)}</b><small>${t.valor ? `${fBRL.format(t.valor)} · ` : ""}${fNum.format(t.perdas)} perda${t.perdas === 1 ? "" : "s"}</small></div>
-  </div>`;
+  const blocos = ldTopo(t, tempoMedio);
   const linhasOrig = LD_ORDEM.filter((o) => !LD_FILTRO_ORIG[ld.origem] || LD_FILTRO_ORIG[ld.origem].includes(o)).map((o) => {
     const p = t.porOrig[o], c = LD_ORIG[o], temClique = o !== "meta_msg";
     return `<tr><td><span class="ld-or" style="--c:${c.cor}"><i></i>${c.nome}</span><span class="ld-sub">${c.sub}</span></td>
       <td class="n">${fNum.format(p.leads)}</td>
-      <td class="n">${temClique ? fNum.format(p.cliques) : "—"}</td>
-      <td class="n">${temClique ? ldPct(p.viraram, p.cliques) : "—"}</td>
+      <td class="n">${temClique ? `${fNum.format(p.pessoas)}${p.toques > p.pessoas ? `<small class="ld-toq">${fNum.format(p.toques)} toques</small>` : ""}` : "—"}</td>
+      <td class="n">${temClique ? ldPct(Math.min(p.chamaram, p.pessoas), p.pessoas) : "—"}</td>
       <td class="n">${fNum.format(p.encerradas)}</td><td class="n">${fNum.format(p.vendas)}</td></tr>`;
   }).join("");
   const lojas = Object.entries(t.porLoja).sort((a, b) => b[1].leads - a[1].leads);
@@ -1515,7 +1598,7 @@ function desenharLeads() {
   $("ldCorpo").innerHTML = `<div class="leads">
     ${blocos}
     <div class="ld-dupla">
-      <div class="ld-caixa"><h3>Por origem</h3><div class="ld-rolar"><table class="ld-tab"><thead><tr><th>Origem</th><th class="n">Leads</th><th class="n">Cliques no site</th><th class="n">Chegaram</th><th class="n">Encerradas</th><th class="n">Vendas</th></tr></thead><tbody>${linhasOrig}</tbody></table></div></div>
+      <div class="ld-caixa"><h3>Por origem</h3><div class="ld-rolar"><table class="ld-tab"><thead><tr><th>Origem</th><th class="n">Leads</th><th class="n">Clicaram no WhatsApp</th><th class="n">Chamaram</th><th class="n">Encerradas</th><th class="n">Vendas</th></tr></thead><tbody>${linhasOrig}</tbody></table></div></div>
       ${tabLojas}
     </div>
     ${tabCamps}
