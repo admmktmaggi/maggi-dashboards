@@ -547,6 +547,8 @@
   .vb-pedir-linha button { min-height: 42px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--ouro); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
   .vb-pedir-linha button:disabled { opacity: .6; cursor: default; }
   .vb-pedir small { color: var(--cinza); font-size: 12px; }
+  .vb-fim { display: flex; align-items: center; gap: 8px; font-size: 14px !important; color: var(--cinza); white-space: nowrap; }
+  .vb-pedir-linha .vb-fim input { flex: 0 0 84px; width: 84px; max-width: 84px; }
   .vb-erro { color: var(--ruim); font-size: 13px; margin: 0; }
   .vb-meta { font-size: 13px; color: var(--cinza); margin: -4px 0 10px; }
   .vb-cartao.alerta { background: rgba(217,48,37,.045); }
@@ -2117,8 +2119,8 @@ function desenharVerba(d) {
   if (!d?.definida) {
     box.innerHTML = `${cab}<form class="vb-pedir" data-vb-form novalidate>
       <label for="vbValor">Qual é a verba de <b>${mes}</b> nesta conta?</label>
-      <div class="vb-pedir-linha"><span>R$</span><input id="vbValor" name="valor" type="text" inputmode="decimal" placeholder="ex.: 15.000,00" autocomplete="off"><button type="submit">Salvar verba</button></div>
-      <small>Todo mês o dash pede a verba de novo. Se ela mudar no meio do mês, é só ajustar: o ritmo e o "para cravar" recalculam na hora.</small>
+      <div class="vb-pedir-linha"><span>R$</span><input id="vbValor" name="valor" type="text" inputmode="decimal" placeholder="ex.: 15.000,00" autocomplete="off"><label class="vb-fim">roda até o dia <input name="fim" type="number" inputmode="numeric" min="1" max="${diasDoMes(hojeISO())}" step="1" placeholder="${diasDoMes(hojeISO())}"></label><button type="submit">Salvar verba</button></div>
+      <small>"Roda até o dia" é opcional: deixe vazio para contar o mês cheio. Todo mês o dash pede a verba de novo. Se ela mudar no meio do mês, é só ajustar: a projeção e o "para cravar" recalculam na hora.</small>
       <p class="vb-erro" data-vb-erro hidden></p></form>`;
     return;
   }
@@ -2130,9 +2132,10 @@ function desenharVerba(d) {
   const ant = (info.historico || []).slice(-1)[0];
   const meta = `<p class="vb-meta">Verba de ${mes}: <b>${fVb.format(vb.v)}</b>${ant && info.em ? ` · ajustada em ${diaMesVb(info.em)} (era ${fVb.format(ant.valor)})` : ""}</p>`;
   const esc0 = Math.max(vb.v, vb.proj, vb.gasto) || 1, pc = (x) => `${Math.min(100, Math.max(0, (x / esc0) * 100)).toFixed(1)}%`;
-  // Ritmo diário (16/12): média dos últimos 7 dias × quanto precisa por dia para bater a verba.
-  // Abaixo = vermelho · bate até 10% acima = verde · mais de 10% acima = laranja.
-  const st = vb.media7 < vb.precisaDia ? "abaixo" : vb.media7 <= vb.precisaDia * 1.1 ? "ok" : "acima";
+  // Ritmo diário (22/12): o que a projeção diz que vai gastar por dia até o fim (orçamento das campanhas) × quanto precisa por dia.
+  // Abaixo = vermelho · bate até 10% acima = verde · mais de 10% acima = laranja. Veiculação já acabou: compara o gasto com a verba.
+  const st = vb.restantes > 0 ? (vb.ritmoDia < vb.precisaDia ? "abaixo" : vb.ritmoDia <= vb.precisaDia * 1.1 ? "ok" : "acima") : (vb.gasto < vb.v ? "abaixo" : vb.gasto <= vb.v * 1.1 ? "ok" : "acima");
+  const ateTxt = vb.fim ? `até dia ${vb.fimDia}` : "do mês", baseTxt = vb.base === "orcamento" ? "pelo orçamento das campanhas ativas, cada uma até o término dela" : "pela média dos últimos 3 dias (não deu para ler os orçamentos)";
   const ok = st === "ok", cor = ok ? "var(--bom)" : st === "abaixo" ? "var(--ruim)" : "#C65A00";
   const curto = st === "abaixo" ? (vb.dif < 0 ? `sobram ${fVb.format(-vb.dif)}` : "ritmo diário abaixo do necessário") : vb.dif >= 1 ? `passa ${fVb.format(vb.dif)}` : "bate a verba";
   const aviso = vb.passou ? `⚠️ Já passou a verba de ${mes} em ${fVb.format(vb.gasto - vb.v)}`
@@ -2141,12 +2144,12 @@ function desenharVerba(d) {
     ${aviso ? `<p class="vb-aviso">${aviso}</p>` : ""}
     <div class="vb-nums">
       <div><span>Gasto no mês</span><b>${fVb.format(vb.gasto)}</b><small>de ${fVb.format(vb.v)}</small></div>
-      <div><span>No ritmo atual chega a</span><b style="color:${cor}">${fVb.format(vb.proj)}</b><small style="color:${cor}">${curto}</small></div>
-      <div><span>Para cravar</span><b>${fVb.format(vb.precisaDia)}/dia</b><small style="color:${cor}">ritmo atual ~${fVb.format(vb.media7)}/dia</small></div>
-      <div><span>Dia do mês</span><b>${vb.dia} de ${vb.diasMes}</b><small>faltam ${vb.restantes}, contando hoje</small></div>
+      <div><span>Projeção ${ateTxt}</span><b style="color:${cor}">${fVb.format(vb.proj)}</b><small style="color:${cor}">${curto}</small></div>
+      <div><span>Para cravar</span><b>${vb.restantes > 0 ? `${fVb.format(vb.precisaDia)}/dia` : "—"}</b><small style="color:${cor}" title="Projeção ${baseTxt}">${vb.restantes > 0 ? `previsto ~${fVb.format(vb.ritmoDia)}/dia` : "veiculação encerrada"}</small></div>
+      <div><span>${vb.fim ? "Veiculação" : "Dia do mês"}</span><b>${Math.min(vb.dia, vb.fimDia)} de ${vb.fimDia}</b><small>${vb.restantes > 0 ? `faltam ${vb.restantes}, contando hoje` : `acabou no dia ${vb.fimDia}`}${vb.fim ? ` · roda até dia ${vb.fimDia}` : ""}</small></div>
     </div>
-    <div class="vb-barra${ok ? "" : ` ${st}`}" role="img" aria-label="Gasto ${fVb.format(vb.gasto)} de ${fVb.format(vb.v)}; no ritmo atual chega a ${fVb.format(vb.proj)}"><i class="vb-proj" style="width:${pc(vb.proj)}"></i><i class="vb-gasto" style="width:${pc(vb.gasto)}"></i><i class="vb-ideal" style="left:${pc(vb.ideal)}"></i><i class="vb-alvo" style="left:calc(${pc(vb.v)} - 1px)"></i></div>
-    <p class="vb-txt">Cor cheia: já gasto · listrado: até onde o ritmo dos últimos 7 dias leva no último dia do mês · traço grosso: a verba do mês · tracinho fino: onde o gasto deveria estar hoje para cravar. Cor: gasto médio dos últimos 7 dias × o que precisa por dia para bater a verba (vermelho abaixo, verde até 10% acima, laranja mais de 10% acima). Nos 3 últimos dias aparece o aviso se o ritmo não crava a verba.</p>`;
+    <div class="vb-barra${ok ? "" : ` ${st}`}" role="img" aria-label="Gasto ${fVb.format(vb.gasto)} de ${fVb.format(vb.v)}; a projeção ${ateTxt} chega a ${fVb.format(vb.proj)}"><i class="vb-proj" style="width:${pc(vb.proj)}"></i><i class="vb-gasto" style="width:${pc(vb.gasto)}"></i><i class="vb-ideal" style="left:${pc(vb.ideal)}"></i><i class="vb-alvo" style="left:calc(${pc(vb.v)} - 1px)"></i></div>
+    <p class="vb-txt">Cor cheia: já gasto · listrado: a projeção ${ateTxt}, ${baseTxt} · traço grosso: a verba do mês · tracinho fino: onde o gasto deveria estar hoje para cravar. Cor: o que a projeção diz que vai gastar por dia × o que precisa por dia para bater a verba (vermelho abaixo, verde até 10% acima, laranja mais de 10% acima). Nos 3 últimos dias${vb.fim ? " da veiculação" : ""} aparece o aviso se a projeção não crava a verba.</p>`;
 }
 // Painel externo (painel da agência antigo): ele manda a verba e abre as janelas. Com CONFIG.gestao = true, o próprio dash faz tudo.
 if (NO_PAINEL && CONFIG.gestao !== true) {
@@ -2645,7 +2648,7 @@ const senhaGestao = {
 const demoGestao = { verba: null, marcas: [], contatos: [], saldo: 186.4, saldoRegs: [] }; // verba: calculada pelo gasto da demonstração
 function demoGestaoResp(rota, c = {}) {
   const d = demoGestao;
-  if (rota === "/gestao/verba") { if (c.valor != null) d.verba = +c.valor || null; return { valor: d.verba }; }
+  if (rota === "/gestao/verba") { if (c.valor != null) { d.verba = +c.valor || null; if ("fim" in c) d.fim = c.fim || null; } return { valor: d.verba, fim: d.verba ? d.fim || null : null }; }
   if (rota === "/gestao/marcas") { if (c.data) d.marcas.push({ id: Date.now(), data: c.data, categorias: c.categorias || ["Outro"], campanha: c.campanha || "", descricao: c.descricao || "" }); return d.marcas; }
   if (rota === "/gestao/marcas/apagar") { d.marcas = d.marcas.filter((m) => m.id !== c.id); return d.marcas; }
   if (rota === "/gestao/contatos") { if (c.data) d.contatos.unshift({ id: Date.now(), ...c }); return { ok: true, lista: d.contatos }; }
@@ -2732,18 +2735,47 @@ const diasDoMes = (iso) => { const [a, m] = iso.split("-").map(Number); return n
 
 // ---------- Verba do mês: o ritmo é calculado aqui com o gasto de cada dia ----------
 let VERBA = { valor: null, porDia: null, erro: "" };
-function calcVerba(v, porDia) {
-  const hoje = hojeISO(), dia = +hoje.slice(8, 10), diasMes = diasDoMes(hoje), restantes = diasMes - dia + 1;
+// Projeção da verba (22/12, decisão do Murilo): a mesma conta do worker (calcVerbaW).
+// Até o "roda até o dia" (fim) ou o último dia do mês. plano = seção previsao do worker (orçamento das campanhas ativas,
+// cada uma até o término dela). Sem plano (não deu para ler os orçamentos): média dos últimos 3 dias.
+function calcVerba(v, porDia, op = {}) {
+  const hoje = hojeISO(), dia = +hoje.slice(8, 10), diasMes = diasDoMes(hoje);
+  const fim = Number.isInteger(+op.fim) && +op.fim >= 1 && +op.fim < diasMes ? +op.fim : null, fimDia = fim || diasMes;
+  const fimISO = `${hoje.slice(0, 8)}${String(fimDia).padStart(2, "0")}`, restantes = Math.max(0, fimDia - dia + 1);
   const iniMes = hoje.slice(0, 8) + "01", ontem = somaDias(hoje, -1);
   const soma = (de, ate) => { let t = 0; for (const [k, x] of porDia) if (k >= de && k <= ate) t += x; return t; };
   const ateOntem = soma(iniMes, ontem), deHoje = porDia.get(hoje) || 0, gasto = ateOntem + deHoje;
-  const media7 = soma(somaDias(hoje, -7), ontem) / 7;
-  const proj = ateOntem + Math.max(deHoje, media7) + media7 * (restantes - 1);
-  const precisaDia = Math.max(0, (v - ateOntem) / restantes);
+  const media7 = soma(somaDias(hoje, -7), ontem) / 7, media3 = soma(somaDias(hoje, -3), ontem) / 3;
+  const diasEntre = (x, y) => Math.round((Date.parse(`${y}T12:00:00Z`) - Date.parse(`${x}T12:00:00Z`)) / 864e5);
+  let base = "media3", proj = gasto, orcDia = null;
+  if (restantes > 0 && Array.isArray(op.plano)) {
+    base = "orcamento"; orcDia = 0;
+    let hojeDia = 0, depois = 0, total = 0;
+    for (const it of op.plano) {
+      const ate = it.ate && it.ate < fimISO ? it.ate : fimISO;
+      if (ate < hoje) continue;
+      const n = diasEntre(hoje, ate) + 1;
+      if (it.tipo === "total") {
+        const tot = Math.max(1, it.ate ? diasEntre(hoje, it.ate) + 1 : n);
+        total += (+it.resta || 0) * Math.min(1, n / tot); orcDia += (+it.resta || 0) / tot;
+      } else { hojeDia += +it.valor || 0; depois += (+it.valor || 0) * (n - 1); orcDia += +it.valor || 0; }
+    }
+    proj = ateOntem + Math.max(deHoje, hojeDia) + depois + total;
+  } else if (restantes > 0) proj = ateOntem + Math.max(deHoje, media3) + media3 * (restantes - 1);
+  const ritmoDia = restantes > 0 ? (proj - ateOntem) / restantes : 0;
+  const precisaDia = restantes > 0 ? Math.max(0, (v - ateOntem) / restantes) : 0;
   const pct = (proj - v) / v, dif = proj - v;
-  const pausado = media7 === 0 && deHoje === 0;
+  const pausado = deHoje === 0 && (base === "orcamento" ? orcDia === 0 : media3 === 0);
   const fimAnt = somaDias(iniMes, -1);
-  return { v, gasto, proj, precisaDia, pct, dif, media7, dia, diasMes, restantes, ideal: (v * (dia - 1)) / diasMes, alerta: !pausado && restantes <= 3 && Math.abs(pct) > 0.05, passou: gasto > v, mesPassado: soma(fimAnt.slice(0, 8) + "01", fimAnt) };
+  return { v, gasto, proj, precisaDia, pct, dif, media7, media3, ritmoDia, orcDia, base, dia, diasMes, fim, fimDia, restantes, ideal: (v * Math.min(dia - 1, fimDia)) / fimDia, alerta: !pausado && restantes > 0 && restantes <= 3 && Math.abs(pct) > 0.05, passou: gasto > v, mesPassado: soma(fimAnt.slice(0, 8) + "01", fimAnt) };
+}
+// "Roda até o dia" digitado: vazio = mês cheio (null); fora de 1..dias do mês = erro
+function lerFimVb(txt, diasMes) {
+  const t = String(txt || "").trim();
+  if (!t) return null;
+  const n = Math.round(+t);
+  if (!(n >= 1 && n <= diasMes)) throw new Error(`o dia final vai de 1 a ${diasMes} (vazio = mês cheio)`);
+  return n;
 }
 let GASTO_FALHOU = "", VERBA_TENTA = null;
 async function carregarVerba() {
@@ -2751,31 +2783,33 @@ async function carregarVerba() {
   try {
     const hoje = hojeISO(), iniAnt = somaDias(hoje.slice(0, 8) + "01", -1).slice(0, 8) + "01";
     // Gasto do mês: sempre da conta toda (a verba é da conta, mesmo com campanha escolhida)
-    const [v, d] = await Promise.all([gestaoGet("/gestao/verba"), buscar({ de: iniAnt, ate: hoje }, "gasto", { conta: true }).then((x) => (x.erros?.gasto ? { falhou: x.erros.gasto } : x)).catch((e) => ({ falhou: String(e.message || e) }))]);
+    const [v, plano, d] = await Promise.all([gestaoGet("/gestao/verba"), buscar({ de: hoje, ate: hoje }, "previsao", { conta: true }).then((x) => (x.erros?.previsao || !Array.isArray(x.previsao?.[0]?.itens) ? null : x.previsao[0].itens)).catch(() => null), buscar({ de: iniAnt, ate: hoje }, "gasto", { conta: true }).then((x) => (x.erros?.gasto ? { falhou: x.erros.gasto } : x)).catch((e) => ({ falhou: String(e.message || e) }))]);
     const porDia = d.falhou ? null : new Map();
     for (const l of (porDia && (d.gasto || d.diario)) || []) porDia.set(l.date, (porDia.get(l.date) || 0) + (+l.spend || 0));
     if (d.falhou) { GASTO_FALHOU = d.falhou; clearTimeout(VERBA_TENTA); VERBA_TENTA = setTimeout(carregarVerba, 120e3); } else GASTO_FALHOU = "";
     if (DEMO && v.valor == null && porDia?.size) { const c = calcVerba(1, porDia); v.valor = demoGestao.verba = Math.max(50, Math.round((c.mesPassado || c.media7 * c.diasMes) / 50) * 50); }
-    VERBA = { valor: v.valor || null, porDia, erro: "", info: v };
-  } catch (e) { VERBA = { valor: null, porDia: null, erro: e.message, info: null }; }
-  desenharVerba({ definida: !!VERBA.valor, verba: VERBA.valor && VERBA.porDia ? calcVerba(VERBA.valor, VERBA.porDia) : null, info: VERBA.info });
+    VERBA = { valor: v.valor || null, porDia, erro: "", info: v, plano };
+  } catch (e) { VERBA = { valor: null, porDia: null, erro: e.message, info: null, plano: null }; }
+  desenharVerba({ definida: !!VERBA.valor, verba: VERBA.valor && VERBA.porDia ? calcVerba(VERBA.valor, VERBA.porDia, { fim: VERBA.info?.fim, plano: VERBA.plano }) : null, info: VERBA.info });
   if (VERBA.erro) $("vbCartao").insertAdjacentHTML("beforeend", `<p class="vb-txt">⚠️ Não consegui ler a verba agora: ${esc(VERBA.erro)}</p>`);
 }
 function editarVerba() {
   const hoje = hojeISO(), diasMes = diasDoMes(hoje);
-  const c = VERBA.porDia ? calcVerba(VERBA.valor || 1, VERBA.porDia) : null;
+  const c = VERBA.porDia ? calcVerba(VERBA.valor || 1, VERBA.porDia, { fim: VERBA.info?.fim, plano: VERBA.plano }) : null;
   const mes = nomeMesVb(hoje), hist = VERBA.info?.historico || [];
   abrirModal({
     titulo: `Verba de ${mes}`,
     corpo: `<label class="g-campo">Verba de ${mes} nesta conta (R$)<input type="text" inputmode="decimal" name="valor" value="${VERBA.valor ? fVb.format(VERBA.valor).replace(/^R\$\s?/, "") : ""}" placeholder="ex.: 15.000,00" autocomplete="off"></label>
-      <p class="g-dica">Mudou a verba no meio do mês (ex.: a empresa pediu mais)? Digite o valor novo: o ritmo e o "para cravar" recalculam com ele.</p>
-      ${c ? `<p class="g-dica">Mês passado a conta gastou <b>${fVb.format(c.mesPassado)}</b>. Ritmo dos últimos 7 dias: <b>${fVb.format(c.media7)}/dia</b> (≈ ${fVb.format(c.media7 * diasMes)} num mês).</p>` : ""}
+      <p class="g-dica">Mudou a verba no meio do mês (ex.: a empresa pediu mais)? Digite o valor novo: a projeção e o "para cravar" recalculam com ele.</p>
+      <label class="g-campo">Roda até o dia (opcional)<input type="number" name="fim" min="1" max="${diasMes}" step="1" inputmode="numeric" value="${VERBA.info?.fim || ""}" placeholder="${diasMes} (mês cheio)"></label>
+      <p class="g-dica">Se a veiculação acaba antes do fim do mês (ex.: dia 28), coloque o dia: a projeção, o "para cravar" e o aviso contam só até ele. Vazio = mês cheio.</p>
+      ${c ? `<p class="g-dica">Mês passado a conta gastou <b>${fVb.format(c.mesPassado)}</b>. Previsto ${c.base === "orcamento" ? "pelo orçamento das campanhas ativas" : "pela média dos últimos 3 dias"}: <b>~${fVb.format(c.ritmoDia)}/dia</b>.</p>` : ""}
       ${hist.length ? `<p class="g-sub">Ajustes em ${mes}</p><ul class="g-lista">${hist.slice(-5).reverse().map((h) => `<li><div>${diaMesVb(h.em)} · era <b>${fVb.format(h.valor)}</b></div></li>`).join("")}</ul>` : ""}
       ${VERBA.valor ? `<label class="g-check"><input type="checkbox" name="remover"> Tirar a verba de ${mes}</label>` : ""}`,
     salvar: (f) => {
       const remover = f.remover?.checked, valor = remover ? 0 : lerValor(f.valor.value);
       if (!remover && !(valor > 0)) throw new Error("digite um valor maior que zero");
-      return gestaoPost("/gestao/verba", { valor });
+      return gestaoPost("/gestao/verba", { valor, fim: remover ? null : lerFimVb(f.fim.value, diasMes) });
     },
     depois: () => carregarVerba(),
   });
@@ -2787,7 +2821,9 @@ document.addEventListener("submit", async (e) => {
   const valor = lerValor(f.valor.value), erro = f.querySelector("[data-vb-erro]"), b = f.querySelector("button");
   if (!(valor > 0)) { erro.textContent = "Digite a verba do mês (um valor maior que zero)."; erro.hidden = false; f.valor.focus(); return; }
   b.disabled = true; erro.hidden = true; b.textContent = "Salvando…";
-  try { await gestaoPost("/gestao/verba", { valor }); await carregarVerba(); }
+  let fim = null;
+  try { fim = lerFimVb(f.fim?.value, diasDoMes(hojeISO())); } catch (err) { erro.textContent = `Não consegui salvar: ${err.message}`; erro.hidden = false; b.disabled = false; b.textContent = "Salvar verba"; f.fim.focus(); return; }
+  try { await gestaoPost("/gestao/verba", { valor, fim }); await carregarVerba(); }
   catch (err) { erro.textContent = `Não consegui salvar: ${err.message}`; erro.hidden = false; b.disabled = false; b.textContent = "Salvar verba"; }
 });
 
