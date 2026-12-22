@@ -2588,8 +2588,13 @@ async function carregarValidados(dados, periodo) {
       const lista = contas[o];
       const plat = lista ? lista.filter((a) => origemDaAcao(a.conversion_action_name) === o).reduce((t, a) => t + (+a.conversions || 0), 0) : null;
       const desde = info.de !== periodo.de ? `<span class="desde">· de ${isoBR(info.de)} a ${isoBR(info.ate)} (rastreio desde ${isoBR(info.inicio)})</span>` : "";
+      const nomeP = PLAT_DASH === "google" ? "o Google" : "o Meta";
       if (plat == null || plat < 0.5) {
         div.innerHTML = `<span class="selo-dt">Duotalk</span><span><span class="ok">${nInt(val)}</span> chegaram na Duotalk</span>${desde}`;
+      } else if (val >= Math.round(plat)) {
+        // a Duotalk contou igual ou mais: sem perda para mostrar (diferença de contagem entre as duas pontas)
+        div.innerHTML = `<span class="selo-dt">Duotalk</span><span><span class="ok">${nInt(val)}</span> chegaram na Duotalk · ${nomeP} contou ${nInt(plat)}</span>${desde}`;
+        div.title += PLAT_DASH === "google" ? " O Google leva algumas horas para registrar as conversões e conta pela data do clique, por isso pode ficar abaixo da Duotalk no dia." : " O Meta conta uma conversa por pessoa a cada 7 dias; a Duotalk conta cada conversa aberta.";
       } else {
         const pct = Math.round((100 * val) / plat), perdidos = Math.max(0, Math.round(plat) - val);
         div.innerHTML = `<span class="selo-dt">Duotalk</span><span><span class="ok">${nInt(val)} de ${nInt(plat)}</span> chegaram (${pct}%)</span>` +
