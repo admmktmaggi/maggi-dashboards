@@ -1322,17 +1322,16 @@ $("formMarca").addEventListener("submit", async (e) => {
 /* ---------- Início ---------- */
 
 /* ---------- Aba Leads: conversas reais na Duotalk, por origem (worker maggi-whats-rastreio, rota /leads) ---------- */
+// Só tráfego pago: Google Ads (site com UTM/gclid), Meta anúncio de mensagem e Meta anúncio de site (com UTM)
 const LD_ORIG = {
-  google: { nome: "Google Ads", sub: "clique no WhatsApp do site", cor: "#1A73E8" },
+  google: { nome: "Google Ads", sub: "anúncio → site → WhatsApp", cor: "#1A73E8" },
   meta_msg: { nome: "Meta · mensagem", sub: "anúncio que abre o WhatsApp", cor: "#7B61FF" },
-  meta_site: { nome: "Meta · site", sub: "anúncio que leva ao site", cor: "#B39DFF" },
-  site: { nome: "Site sem campanha", sub: "orgânico, direto ou outro site", cor: "#0B8043" },
-  sem: { nome: "Sem origem", sub: "WhatsApp direto, sem código, ou iniciada pela loja", cor: "#9AA4B2" },
+  meta_site: { nome: "Meta · site", sub: "anúncio → site → WhatsApp", cor: "#B39DFF" },
 };
-const LD_ORDEM = ["google", "meta_msg", "meta_site", "site", "sem"];
-const LD_FILTRO_ORIG = { todas: null, google: ["google"], meta: ["meta_msg", "meta_site"], site: ["site"], sem: ["sem"] };
+const LD_ORDEM = ["google", "meta_msg", "meta_site"];
+const LD_FILTRO_ORIG = { todas: null, google: ["google"], meta_msg: ["meta_msg"], meta_site: ["meta_site"] };
 const LD_PERIODOS = [["hoje", "Hoje"], ["ontem", "Ontem"], ["7", "Últimos 7 dias"], ["30", "Últimos 30 dias"], ["mes", "Este mês"], ["mesant", "Mês passado"], ["datas", "Escolher datas"]];
-const ld = { marca: null, per: "7", de: "", ate: "", loja: "", origem: "todas", quem: "todos", dados: null, itens: [], carregando: false, pedido: 0 };
+const ld = { marca: null, per: "7", de: "", ate: "", loja: "", origem: "todas", dados: null, itens: [], carregando: false, pedido: 0 };
 const fHora = new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const ldData = (ms) => (ms ? fHora.format(new Date(ms)).replace(",", "") : "");
 const ldTempo = (min) => { if (min == null) return ""; if (min < 60) return `${min} min`; if (min < 1440) return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`; return `${Math.floor(min / 1440)} d ${Math.floor((min % 1440) / 60)} h`; };
@@ -1367,14 +1366,13 @@ function desenharLeadsBase() {
       <div class="acoes"><span class="atualizado" id="ldEm"></span><button class="btn-sec" type="button" id="ldAtualizar">↻ Atualizar</button></div>
     </div>
     <div class="fbar">
-      <div class="ld-rot" style="flex:1 1 auto">Origem${seg("origem", [["todas", "Todas"], ["google", "Google"], ["meta", "Meta"], ["site", "Site sem campanha"], ["sem", "Sem origem"]], ld.origem)}</div>
-      <div class="ld-rot" style="flex:0 1 auto">Quem iniciou${seg("quem", [["todos", "Todos"], ["cliente", "Cliente"], ["loja", "Loja"]], ld.quem)}</div>
+      <div class="ld-rot" style="flex:1 1 auto">Origem${seg("origem", [["todas", "Todas"], ["google", "Google Ads"], ["meta_msg", "Meta · mensagem"], ["meta_site", "Meta · site"]], ld.origem)}</div>
     </div>
     <div id="ldCorpo"><div class="vazio">Carregando os leads…</div></div>`;
 }
 async function carregarLeads(doZero, fresco) {
   const [de, ate] = ldIntervalo();
-  const q = new URLSearchParams({ marca: ld.marca, de, ate, origem: ld.origem, quem: ld.quem, offset: doZero ? 0 : ld.itens.length });
+  const q = new URLSearchParams({ marca: ld.marca, de, ate, origem: ld.origem, offset: doZero ? 0 : ld.itens.length });
   if (ld.loja) q.set("loja", ld.loja);
   if (fresco) q.set("fresco", "1");
   const meu = ++ld.pedido; ld.carregando = true;
@@ -1396,30 +1394,27 @@ async function carregarLeads(doZero, fresco) {
   } finally { if (meu === ld.pedido) ld.carregando = false; }
 }
 function ldSomar() {
-  const d = ld.dados, ok = (o) => !LD_FILTRO_ORIG[ld.origem] || LD_FILTRO_ORIG[ld.origem].includes(o);
-  const okQ = (q) => ld.quem === "todos" || q === ld.quem;
-  const t = { conversas: 0, cliente: 0, loja: 0, campanha: 0, google: 0, meta: 0, encerradas: 0, vendas: 0, perdas: 0, valor: 0, soma_ms: 0, n_tempo: 0, cliques: 0, viraram: 0, porOrig: {}, porLoja: {} };
-  for (const o of LD_ORDEM) t.porOrig[o] = { conversas: 0, cliques: null, viraram: 0, encerradas: 0, vendas: 0, perdas: 0 };
+  const d = ld.dados, ok = (o) => LD_ORDEM.includes(o) && (!LD_FILTRO_ORIG[ld.origem] || LD_FILTRO_ORIG[ld.origem].includes(o));
+  const t = { leads: 0, google: 0, meta: 0, encerradas: 0, vendas: 0, perdas: 0, valor: 0, soma_ms: 0, n_tempo: 0, cliques: 0, viraram: 0, porOrig: {}, porLoja: {} };
+  for (const o of LD_ORDEM) t.porOrig[o] = { leads: 0, cliques: 0, viraram: 0, encerradas: 0, vendas: 0 };
   for (const r of d.totais || []) {
-    if (!ok(r.origem) || !okQ(r.quem)) continue;
+    if (!ok(r.origem)) continue;
     const n = +r.n || 0;
-    t.conversas += n; t[r.quem] += n;
-    if (["google", "meta_msg", "meta_site"].includes(r.origem)) t.campanha += n;
-    if (r.origem === "google") t.google += n; if (r.origem === "meta_msg" || r.origem === "meta_site") t.meta += n;
+    t.leads += n; if (r.origem === "google") t.google += n; else t.meta += n;
     t.encerradas += +r.encerradas || 0; t.vendas += +r.vendas || 0; t.perdas += +r.perdas || 0; t.valor += +r.valor || 0;
     t.soma_ms += +r.soma_ms || 0; t.n_tempo += +r.n_tempo || 0;
-    const po = t.porOrig[r.origem]; if (po) { po.conversas += n; po.encerradas += +r.encerradas || 0; po.vendas += +r.vendas || 0; po.perdas += +r.perdas || 0; }
+    const po = t.porOrig[r.origem]; po.leads += n; po.encerradas += +r.encerradas || 0; po.vendas += +r.vendas || 0;
   }
-  if (ld.quem !== "loja") for (const r of d.cliques || []) {
+  for (const r of d.cliques || []) {
     if (!ok(r.origem)) continue;
     t.cliques += +r.n || 0; t.viraram += +r.viraram || 0;
-    const po = t.porOrig[r.origem]; if (po) { po.cliques = (po.cliques || 0) + (+r.n || 0); po.viraram += +r.viraram || 0; }
+    const po = t.porOrig[r.origem]; po.cliques += +r.n || 0; po.viraram += +r.viraram || 0;
   }
   for (const r of d.por_loja || []) {
-    if (!ok(r.origem) || !okQ(r.quem)) continue;
-    const l = (t.porLoja[r.loja || "—"] ||= { conversas: 0, campanha: 0, vendas: 0 });
-    l.conversas += +r.n || 0; l.vendas += +r.vendas || 0;
-    if (["google", "meta_msg", "meta_site"].includes(r.origem)) l.campanha += +r.n || 0;
+    if (!ok(r.origem)) continue;
+    const l = (t.porLoja[r.loja || "—"] ||= { leads: 0, google: 0, meta: 0, vendas: 0 });
+    l.leads += +r.n || 0; l.vendas += +r.vendas || 0;
+    if (r.origem === "google") l.google += +r.n || 0; else l.meta += +r.n || 0;
   }
   return t;
 }
@@ -1441,32 +1436,32 @@ function desenharLeads() {
   const t = ldSomar();
   $("ldEm").textContent = `${dataBR(d.periodo.de)}${d.periodo.de !== d.periodo.ate ? ` a ${dataBR(d.periodo.ate)}` : ""}`;
   const tempoMedio = t.n_tempo ? ldTempo(Math.round(t.soma_ms / t.n_tempo / 60000)) : "—";
+  const soSite = ld.origem === "meta_msg";
   const blocos = `<div class="resumo ld-resumo">
-    <div class="bloco"><span>Conversas na Duotalk</span><b class="num">${fNum.format(t.conversas)}</b><small>${fNum.format(t.cliente)} iniciadas pelo cliente · ${fNum.format(t.loja)} pela loja</small></div>
-    <div class="bloco"><span>Vieram de campanha</span><b class="num">${fNum.format(t.campanha)}</b><small>${ldPct(t.campanha, t.conversas)} das conversas · Google ${fNum.format(t.google)} · Meta ${fNum.format(t.meta)}</small></div>
-    <div class="bloco"><span>Cliques no WhatsApp do site</span><b class="num">${ld.quem === "loja" ? "—" : fNum.format(t.cliques)}</b><small>${ld.quem === "loja" ? "Não se aplica a conversas iniciadas pela loja" : `${fNum.format(t.viraram)} chegaram na Duotalk (${ldPct(t.viraram, t.cliques)})`}</small></div>
-    <div class="bloco"><span>Encerradas</span><b class="num">${fNum.format(t.encerradas)}</b><small>${fNum.format(t.vendas)} venda${t.vendas === 1 ? "" : "s"}${t.valor ? ` (${fBRL.format(t.valor)})` : ""} · ${fNum.format(t.perdas)} perda${t.perdas === 1 ? "" : "s"} · tempo médio ${tempoMedio}</small></div>
+    <div class="bloco"><span>Leads de tráfego pago</span><b class="num">${fNum.format(t.leads)}</b><small>Google ${fNum.format(t.google)} · Meta ${fNum.format(t.meta)}</small></div>
+    <div class="bloco"><span>Cliques no WhatsApp do site</span><b class="num">${soSite ? "—" : fNum.format(t.cliques)}</b><small>${soSite ? "O anúncio de mensagem abre o WhatsApp direto, sem passar pelo site" : `vindos de anúncio · ${fNum.format(t.viraram)} chegaram na Duotalk (${ldPct(t.viraram, t.cliques)})`}</small></div>
+    <div class="bloco"><span>Encerradas</span><b class="num">${fNum.format(t.encerradas)}</b><small>${ldPct(t.encerradas, t.leads)} dos leads · tempo médio ${tempoMedio}</small></div>
+    <div class="bloco"><span>Vendas</span><b class="num">${fNum.format(t.vendas)}</b><small>${t.valor ? `${fBRL.format(t.valor)} · ` : ""}${fNum.format(t.perdas)} perda${t.perdas === 1 ? "" : "s"}</small></div>
   </div>`;
   const linhasOrig = LD_ORDEM.filter((o) => !LD_FILTRO_ORIG[ld.origem] || LD_FILTRO_ORIG[ld.origem].includes(o)).map((o) => {
-    const p = t.porOrig[o], c = LD_ORIG[o];
-    const temClique = ["google", "meta_site", "site"].includes(o) && ld.quem !== "loja";
+    const p = t.porOrig[o], c = LD_ORIG[o], temClique = o !== "meta_msg";
     return `<tr><td><span class="ld-or" style="--c:${c.cor}"><i></i>${c.nome}</span><span class="ld-sub">${c.sub}</span></td>
-      <td class="n">${fNum.format(p.conversas)}</td>
-      <td class="n">${temClique ? fNum.format(p.cliques || 0) : "—"}</td>
-      <td class="n">${temClique ? ldPct(p.viraram, p.cliques || 0) : "—"}</td>
+      <td class="n">${fNum.format(p.leads)}</td>
+      <td class="n">${temClique ? fNum.format(p.cliques) : "—"}</td>
+      <td class="n">${temClique ? ldPct(p.viraram, p.cliques) : "—"}</td>
       <td class="n">${fNum.format(p.encerradas)}</td><td class="n">${fNum.format(p.vendas)}</td></tr>`;
   }).join("");
-  const lojas = Object.entries(t.porLoja).sort((a, b) => b[1].conversas - a[1].conversas);
-  const tabLojas = lojas.length ? `<div class="ld-caixa"><h3>Por loja</h3><div class="ld-rolar"><table class="ld-tab"><thead><tr><th>Loja</th><th class="n">Conversas</th><th class="n">De campanha</th><th class="n">Vendas</th></tr></thead><tbody>${lojas.map(([l, v]) => `<tr><td>${esc(l)}</td><td class="n">${fNum.format(v.conversas)}</td><td class="n">${fNum.format(v.campanha)}</td><td class="n">${fNum.format(v.vendas)}</td></tr>`).join("")}</tbody></table></div></div>` : "";
+  const lojas = Object.entries(t.porLoja).sort((a, b) => b[1].leads - a[1].leads);
+  const tabLojas = lojas.length ? `<div class="ld-caixa"><h3>Por loja</h3><div class="ld-rolar"><table class="ld-tab"><thead><tr><th>Loja</th><th class="n">Leads</th><th class="n">Google</th><th class="n">Meta</th><th class="n">Vendas</th></tr></thead><tbody>${lojas.map(([l, v]) => `<tr><td>${esc(l)}</td><td class="n">${fNum.format(v.leads)}</td><td class="n">${fNum.format(v.google)}</td><td class="n">${fNum.format(v.meta)}</td><td class="n">${fNum.format(v.vendas)}</td></tr>`).join("")}</tbody></table></div></div>` : "";
   const lista = ld.itens.map((i) => {
     const c = LD_ORIG[i.origem] || LD_ORIG.sem;
     const camp = i.campanha || i.grupo || i.detalhe
       ? `<div class="ld-camp">${i.campanha ? `<b>${esc(i.campanha)}</b>` : ""}${i.grupo ? `<small>${i.origem === "google" ? "Grupo" : "Conjunto"}: ${esc(i.grupo)}</small>` : ""}${i.detalhe ? `<small>${esc(i.detalhe)}</small>` : ""}</div>`
-      : `<small>${i.quem === "loja" ? "Conversa iniciada pela loja" : "Sem campanha identificada"}</small>`;
+      : `<small>Campanha não identificada</small>`;
     return `<div class="ld-lin">
       <div class="a-ent"><b class="num">${esc(ldData(i.entrada))}</b></div>
       <div class="a-loj">${esc(i.loja || "—")}${i.intencao ? `<small>${esc(i.intencao)}</small>` : ""}</div>
-      <div class="a-ori"><span class="ld-or" style="--c:${c.cor}"><i></i>${c.nome}</span>${ldComoLigou(i) ? `<small>${esc(ldComoLigou(i))}</small>` : ""}${i.quem === "loja" ? `<span class="ld-tag">Iniciada pela loja</span>` : ""}</div>
+      <div class="a-ori"><span class="ld-or" style="--c:${c.cor}"><i></i>${c.nome}</span>${ldComoLigou(i) ? `<small>${esc(ldComoLigou(i))}</small>` : ""}</div>
       <div class="a-cmp">${camp}</div>
       <div class="a-res">${ldResultado(i)}</div>
       <div class="a-lnk">${i.url ? `<a class="ld-link" href="${esc(i.url)}" target="_blank" rel="noopener">Duotalk ↗</a>` : ""}</div>
@@ -1476,20 +1471,19 @@ function desenharLeads() {
   $("ldCorpo").innerHTML = `<div class="leads">
     ${blocos}
     <div class="ld-dupla">
-      <div class="ld-caixa"><h3>Por origem</h3><div class="ld-rolar"><table class="ld-tab"><thead><tr><th>Origem</th><th class="n">Conversas</th><th class="n">Cliques no site</th><th class="n">Chegaram</th><th class="n">Encerradas</th><th class="n">Vendas</th></tr></thead><tbody>${linhasOrig}</tbody></table></div></div>
+      <div class="ld-caixa"><h3>Por origem</h3><div class="ld-rolar"><table class="ld-tab"><thead><tr><th>Origem</th><th class="n">Leads</th><th class="n">Cliques no site</th><th class="n">Chegaram</th><th class="n">Encerradas</th><th class="n">Vendas</th></tr></thead><tbody>${linhasOrig}</tbody></table></div></div>
       ${tabLojas}
     </div>
-    <div class="ld-caixa"><h3>Leads (${fNum.format(d.total_itens || 0)})</h3>
-      ${ld.itens.length ? `<div class="ld-lista"><div class="ld-cab"><div>Entrada</div><div>Loja</div><div>Origem</div><div>Campanha</div><div>Resultado</div><div></div></div>${lista}</div>` : `<div class="vazio">Nenhum lead com esses filtros no período.</div>`}
+    <div class="ld-caixa"><h3>Leads de tráfego pago (${fNum.format(d.total_itens || 0)})</h3>
+      ${ld.itens.length ? `<div class="ld-lista"><div class="ld-cab"><div>Entrada</div><div>Loja</div><div>Origem</div><div>Campanha</div><div>Resultado</div><div></div></div>${lista}</div>` : `<div class="vazio">Nenhum lead de tráfego pago com esses filtros no período.</div>`}
       ${falta > 0 ? `<div class="ld-mais"><button class="btn-sec" type="button" id="ldMais">Mostrar mais ${fNum.format(Math.min(falta, d.por_pagina || 100))} (faltam ${fNum.format(falta)})</button></div>` : ""}
     </div>
-    <p class="ld-nota">Conversas = aberturas nos bots de vendas da marca na Duotalk (os testes ficam de fora). "Chegaram" = cliques no WhatsApp do site que viraram conversa, ligados pelo código no fim da mensagem ou, se o cliente apagou o código, pelo horário e pela loja. Sem nome e sem telefone: para ver a conversa, abra na Duotalk. Rastreio desde 17/12/2026; os cliques do site, desde 22/12/2026.</p>
+    <p class="ld-nota">Só leads de tráfego pago que chegaram na Duotalk: Google Ads (clique no WhatsApp do site com UTM do Google ou gclid), Meta · mensagem (anúncio que abre o WhatsApp, pelo ID do anúncio) e Meta · site (clique no WhatsApp do site com UTM do Meta, utm_medium=paid). Formulário do Meta ainda não entra. O clique do site é ligado à conversa pelo código no fim da mensagem ou, se o cliente apagou o código, pelo horário e pela loja. Sem nome e sem telefone: para ver a conversa, abra na Duotalk. Rastreio desde 17/12/2026 (Meta mensagem) e 22/12/2026 (site).</p>
   </div>`;
 }
 $("leads").addEventListener("click", (e) => {
-  const o = e.target.closest("[data-ld-origem]"), q = e.target.closest("[data-ld-quem]");
+  const o = e.target.closest("[data-ld-origem]");
   if (o) { ld.origem = o.dataset.ldOrigem; desenharLeadsBase(); desenharLeads(); carregarLeads(true); }
-  else if (q) { ld.quem = q.dataset.ldQuem; desenharLeadsBase(); desenharLeads(); carregarLeads(true); }
   else if (e.target.closest("#ldMais")) carregarLeads(false);
   else if (e.target.closest("#ldAtualizar")) carregarLeads(true, true);
 });
