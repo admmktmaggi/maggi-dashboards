@@ -499,8 +499,8 @@
         <label class="rot">Plataforma
           <select id="fPlat" class="campo">
             <option value="todas">Todas</option>
-            <option value="google">Google Ads</option>
             <option value="meta">Meta Ads</option>
+            <option value="google">Google Ads</option>
             <option value="organico">Instagram</option>
           </select>
         </label>
@@ -560,7 +560,8 @@ const FUSO = "America/Sao_Paulo";
 const fBRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const fNum = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const fPct = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
-const PLATS = ["google", "meta", "organico"];
+// Ordem das plataformas em todo o painel: Meta, depois Google (pedido do Murilo, 22/12)
+const PLATS = ["meta", "google", "organico"];
 const NOME_PLAT = { google: "Google Ads", meta: "Meta Ads", organico: "Instagram" };
 document.querySelectorAll(".nomePainel").forEach((e) => (e.textContent = CONFIG.nome));
 
@@ -782,7 +783,7 @@ function desenharInicio() {
   $("notaPeriodo").textContent = `${PERIODOS[periodo].desc} (${dataBR(jan.atual[0])}${jan.atual[0] !== jan.atual[1] ? ` a ${dataBR(jan.atual[1])}` : ""})${faltam ? ` · buscando ${faltam} dash${faltam > 1 ? "es" : ""}…` : ""}`;
   if (!marcas.length) { $("grade").innerHTML = `<div class="vazio">Nenhuma marca cadastrada ainda. Vá em <b>Marcas</b> e clique em <b>+ Nova marca</b>.</div>`; return; }
   if (!lista.length) { $("grade").innerHTML = `<div class="vazio">Nenhuma marca com esse filtro.</div>`; return; }
-  // Lista: uma coluna por plataforma (Google | Meta | Instagram), alinhada entre as marcas
+  // Lista: uma coluna por plataforma (Meta | Google | Instagram), alinhada entre as marcas
   const colunas = PLATS.filter((p) => (filtroPlat === "todas" || p === filtroPlat) && lista.some((m) => m[p]));
   $("grade").style.setProperty("--cols", Math.max(1, colunas.length));
   $("grade").innerHTML = lista.map((m) => {
@@ -833,7 +834,7 @@ async function buscarGestao(m, p, fresco = false) {
 }
 async function carregarGestao(fresco = false) {
   gestEm = Date.now();
-  await Promise.all(ativas().flatMap((m) => ["google", "meta"].filter((p) => m[p]).flatMap((p) => [buscarGestao(m, p, fresco), buscarCampanhas(m, p, fresco)])));
+  await Promise.all(ativas().flatMap((m) => ["meta", "google"].filter((p) => m[p]).flatMap((p) => [buscarGestao(m, p, fresco), buscarCampanhas(m, p, fresco)])));
 }
 
 /* ---------- Campanhas no ar por tipo (quadrinho no canto do card) ----------
@@ -1050,7 +1051,7 @@ try { matchMedia("(min-width: 901px)").addEventListener("change", (e) => { if (e
    A lista vem do worker de cada dash (/gestao/contas): no Google, as contas do MCC da Maggi que o robô enxerga;
    no Meta, as contas compartilhadas com o usuário do sistema. Ao salvar, o worker liga a conta (/gestao/clientes)
    e devolve o código; o dash abre na página única (dash/<plataforma>/?c=<código>). Pede a senha da equipe. */
-const PLAT_CONTA = ["google", "meta"];
+const PLAT_CONTA = ["meta", "google"];
 const BASE_SITE = new URL("../", location.href).href; // .../maggi-dashboards/
 const urlDash = (p, codigo, fixo) => (fixo ? `${BASE_SITE}${codigo}/` : `${BASE_SITE}dash/${p}/?c=${encodeURIComponent(codigo)}`);
 const NOME_STATUS = { ENABLED: ["Ativa", "ok"], CANCELED: ["Cancelada", ""], CANCELLED: ["Cancelada", ""], SUSPENDED: ["Suspensa", ""], CLOSED: ["Encerrada", ""], DISABLED: ["Desativada", ""], UNSETTLED: ["Pagamento pendente", ""], PENDING_CLOSURE: ["Encerrando", ""] };
@@ -1163,7 +1164,7 @@ function irInicio() {
   desenharInicio(); carregarPeriodo(periodo);
   // Saldo e verba: na primeira vez, a cada 10 min, e de novo na marca que acabou de ser aberta (pode ter mudado a verba lá dentro)
   if (!gestEm || Date.now() - gestEm > 10 * 60 * 1000) carregarGestao();
-  else if (voltouDe) for (const p of ["google", "meta"]) if (voltouDe[p]) { buscarGestao(voltouDe, p); buscarCampanhas(voltouDe, p); }
+  else if (voltouDe) for (const p of ["meta", "google"]) if (voltouDe[p]) { buscarGestao(voltouDe, p); buscarCampanhas(voltouDe, p); }
   voltouDe = null;
 }
 function irMarcas() {
@@ -1385,7 +1386,7 @@ $("formMarca").addEventListener("submit", async (e) => {
     marcas = j.marcas;
     for (const k of Object.keys(cache)) for (const c of Object.keys(cache[k])) if (c.startsWith(`${j.marca.id}:`)) delete cache[k][c];
     fecharForm(); desenharMarcas(); aviso(`${j.marca.nome} salva ✓`);
-    for (const p of ["google", "meta"]) { delete GEST[`${j.marca.id}:${p}`]; if (j.marca[p]) buscarGestao(j.marca, p); }
+    for (const p of ["meta", "google"]) { delete GEST[`${j.marca.id}:${p}`]; if (j.marca[p]) buscarGestao(j.marca, p); }
   } catch (er) { erro.textContent = er.message; erro.hidden = false; $("salvarForm").disabled = false; }
 });
 
