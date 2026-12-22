@@ -344,6 +344,25 @@
   .ld-mais { display: flex; justify-content: center; padding-top: 12px; }
   .ld-nota { color: var(--cinza); font-size: 12.5px; margin: 0 2px; }
   .ld-rot { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--cinza); min-width: 0; }
+  .ld-cab-caixa { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .ld-cab-caixa h3 { margin: 0; }
+  .ld-mini { min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--linha); background: transparent; color: var(--cinza); font-weight: 600; font-size: 13px; cursor: pointer; }
+  .ld-mini:hover { color: var(--acento); border-color: var(--acento); }
+  .ld-camps { display: grid; font-size: 13.5px; }
+  .ld-cp-l { display: grid; grid-template-columns: minmax(0, 1fr) 70px 82px 90px 66px; gap: 8px; align-items: center; padding: 9px 6px; border-bottom: 1px solid var(--linha); }
+  .ld-cp-l .n { text-align: right; font-variant-numeric: tabular-nums; }
+  .ld-cp-cab { font-size: 12px; font-weight: 700; color: var(--cinza); padding-top: 2px; }
+  .ld-cp > summary { list-style: none; cursor: pointer; }
+  .ld-cp > summary::-webkit-details-marker { display: none; }
+  .ld-cp > summary:hover { background: var(--sup2); }
+  .ld-cp-nome { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .ld-cp-nome > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+  .ld-cp-nome small { display: block; color: var(--cinza); font-size: 12px; font-weight: 400; }
+  .ld-seta { flex: none; color: var(--cinza); font-size: 11px; transition: transform .15s; }
+  .ld-cp[open] .ld-seta { transform: rotate(90deg); }
+  .ld-gr { background: #FAFBFD; color: var(--cinza); font-size: 13px; padding-top: 7px; padding-bottom: 7px; }
+  .ld-gr .ld-cp-nome { display: block; padding-left: 38px; color: var(--texto); }
+  .ld-mais { align-items: center; gap: 12px; }
 
   /* ===== Celular: tudo cabe na largura da tela, sem rolagem para o lado ===== */
   @media (max-width: 900px) {
@@ -369,6 +388,9 @@
     .ld-seg { width: 100%; }
     .ld-tab { font-size: 12.5px; } .ld-tab th, .ld-tab th.n { white-space: normal; } .ld-tab .ld-or { white-space: normal; } .ld-tab td, .ld-tab th { padding: 6px 4px; } .ld-tab .ld-sub { display: none; }
     .ld-caixa { padding: 12px 10px; }
+    .ld-cp-l { grid-template-columns: minmax(0, 1fr) 48px 52px 52px; gap: 6px; padding: 9px 2px; }
+    .ld-cp-l .ld-enc { display: none; }
+    .ld-gr .ld-cp-nome { padding-left: 24px; }
   }
   @media (max-width: 520px) {
     .topo-logo { display: none; }
@@ -1331,7 +1353,8 @@ const LD_ORIG = {
 const LD_ORDEM = ["google", "meta_msg", "meta_site"];
 const LD_FILTRO_ORIG = { todas: null, google: ["google"], meta_msg: ["meta_msg"], meta_site: ["meta_site"] };
 const LD_PERIODOS = [["hoje", "Hoje"], ["ontem", "Ontem"], ["7", "Últimos 7 dias"], ["30", "Últimos 30 dias"], ["mes", "Este mês"], ["mesant", "Mês passado"], ["datas", "Escolher datas"]];
-const ld = { marca: null, per: "7", de: "", ate: "", loja: "", origem: "todas", dados: null, itens: [], carregando: false, pedido: 0 };
+const LD_POR_PAGINA = 10;
+const ld = { marca: null, per: "mes", de: "", ate: "", loja: "", origem: "todas", dados: null, itens: [], carregando: false, pedido: 0, abertas: new Set() };
 const fHora = new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const ldData = (ms) => (ms ? fHora.format(new Date(ms)).replace(",", "") : "");
 const ldTempo = (min) => { if (min == null) return ""; if (min < 60) return `${min} min`; if (min < 1440) return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`; return `${Math.floor(min / 1440)} d ${Math.floor((min % 1440) / 60)} h`; };
@@ -1372,7 +1395,7 @@ function desenharLeadsBase() {
 }
 async function carregarLeads(doZero, fresco) {
   const [de, ate] = ldIntervalo();
-  const q = new URLSearchParams({ marca: ld.marca, de, ate, origem: ld.origem, offset: doZero ? 0 : ld.itens.length });
+  const q = new URLSearchParams({ marca: ld.marca, de, ate, origem: ld.origem, offset: doZero ? 0 : ld.itens.length, limite: LD_POR_PAGINA });
   if (ld.loja) q.set("loja", ld.loja);
   if (fresco) q.set("fresco", "1");
   const meu = ++ld.pedido; ld.carregando = true;
@@ -1453,6 +1476,23 @@ function desenharLeads() {
   }).join("");
   const lojas = Object.entries(t.porLoja).sort((a, b) => b[1].leads - a[1].leads);
   const tabLojas = lojas.length ? `<div class="ld-caixa"><h3>Por loja</h3><div class="ld-rolar"><table class="ld-tab"><thead><tr><th>Loja</th><th class="n">Leads</th><th class="n">Google</th><th class="n">Meta</th><th class="n">Vendas</th></tr></thead><tbody>${lojas.map(([l, v]) => `<tr><td>${esc(l)}</td><td class="n">${fNum.format(v.leads)}</td><td class="n">${fNum.format(v.google)}</td><td class="n">${fNum.format(v.meta)}</td><td class="n">${fNum.format(v.vendas)}</td></tr>`).join("")}</tbody></table></div></div>` : "";
+  const camps = d.por_campanha || [];
+  const pctDe = (a, b) => (b ? `${fPct.format((100 * a) / b)}%` : "—");
+  const tabCamps = `<div class="ld-caixa">
+      <div class="ld-cab-caixa"><h3>Por campanha</h3>${camps.length ? `<button type="button" class="ld-mini" id="ldAbrirTodas">${camps.every((c) => ld.abertas.has(c.plataforma + "|" + c.campanha)) ? "Fechar todas" : "Abrir todas"}</button>` : ""}</div>
+      ${camps.length ? `<div class="ld-camps">
+        <div class="ld-cp-l ld-cp-cab"><span>Campanha · clique para ver os ${ld.origem === "google" ? "grupos" : ld.origem.startsWith("meta") ? "conjuntos" : "grupos e conjuntos"}</span><span class="n">Leads</span><span class="n">% do total</span><span class="n ld-enc">Encerradas</span><span class="n">Vendas</span></div>
+        ${camps.map((c) => {
+          const k = c.plataforma + "|" + c.campanha, cor = c.plataforma === "google" ? LD_ORIG.google.cor : LD_ORIG.meta_msg.cor;
+          const nomeG = c.plataforma === "google" ? ["grupo", "grupos"] : ["conjunto", "conjuntos"];
+          return `<details class="ld-cp" data-k="${esc(k)}"${ld.abertas.has(k) ? " open" : ""}>
+            <summary class="ld-cp-l"><span class="ld-cp-nome"><span class="ld-seta" aria-hidden="true">▸</span><span class="ld-or" style="--c:${cor}"><i></i></span><span><b>${esc(c.campanha)}</b><small>${c.plataforma === "google" ? "Google Ads" : "Meta"} · ${c.grupos.length} ${c.grupos.length === 1 ? nomeG[0] : nomeG[1]}</small></span></span>
+              <span class="n"><b>${fNum.format(c.n)}</b></span><span class="n">${pctDe(c.n, t.leads)}</span><span class="n ld-enc">${fNum.format(c.encerradas)}</span><span class="n">${fNum.format(c.vendas)}</span></summary>
+            ${c.grupos.map((g) => `<div class="ld-cp-l ld-gr"><span class="ld-cp-nome">${esc(g.grupo)}<small>${pctDe(g.n, c.n)} da campanha</small></span><span class="n">${fNum.format(g.n)}</span><span class="n">${pctDe(g.n, t.leads)}</span><span class="n ld-enc">${fNum.format(g.encerradas)}</span><span class="n">${fNum.format(g.vendas)}</span></div>`).join("")}
+          </details>`;
+        }).join("")}
+      </div>` : `<div class="vazio">Nenhuma campanha com leads no período.</div>`}
+    </div>`;
   const lista = ld.itens.map((i) => {
     const c = LD_ORIG[i.origem] || LD_ORIG.sem;
     const camp = i.campanha || i.grupo || i.detalhe
@@ -1474,9 +1514,10 @@ function desenharLeads() {
       <div class="ld-caixa"><h3>Por origem</h3><div class="ld-rolar"><table class="ld-tab"><thead><tr><th>Origem</th><th class="n">Leads</th><th class="n">Cliques no site</th><th class="n">Chegaram</th><th class="n">Encerradas</th><th class="n">Vendas</th></tr></thead><tbody>${linhasOrig}</tbody></table></div></div>
       ${tabLojas}
     </div>
+    ${tabCamps}
     <div class="ld-caixa"><h3>Leads de tráfego pago (${fNum.format(d.total_itens || 0)})</h3>
       ${ld.itens.length ? `<div class="ld-lista"><div class="ld-cab"><div>Entrada</div><div>Loja</div><div>Origem</div><div>Campanha</div><div>Resultado</div><div></div></div>${lista}</div>` : `<div class="vazio">Nenhum lead de tráfego pago com esses filtros no período.</div>`}
-      ${falta > 0 ? `<div class="ld-mais"><button class="btn-sec" type="button" id="ldMais">Mostrar mais ${fNum.format(Math.min(falta, d.por_pagina || 100))} (faltam ${fNum.format(falta)})</button></div>` : ""}
+      ${falta > 0 ? `<div class="ld-mais"><span class="ld-sub">Mostrando ${fNum.format(ld.itens.length)} de ${fNum.format(d.total_itens || 0)}</span><button class="btn-sec" type="button" id="ldMais">Mostrar mais ${fNum.format(Math.min(falta, LD_POR_PAGINA))}</button></div>` : ""}
     </div>
     <p class="ld-nota">Só leads de tráfego pago que chegaram na Duotalk: Google Ads (clique no WhatsApp do site com UTM do Google ou gclid), Meta · mensagem (anúncio que abre o WhatsApp, pelo ID do anúncio) e Meta · site (clique no WhatsApp do site com UTM do Meta, utm_medium=paid). Formulário do Meta ainda não entra. O clique do site é ligado à conversa pelo código no fim da mensagem ou, se o cliente apagou o código, pelo horário e pela loja. Sem nome e sem telefone: para ver a conversa, abra na Duotalk. Rastreio desde 17/12/2026 (Meta mensagem) e 22/12/2026 (site).</p>
   </div>`;
@@ -1485,13 +1526,23 @@ $("leads").addEventListener("click", (e) => {
   const o = e.target.closest("[data-ld-origem]");
   if (o) { ld.origem = o.dataset.ldOrigem; desenharLeadsBase(); desenharLeads(); carregarLeads(true); }
   else if (e.target.closest("#ldMais")) carregarLeads(false);
+  else if (e.target.closest("#ldAbrirTodas")) {
+    const todas = [...document.querySelectorAll("#leads details.ld-cp")], abrir = !todas.every((x) => x.open);
+    todas.forEach((x) => { x.open = abrir; abrir ? ld.abertas.add(x.dataset.k) : ld.abertas.delete(x.dataset.k); });
+    e.target.closest("#ldAbrirTodas").textContent = abrir ? "Fechar todas" : "Abrir todas";
+  }
   else if (e.target.closest("#ldAtualizar")) carregarLeads(true, true);
 });
 $("leads").addEventListener("change", (e) => {
-  if (e.target.id === "ldPer") { ld.per = e.target.value; if (ld.per === "datas") { const [a, b] = ldIntervalo(); ld.de = a; ld.ate = b; } desenharLeadsBase(); desenharLeads(); carregarLeads(true); }
+  if (e.target.id === "ldPer") { const [a, b] = ldIntervalo(); ld.per = e.target.value; if (ld.per === "datas") { ld.de = a; ld.ate = b; } desenharLeadsBase(); desenharLeads(); carregarLeads(true); }
   else if (e.target.id === "ldDe" || e.target.id === "ldAte") { ld.de = $("ldDe").value; ld.ate = $("ldAte").value; if (ld.de && ld.ate && ld.de <= ld.ate) carregarLeads(true); }
   else if (e.target.id === "ldLoja") { ld.loja = e.target.value; carregarLeads(true); }
 });
+$("leads").addEventListener("toggle", (e) => {
+  const d = e.target; if (!d.matches || !d.matches("details.ld-cp")) return;
+  d.open ? ld.abertas.add(d.dataset.k) : ld.abertas.delete(d.dataset.k);
+  const b = $("ldAbrirTodas"); if (b) b.textContent = [...document.querySelectorAll("#leads details.ld-cp")].every((x) => x.open) ? "Fechar todas" : "Abrir todas";
+}, true);
 
 async function iniciar() {
   if (!token.get()) { $("login").hidden = false; $("app").hidden = true; $("senha").focus(); return; }
