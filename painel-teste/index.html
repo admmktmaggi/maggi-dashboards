@@ -1,0 +1,1517 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<!-- maximum-scale=1: o iPhone não dá zoom sozinho ao tocar num campo (o zoom deixava rolagem para o lado) -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/png" href="../assets/favicon.png">
+<link rel="apple-touch-icon" href="../assets/favicon.png">
+<title>Painel de Performance · Maggi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* ===== Cores e letras do painel (troque aqui pela identidade da Magi) ===== */
+  :root {
+    --fundo: #F3F5F9;      /* fundo da página (claro) */
+    --sup: #FFFFFF;        /* cartões */
+    --sup2: #F1F4F9;       /* campos, linhas internas */
+    --linha: #E1E6EE;
+    --texto: #171717;
+    --cinza: #5B6676;
+    --acento: #1473E6;     /* azul Empresas Maggi */
+    --acento-txt: #FFFFFF;
+    --acento-suave: #E8F1FD;
+    --bom: #0B8043;
+    --alerta: #A15C00;
+    --ruim: #D93025;
+    --raio: 14px;
+    --sombra: 0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.04);
+    --letra: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; overflow-x: clip; max-width: 100%; }
+  body { background: var(--fundo); color: var(--texto); font: 15px/1.45 var(--letra); -webkit-font-smoothing: antialiased; }
+  button, input, select { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* Botões e campos */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--acento); color: var(--acento-txt); font-weight: 700; cursor: pointer; text-decoration: none; white-space: nowrap; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .btn-sec { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--linha); background: transparent; color: var(--texto); font-weight: 600; cursor: pointer; text-decoration: none; white-space: nowrap; }
+  .btn-sec:hover { border-color: var(--acento); color: var(--acento); }
+  .btn:hover:not(:disabled) { filter: brightness(1.07); }
+  .btn-perigo { border-color: rgba(240,96,93,.45); color: var(--ruim); }
+  .campo { width: 100%; min-height: 42px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--linha); background: var(--sup2); color: var(--texto); }
+  .campo:focus, .btn:focus-visible, .btn-sec:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+  label.rot { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--cinza); min-width: 0; }
+  .dica { font-size: 12.5px; color: var(--cinza); font-weight: 400; }
+
+  /* Login */
+  .login { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; }
+  .login-caixa { width: min(380px, 100%); background: var(--sup); border: 1px solid var(--linha); border-radius: 20px; padding: 28px 24px; display: grid; gap: 16px; box-shadow: 0 12px 32px rgba(16,24,40,.08); border-top: 4px solid var(--acento); }
+  .login-logo { height: 58px; width: auto; justify-self: start; }
+  .login-caixa h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -.01em; }
+  .login-caixa p { margin: 0; color: var(--cinza); }
+  .erro { color: var(--ruim); font-size: 14px; }
+
+  /* Topo */
+  .topo { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 12px 22px; background: rgba(255,255,255,.94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--linha); border-top: 3px solid var(--acento); }
+  .topo-tit { flex: 1; min-width: 0; display: grid; }
+  .topo-tit b { font-size: 18px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topo-tit small { color: var(--cinza); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topo-nav { display: flex; gap: 4px; }
+  .topo-nav button { min-height: 38px; padding: 0 14px; border-radius: 999px; border: 0; background: transparent; color: var(--cinza); font-weight: 600; cursor: pointer; }
+  .topo-nav button[aria-current="page"] { background: var(--acento-suave); color: var(--acento); }
+  .topo-logo { height: 34px; width: auto; display: block; flex: none; }
+  .ico { min-width: 40px; min-height: 40px; border-radius: 999px; border: 1px solid var(--linha); background: transparent; color: var(--texto); cursor: pointer; font-size: 18px; line-height: 1; }
+
+  .conteudo { padding: 22px; max-width: 1400px; margin: 0 auto; min-width: 0; }
+
+  /* Filtros */
+  .fbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 18px; }
+  .fbar .rot { flex: 0 1 190px; }
+  .fbar .rot.busca { flex: 1 1 220px; }
+  .fbar .acoes { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+  .atualizado { color: var(--cinza); font-size: 13px; }
+
+  /* Resumo */
+  .resumo { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 8px; }
+  .bloco { background: var(--sup); border: 1px solid var(--linha); border-radius: var(--raio); padding: 16px 18px; min-width: 0; box-shadow: var(--sombra); }
+  .bloco span { display: block; color: var(--cinza); font-size: 13px; font-weight: 600; }
+  .bloco b { display: block; font-size: 26px; font-weight: 800; letter-spacing: -.02em; margin-top: 4px; overflow-wrap: anywhere; }
+  .bloco small { display: block; color: var(--cinza); font-size: 12.5px; margin-top: 2px; }
+  .nota { color: var(--cinza); font-size: 13px; margin: 6px 2px 18px; }
+
+  /* Cards das marcas */
+  .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 14px; }
+  .marca { position: relative; display: grid; align-content: start; gap: 12px; background: var(--sup); border: 1px solid var(--linha); border-radius: var(--raio); padding: 16px 16px 14px 22px; min-width: 0; overflow: hidden; box-shadow: var(--sombra); cursor: pointer; text-align: left; width: 100%; color: inherit; }
+  .marca::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--cor, var(--linha)); }
+  .marca:hover { border-color: #B9C6D8; box-shadow: 0 4px 14px rgba(16,24,40,.08); }
+  .marca:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+  .m-topo { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .m-sigla { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 18px; background: var(--cor, var(--sup2)); color: var(--cor-txt, #fff); }
+  .m-nome { flex: 1; min-width: 0; }
+  /* Logo da marca: logo branco num quadro com a cor da marca (ou fundo branco para logo colorido) */
+  .m-logo { flex: none; width: 76px; height: 46px; border-radius: 12px; display: grid; place-items: center; padding: 7px 10px; background: #4C5155; }
+  .m-logo img { max-width: 100%; max-height: 100%; display: block; object-fit: contain; }
+  .m-logo.claro { border: 1px solid var(--linha); }
+  .m-logo.grande { width: 132px; height: 76px; padding: 12px 16px; border-radius: 14px; }
+  .topo-marca { display: flex; }
+  .topo-marca .m-logo { width: 64px; height: 38px; padding: 6px 8px; border-radius: 10px; }
+  .logo-campo .logo-atual { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .logo-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 8px; max-height: 196px; overflow-y: auto; padding: 2px; }
+  .logo-op { height: 46px; border-radius: 10px; border: 2px solid transparent; display: grid; place-items: center; padding: 6px 8px; cursor: pointer; }
+  .logo-op img { max-width: 100%; max-height: 100%; display: block; object-fit: contain; pointer-events: none; }
+  .logo-op[aria-pressed="true"] { border-color: var(--texto); box-shadow: 0 0 0 2px #fff inset; }
+  .logo-op:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+  .logo-acoes { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+  .m-nome b { display: block; font-size: 19px; font-weight: 800; letter-spacing: -.01em; overflow-wrap: anywhere; }
+  .m-nome small { color: var(--cinza); font-size: 13px; }
+  .estado { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--linha); }
+  /* Quadrinho de campanhas no ar (canto do card): Meta | Google × VJ, VD, Pós */
+  .camp { flex: none; display: flex; margin-left: auto; align-self: flex-start; font-size: 12px; line-height: 1.15; color: var(--cinza); }
+  .camp-col { display: grid; gap: 4px; padding: 0 11px; align-content: start; }
+  .camp-col:first-child { padding-left: 0; } .camp-col:last-child { padding-right: 0; }
+  .camp-col + .camp-col { border-left: 1px solid var(--linha); }
+  .camp-tit { font-weight: 700; color: var(--texto); margin-bottom: 1px; }
+  .camp-l { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; }
+  .camp-pt { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--linha); }
+  .tipos-op { display: flex; flex-wrap: wrap; gap: 10px 22px; }
+  .camp-pt.sim { background: var(--bom); } .camp-pt.nao { background: var(--ruim); }
+  .estado.ok { background: var(--bom); } .estado.at { background: var(--alerta); } .estado.er { background: var(--ruim); }
+  .plat { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--linha); min-width: 0; }
+  .p-nome { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; }
+  .p-nome b { font-size: 14px; font-weight: 700; }
+  .st { font-size: 12px; font-weight: 600; color: var(--cinza); }
+  .st.ok { color: var(--bom); } .st.at { color: var(--alerta); } .st.er { color: var(--ruim); }
+  .p-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; min-width: 0; }
+  .p-nums div { min-width: 0; }
+  .p-nums span { display: block; font-size: 11px; color: var(--cinza); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .p-nums b { display: block; font-size: 14.5px; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
+  .var { display: block; font-size: 11px; font-weight: 600; color: var(--cinza); }
+  .var.sobe-bom, .var.desce-bom { color: var(--bom); } .var.sobe-ruim, .var.desce-ruim { color: var(--ruim); }
+  .carregando { color: var(--cinza); font-size: 13px; }
+  .vazio { color: var(--cinza); padding: 28px; text-align: center; border: 1px dashed var(--linha); border-radius: var(--raio); }
+
+  /* Tela da marca (dash embutido) */
+  .abas { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+  .abas button { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--linha); background: transparent; color: var(--cinza); font-weight: 700; cursor: pointer; }
+  .abas button[aria-pressed="true"] { background: var(--acento); color: var(--acento-txt); border-color: transparent; }
+  .abas .btn-sec { margin-left: auto; }
+  .dash-moldura { border: 1px solid var(--linha); border-radius: var(--raio); overflow: hidden; background: var(--sup); }
+  #dash { display: block; width: 100%; height: calc(100dvh - 170px); min-height: 560px; border: 0; background: var(--fundo); }
+
+  /* Tela Marcas (cadastro) */
+  .cab-marcas { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .cab-marcas p { margin: 0; color: var(--cinza); max-width: 640px; }
+  .linha-marca { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px; background: var(--sup); border: 1px solid var(--linha); border-radius: var(--raio); margin-bottom: 10px; min-width: 0; }
+  .linha-marca .m-nome { flex: 1 1 200px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--sup2); color: var(--cinza); white-space: nowrap; }
+  .chip.on { color: var(--texto); }
+  .chave { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--cinza); cursor: pointer; }
+  .chave input { width: 18px; height: 18px; accent-color: var(--acento); }
+
+  /* Janela (nova marca / editar) */
+  .modal { position: fixed; inset: 0; z-index: 50; background: rgba(15,23,42,.45); display: grid; place-items: center; padding: 16px; }
+  .janela { box-shadow: 0 20px 50px rgba(16,24,40,.2); width: min(620px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; background: var(--sup); border: 1px solid var(--linha); border-radius: 18px; padding: 22px; display: grid; gap: 16px; }
+  .janela h2 { margin: 0; font-size: 20px; font-weight: 800; }
+  .dupla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .cor-linha { display: flex; gap: 8px; } .cor-linha input[type=color] { width: 48px; min-width: 48px; height: 42px; padding: 2px; border-radius: 10px; border: 1px solid var(--linha); background: var(--sup2); }
+  fieldset { border: 1px solid var(--linha); border-radius: 12px; padding: 14px; margin: 0; display: grid; gap: 12px; min-width: 0; }
+  legend { padding: 0 6px; font-weight: 700; }
+  .rodape-janela { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .rodape-janela .direita { margin-left: auto; display: flex; gap: 8px; }
+  .confirmar { background: rgba(240,96,93,.08); border: 1px solid rgba(240,96,93,.35); border-radius: 12px; padding: 12px 14px; display: grid; gap: 10px; }
+
+  .aviso { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 60; background: var(--acento); color: var(--acento-txt); font-weight: 600; padding: 12px 18px; border-radius: 12px; box-shadow: 0 10px 30px rgba(16,24,40,.18); max-width: calc(100vw - 32px); width: max-content; text-align: center; }
+
+  /* Visão do gestor nos cards: pendências, saldo e verba do mês */
+  .marca.at { border-color: rgba(161,92,0,.55); }
+  .marca.er { border-color: rgba(217,48,37,.65); box-shadow: 0 0 0 1px rgba(217,48,37,.2), var(--sombra); }
+  .pend { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; padding: 9px 12px; border-radius: 10px; font-size: 13px; line-height: 1.4; background: #FFF7E6; border: 1px solid rgba(161,92,0,.35); color: #7A4500; }
+  .pend.er { background: #FDECEA; border-color: rgba(217,48,37,.45); color: #A3241B; }
+  .pend b { font-weight: 800; }
+  .pend button { border: 0; background: none; padding: 0; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; text-align: left; }
+  .pend .sep { opacity: .6; }
+  .gst { display: grid; gap: 7px; margin-top: 2px; padding: 10px 12px; border-radius: 10px; background: var(--sup2); border: 1px solid var(--linha); font-size: 13px; min-width: 0; }
+  .gst.alerta { background: #FDECEA; border-color: rgba(217,48,37,.4); }
+  .gst-lin { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; justify-content: space-between; min-width: 0; }
+  .gst b { font-weight: 700; }
+  .gst .bom { color: var(--bom); } .gst .ruim { color: var(--ruim); } .gst .sobra { color: #B26A00; }
+  .gst small { color: var(--cinza); font-size: 12px; }
+  .gst-acoes { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  .gst-acoes button, .gst-acoes a, .gst-lin button { border: 0; background: none; padding: 0; color: var(--acento); font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; }
+  .gst-acoes button:hover, .gst-acoes a:hover, .gst-lin button:hover { text-decoration: underline; }
+  .gst-sep { border-top: 1px dashed var(--linha); }
+  .gst-aviso { color: var(--ruim); font-weight: 700; }
+  .gst-barra { position: relative; height: 8px; border-radius: 99px; background: #E3E8F0; margin: 2px 0; }
+  .gst-barra i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; }
+  .gst-barra .proj { background: repeating-linear-gradient(-45deg, rgba(20,115,230,.5) 0 4px, rgba(20,115,230,.18) 4px 8px); }
+  .gst-barra.sobra .proj { background: repeating-linear-gradient(-45deg, rgba(178,106,0,.55) 0 4px, rgba(178,106,0,.18) 4px 8px); }
+  .gst-barra.passa .proj { background: repeating-linear-gradient(-45deg, rgba(217,48,37,.6) 0 4px, rgba(217,48,37,.2) 4px 8px); }
+  .gst-barra .gasto { background: var(--acento); }
+  /* Verba do mês (enxuto): gasto | verba, ritmo em verde (bate ou passa) ou vermelho (fica abaixo), barra e saldo */
+  .gst-nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .gst-nums span { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--cinza); white-space: nowrap; }
+  .gst-nums b { display: block; font-size: 14.5px; }
+  .gst-nums button { border: 0; background: none; padding: 0 2px; font-size: 12px; line-height: 1; cursor: pointer; opacity: .75; }
+  .gst-nums button:hover { opacity: 1; }
+  .gst-ritmo { font-size: 13px; font-weight: 600; }
+  .gst-ritmo.bom { color: var(--bom); } .gst-ritmo.ruim { color: var(--ruim); } .gst-ritmo.alto { color: #C65A00; }
+  .gst-barra.acima .proj { background: repeating-linear-gradient(-45deg, rgba(198,90,0,.6) 0 4px, rgba(198,90,0,.2) 4px 8px); }
+  .gst-barra.bate .proj { background: repeating-linear-gradient(-45deg, rgba(24,128,56,.55) 0 4px, rgba(24,128,56,.18) 4px 8px); }
+  .gst-barra.abaixo .proj { background: repeating-linear-gradient(-45deg, rgba(217,48,37,.6) 0 4px, rgba(217,48,37,.2) 4px 8px); }
+  /* Cards ou Lista */
+  .vista { display: inline-flex; padding: 2px; border: 1px solid var(--linha); border-radius: 999px; background: var(--sup); }
+  .vista button { border: 0; background: none; padding: 6px 12px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 600; color: var(--cinza); cursor: pointer; white-space: nowrap; }
+  .vista button[aria-pressed="true"] { background: var(--acento); color: #fff; }
+  .m-lado, .plats { display: grid; gap: 12px; align-content: start; min-width: 0; }
+  .grade.lista { grid-template-columns: 1fr; gap: 10px; }
+  .grade.lista .marca { grid-template-columns: 200px minmax(0, 1fr); align-items: start; gap: 10px 16px; padding: 12px 14px 12px 20px; }
+  .grade.lista .plats { grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); gap: 10px 16px; }
+  .grade.lista .m-topo { flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+  .grade.lista .m-topo .m-nome { order: 3; flex: 1 0 100%; }
+  .grade.lista .m-nome b { font-size: 16px; overflow-wrap: normal; word-break: normal; }
+  .plat-vazia { color: var(--cinza); font-size: 12.5px; align-content: start; }
+  .grade.lista .plat { border-top: 0; padding-top: 0; padding-left: 16px; border-left: 1px solid var(--linha); }
+  .grade.lista .m-logo { width: 64px; height: 40px; padding: 6px 8px; }
+  .grade.lista .m-sigla { width: 38px; height: 38px; font-size: 16px; }
+  .fbar .acoes { flex-wrap: wrap; }
+  @media (max-width: 1100px) { .grade.lista .plats { grid-template-columns: 1fr; } .grade.lista .plat-vazia { display: none; } }
+  @media (max-width: 900px) {
+    .grade.lista .marca { grid-template-columns: 1fr; }
+    .grade.lista .m-topo { flex-wrap: nowrap; align-items: center; }
+    .grade.lista .m-topo .m-nome { order: 0; flex: 1 1 auto; }
+    .grade.lista .plat { border-left: 0; padding-left: 0; border-top: 1px solid var(--linha); padding-top: 10px; }
+  }
+  .gst-barra .alvo { width: 2px; top: -3px; bottom: -3px; background: #171717; opacity: .7; border-radius: 2px; }
+  .gst-barra .ideal { width: 2px; top: -2px; bottom: -2px; background: rgba(23,23,23,.35); border-radius: 2px; }
+  .bloco.atencao { border-color: rgba(217,48,37,.45); }
+  .bloco.atencao b { color: var(--ruim); }
+  .opcoes-radio { display: grid; gap: 8px; }
+  .opcoes-radio label { display: flex; gap: 8px; align-items: center; font-weight: 600; cursor: pointer; }
+  .lista-g { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13.5px; }
+  .lista-g li { padding: 8px 10px; border-radius: 8px; background: var(--sup2); }
+  .link-sec { border: 0; background: none; padding: 0; color: var(--acento); font: inherit; font-weight: 700; cursor: pointer; justify-self: start; }
+
+  /* ===== Menu lateral (Visão geral e Clientes) ===== */
+  #app:not([hidden]) { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100dvh; }
+  .principal { min-width: 0; }
+  .lateral { position: sticky; top: 0; height: 100dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; padding: 20px 14px 16px; background: var(--sup); border-right: 1px solid var(--linha); border-top: 3px solid var(--acento); }
+  .lat-topo { display: grid; gap: 10px; padding: 0 8px; }
+  .lat-logo { height: 46px; width: auto; justify-self: start; }
+  .lat-sub { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--cinza); }
+  .lat-nav { display: grid; gap: 4px; align-content: start; flex: 1; }
+  .lat-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--texto); font-weight: 600; cursor: pointer; text-align: left; }
+  .lat-item svg { flex: none; width: 18px; height: 18px; color: var(--cinza); }
+  .lat-item:hover { background: var(--sup2); }
+  .lat-item[aria-current="page"] { background: var(--acento-suave); color: var(--acento); box-shadow: inset 3px 0 0 var(--acento); }
+  .lat-item[aria-current="page"] svg { color: var(--acento); }
+  .lat-rot { flex: 1; min-width: 0; }
+  .lat-cont { font-size: 12px; color: var(--cinza); font-weight: 600; }
+  .lat-seta { flex: none; width: 7px; height: 7px; border-right: 2px solid var(--cinza); border-bottom: 2px solid var(--cinza); transform: rotate(45deg); margin: -4px 4px 0 6px; transition: transform .15s; }
+  .lat-item[aria-expanded="false"] .lat-seta { transform: rotate(-45deg); margin-top: 0; }
+  .lat-clientes { display: grid; gap: 6px; padding: 2px 0 6px 12px; }
+  .lat-sel { min-height: 34px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--linha); background: var(--sup2); font-size: 13px; font-weight: 600; }
+  .lat-lista { display: grid; gap: 2px; }
+  .lat-cli { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--texto); font-size: 14px; cursor: pointer; text-align: left; }
+  .lat-cli:hover { background: var(--sup2); }
+  .lat-cli.atual { background: var(--acento-suave); color: var(--acento); font-weight: 700; }
+  .lat-cor { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+  .lat-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lat-badge { flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: grid; place-items: center; font-size: 11.5px; font-weight: 800; background: #F5A623; color: #3D2600; }
+  .lat-badge.er { background: var(--ruim); color: #fff; }
+  .lat-cli .estado { width: 8px; height: 8px; }
+  .lat-vazio { margin: 4px 10px; font-size: 13px; color: var(--cinza); }
+  .lat-gerenciar { justify-self: start; margin-top: 4px; padding: 6px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--cinza); font-size: 13px; font-weight: 600; cursor: pointer; }
+  .lat-gerenciar:hover, .lat-gerenciar[aria-current="page"] { color: var(--acento); background: var(--acento-suave); }
+  .lat-sair { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--cinza); font-weight: 600; cursor: pointer; }
+  .lat-sair:hover { background: var(--sup2); color: var(--texto); }
+  .lat-sair svg { width: 18px; height: 18px; }
+  .menu-btn { display: none; }
+  .lat-fundo { position: fixed; inset: 0; z-index: 44; background: rgba(15,23,42,.4); }
+  .topo { border-top: 0; }
+  @media (max-width: 900px) {
+    #app:not([hidden]) { display: block; }
+    .lateral { position: fixed; z-index: 45; left: 0; top: 0; bottom: 0; height: auto; width: min(290px, 86vw); transform: translateX(-105%); transition: transform .2s ease; box-shadow: 0 0 40px rgba(16,24,40,.2); }
+    .lateral.aberta { transform: none; }
+    .menu-btn { display: inline-grid; place-items: center; flex: none; }
+    .topo { border-top: 3px solid var(--acento); }
+  }
+
+  /* Cadastro: conta de anúncio escolhida numa lista */
+  .conta-area { display: grid; gap: 10px; min-width: 0; }
+  .conta-escolhida { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border-radius: 10px; background: var(--acento-suave); border: 1px solid rgba(20,115,230,.25); min-width: 0; }
+  .conta-escolhida > span { color: var(--acento); font-weight: 800; }
+  .conta-escolhida > div:first-of-type { min-width: 0; flex: 1 1 180px; }
+  .conta-escolhida b { display: block; font-weight: 700; overflow-wrap: anywhere; }
+  .conta-escolhida small { color: var(--cinza); font-size: 12.5px; }
+  .conta-escolhida .acoes { display: flex; flex-wrap: wrap; gap: 6px; }
+  .btn-mini { min-height: 32px; padding: 0 12px; font-size: 13px; }
+  .btn-conectar { justify-self: start; }
+  .conta-lista { display: grid; gap: 6px; max-height: 300px; overflow-y: auto; padding: 2px; }
+  .conta-op { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--linha); background: var(--sup); color: var(--texto); text-align: left; cursor: pointer; min-width: 0; }
+  .conta-op:hover, .conta-op:focus-visible { border-color: var(--acento); }
+  .conta-op { flex-wrap: wrap; }
+  .conta-op .nm { flex: 1 1 150px; min-width: 0; }
+  .conta-op .nm b { display: block; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .conta-op .nm small { color: var(--cinza); font-size: 12px; }
+  .tag { flex: none; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--sup2); color: var(--cinza); white-space: nowrap; }
+  .tag.ok { background: #E6F4EA; color: var(--bom); }
+  .tag.sug { background: var(--acento-suave); color: var(--acento); }
+  .linha-senha { display: flex; flex-wrap: wrap; gap: 8px; }
+  .linha-senha .campo { flex: 1 1 180px; width: auto; }
+
+  /* ===== Aba Leads (conversas reais na Duotalk, por origem) ===== */
+  .leads { display: grid; gap: 14px; min-width: 0; }
+  .leads .fbar { margin-bottom: 0; }
+  .ld-teste { background: #FFF6E0; border: 1px solid #F3D38B; color: #6B4A00; border-radius: 12px; padding: 8px 12px; font-size: 13px; }
+  .ld-seg { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+  .ld-seg button { min-height: 38px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--linha); background: var(--sup); color: var(--cinza); font-weight: 600; cursor: pointer; font-size: 13.5px; }
+  .ld-seg button[aria-pressed="true"] { background: var(--acento-suave); color: var(--acento); border-color: transparent; }
+  .ld-datas { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ld-datas .campo { width: auto; }
+  .ld-resumo { margin: 0; }
+  .ld-caixa { background: var(--sup); border: 1px solid var(--linha); border-radius: var(--raio); box-shadow: var(--sombra); padding: 14px 16px; min-width: 0; }
+  .ld-caixa h3 { margin: 0 0 8px; font-size: 15px; font-weight: 800; }
+  .ld-dupla { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; }
+  .ld-rolar { overflow-x: auto; }
+  .ld-tab { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .ld-tab th { text-align: left; font-size: 12px; color: var(--cinza); font-weight: 700; padding: 6px 8px; border-bottom: 1px solid var(--linha); white-space: nowrap; }
+  .ld-tab td { padding: 8px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  .ld-tab tr:last-child td { border-bottom: 0; }
+  .ld-tab .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ld-tab tfoot td { font-weight: 800; border-top: 1px solid var(--linha); border-bottom: 0; }
+  .ld-or { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; white-space: nowrap; }
+  .ld-or i { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--c); }
+  .ld-lista { display: grid; min-width: 0; }
+  .ld-cab, .ld-lin { display: grid; grid-template-columns: 92px minmax(110px, 1fr) 172px minmax(180px, 2.4fr) minmax(130px, 1.2fr) 96px; gap: 10px; align-items: start; padding: 10px 2px; border-bottom: 1px solid var(--linha); min-width: 0; }
+  .ld-cab { font-size: 12px; font-weight: 700; color: var(--cinza); padding-top: 2px; }
+  .ld-lin:last-child { border-bottom: 0; }
+  .ld-lin > div { min-width: 0; overflow-wrap: anywhere; }
+  .ld-lin small, .ld-sub { display: block; color: var(--cinza); font-size: 12.5px; }
+  .ld-camp b { display: block; font-weight: 700; }
+  .ld-res { font-weight: 700; }
+  .ld-res.venda { color: var(--bom); } .ld-res.perda { color: var(--ruim); } .ld-res.aberto { color: var(--alerta); } .ld-res.outro { color: var(--cinza); }
+  .ld-link { font-weight: 700; color: var(--acento); text-decoration: none; white-space: nowrap; font-size: 13px; }
+  .ld-link:hover { text-decoration: underline; }
+  .ld-tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--sup2); color: var(--cinza); margin-top: 3px; }
+  .ld-mais { display: flex; justify-content: center; padding-top: 12px; }
+  .ld-nota { color: var(--cinza); font-size: 12.5px; margin: 0 2px; }
+  .ld-rot { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--cinza); min-width: 0; }
+
+  /* ===== Celular: tudo cabe na largura da tela, sem rolagem para o lado ===== */
+  @media (max-width: 900px) {
+    .topo { padding: 10px 14px; }
+    .topo-nav button { padding: 0 10px; }
+    .conteudo { padding: 16px 14px; overflow-x: clip; }
+    .resumo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bloco { padding: 12px 14px; } .bloco b { font-size: 20px; }
+    .grade { grid-template-columns: minmax(0, 1fr); }
+    .fbar .rot, .fbar .rot.busca { flex: 1 1 140px; }
+    .fbar .acoes { width: 100%; margin-left: 0; justify-content: space-between; }
+    .dupla { grid-template-columns: minmax(0, 1fr); }
+    .abas .btn-sec { margin-left: 0; }
+    #dash { min-height: 480px; }
+    .topo-tit small { display: none; }
+    .topo-logo { height: 26px; }
+    .m-logo { width: 64px; height: 40px; padding: 6px 8px; }
+    .ld-dupla { grid-template-columns: minmax(0, 1fr); }
+    .ld-cab { display: none; }
+    .ld-lin { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "ent ori" "loj loj" "cmp cmp" "res lnk"; gap: 4px 10px; padding: 12px 2px; }
+    .ld-lin .a-ent { grid-area: ent; } .ld-lin .a-loj { grid-area: loj; } .ld-lin .a-ori { grid-area: ori; text-align: right; }
+    .ld-lin .a-cmp { grid-area: cmp; } .ld-lin .a-res { grid-area: res; } .ld-lin .a-lnk { grid-area: lnk; align-self: end; }
+    .ld-seg { width: 100%; }
+    .ld-tab { font-size: 12.5px; } .ld-tab th, .ld-tab th.n { white-space: normal; } .ld-tab .ld-or { white-space: normal; } .ld-tab td, .ld-tab th { padding: 6px 4px; } .ld-tab .ld-sub { display: none; }
+    .ld-caixa { padding: 12px 10px; }
+  }
+  @media (max-width: 520px) {
+    .topo-logo { display: none; }
+    /* letra 16 nos campos: o iPhone não dá zoom ao tocar */
+    .campo, select.campo, #senha { font-size: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+
+<div id="login" class="login" hidden>
+  <form id="formLogin" class="login-caixa">
+    <img class="login-logo" src="../painel/logo.png" alt="Empresas Maggi" onerror="this.remove()">
+    <h1 class="nomePainel">Painel de Performance</h1>
+    <p>Resultados de Google Ads e Meta Ads das marcas que a gente cuida.</p>
+    <label class="rot">Senha<input id="senha" class="campo" type="password" autocomplete="current-password" required autofocus></label>
+    <button class="btn" type="submit" id="entrar">Entrar</button>
+    <p id="loginErro" class="erro" hidden></p>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <!-- Menu lateral: Visão geral e Clientes (no celular abre pelo ☰) -->
+  <aside class="lateral" id="lateral" aria-label="Menu">
+    <div class="lat-topo"><img class="lat-logo" src="../painel/logo.png" alt="Empresas Maggi" onerror="this.remove()"><span class="lat-sub nomePainel">Painel de Performance</span></div>
+    <nav class="lat-nav" aria-label="Menu principal">
+      <button type="button" class="lat-item" data-ir="inicio" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="lat-rot">Visão geral</span></button>
+      <button type="button" class="lat-item" id="latClientes" aria-expanded="true" aria-controls="latClientesBox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="lat-rot">Clientes</span><span class="lat-cont" id="latCont"></span><span class="lat-seta" aria-hidden="true"></span></button>
+      <div class="lat-clientes" id="latClientesBox">
+        <select class="lat-sel" id="latFiltro" aria-label="Quais clientes mostrar"><option value="ativas">Ativos</option><option value="todas">Todos</option><option value="fora">Fora do painel</option></select>
+        <div class="lat-lista" id="latLista"></div>
+        <button type="button" class="lat-gerenciar" data-ir="marcas">⚙ Gerenciar marcas</button>
+      </div>
+    </nav>
+    <button type="button" class="lat-sair" id="sair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span>Sair</span></button>
+  </aside>
+  <div class="lat-fundo" id="latFundo" hidden></div>
+
+  <div class="principal">
+  <header class="topo">
+    <button id="menuBtn" class="ico menu-btn" type="button" aria-label="Abrir o menu" aria-controls="lateral" aria-expanded="false">☰</button>
+    <button id="voltar" class="ico" type="button" aria-label="Voltar para a visão geral" hidden>←</button>
+    <span class="topo-marca" id="topoMarca" hidden></span>
+    <div class="topo-tit"><b id="titulo">Visão geral</b><small id="subtitulo"></small></div>
+  </header>
+
+  <main class="conteudo">
+    <!-- Visão geral -->
+    <section id="telaInicio">
+      <div class="fbar">
+        <label class="rot">Período
+          <select id="fPeriodo" class="campo">
+            <option value="0">Hoje (parcial)</option>
+            <option value="1" selected>Ontem</option>
+            <option value="7">Últimos 7 dias</option>
+            <option value="15">Últimos 15 dias</option>
+            <option value="30">Últimos 30 dias</option>
+            <option value="mes">Este mês</option>
+            <option value="mesant">Mês passado</option>
+          </select>
+        </label>
+        <label class="rot">Plataforma
+          <select id="fPlat" class="campo">
+            <option value="todas">Todas</option>
+            <option value="google">Google Ads</option>
+            <option value="meta">Meta Ads</option>
+            <option value="organico">Instagram</option>
+          </select>
+        </label>
+        <label class="rot busca">Buscar marca<input id="fBusca" class="campo" type="search" placeholder="Nome da marca ou grupo"></label>
+        <div class="acoes"><div class="vista" role="group" aria-label="Como ver as marcas"><button type="button" data-vista="cards" aria-pressed="true">▦ Cards</button><button type="button" data-vista="lista" aria-pressed="false">☰ Lista</button></div><span class="atualizado" id="atualizadoEm"></span><button class="btn-sec" type="button" id="atualizar">↻ Atualizar</button></div>
+      </div>
+      <div class="resumo" id="resumo"></div>
+      <p class="nota" id="notaPeriodo"></p>
+      <div class="grade" id="grade"></div>
+    </section>
+
+    <!-- Uma marca: o dash de cada plataforma -->
+    <section id="telaMarca" hidden>
+      <div class="abas" id="abas"></div>
+      <div class="dash-moldura" id="moldura"><iframe id="dash" title="Dash da marca" loading="lazy"></iframe></div>
+      <div id="leads" hidden></div>
+    </section>
+
+    <!-- Cadastro das marcas -->
+    <section id="telaMarcas" hidden>
+      <div class="cab-marcas">
+        <p>Cada marca aparece na visão geral quando está ligada. Para ligar uma marca nova, crie os dashes dela primeiro e depois cole os links aqui.</p>
+        <button class="btn" type="button" id="novaMarca">+ Nova marca</button>
+      </div>
+      <div id="listaMarcas"></div>
+    </section>
+  </main>
+  </div>
+</div>
+
+<div id="modal" class="modal" hidden>
+  <form id="formMarca" class="janela" novalidate></form>
+</div>
+<!-- Verba do mês e saldo (salvam direto no worker do dash; editar pede a senha da equipe uma vez por navegador) -->
+<div id="modalG" class="modal" hidden>
+  <form id="formG" class="janela" novalidate></form>
+</div>
+<div id="aviso" class="aviso" role="status" hidden></div>
+
+<script>
+/* =================== Configuração (o Claude ajusta na instalação) =================== */
+const CONFIG = {
+  api: "https://maggi-painel.adm-maggi.workers.dev", // worker do painel no Cloudflare da Maggi
+  apiLeads: "https://maggi-whats-rastreio.adm-maggi.workers.dev", // aba Leads: conversas da Duotalk (pede o login do painel)
+  nome: "Painel de Performance",                      // nome que aparece no login e no topo
+  // Workers dos dashes: saldo, verba do mês e pendências de cada marca (rota /gestao/resumo)
+  dashes: {
+    google: "https://maggi-dash-google.adm-maggi.workers.dev",
+    meta: "https://maggi-dash-meta.adm-maggi.workers.dev",
+  },
+};
+/* ==================================================================================== */
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const FUSO = "America/Sao_Paulo";
+const fBRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const fNum = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
+const fPct = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
+const PLATS = ["google", "meta", "organico"];
+const NOME_PLAT = { google: "Google Ads", meta: "Meta Ads", organico: "Instagram" };
+document.querySelectorAll(".nomePainel").forEach((e) => (e.textContent = CONFIG.nome));
+
+/* ---------- Logos das marcas (biblioteca em ../logos, copiada do empresasmaggi.com.br) ---------- */
+let LOGOS = [];
+const carregarLogos = fetch("../logos/logos.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : {})).then((j) => { LOGOS = j.logos || []; }).catch(() => {});
+const norm = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+// Sugere o logo pelo nome da marca: vence o termo mais comprido que aparece no nome ("Maggi Toyota" → Toyota)
+function sugerirLogo(nome) {
+  const n = ` ${norm(nome)} `; let melhor = null, nota = 0;
+  for (const l of LOGOS) for (const t of [l.nome, l.id.replace(/-/g, " "), ...(l.apelidos || [])]) {
+    const tt = norm(t);
+    if (tt && tt !== "maggi" && n.includes(` ${tt} `) && tt.length > nota) { melhor = l; nota = tt.length; }
+  }
+  return melhor;
+}
+const logoSrc = (logo) => (!logo ? "" : logo.startsWith("lib:") ? `../logos/${logo.slice(4)}` : logo.startsWith("data:image/") ? logo : "");
+function quadroLogo(m, extra = "") {
+  const src = logoSrc(m.logo);
+  if (!src) return `<span class="m-sigla" aria-hidden="true">${esc(sigla(m.nome || "?"))}</span>`;
+  const branco = m.logo_fundo === "branco";
+  return `<span class="m-logo${branco ? " claro" : ""}${extra}" style="background:${esc(branco ? "#FFFFFF" : m.cor || "#4C5155")}"><img src="${esc(src)}" alt="${esc(m.nome || "")}" loading="lazy"></span>`;
+}
+document.title = `[Teste] ${CONFIG.nome} · Maggi`;
+
+/* ---------- Sessão: a senha é pedida toda vez que o painel é aberto (o login fica só na memória da página) ---------- */
+try { localStorage.removeItem("maggi-painel-token"); localStorage.removeItem("painel-marcas-token"); } catch {} // apaga logins salvos por versões antigas
+let tokenMem = null;
+const token = {
+  get() { return tokenMem && tokenMem.expira > Date.now() ? tokenMem.token : null; },
+  set(t, expira) { tokenMem = { token: t, expira }; },
+  limpar() { tokenMem = null; },
+};
+async function api(caminho, opcoes = {}) {
+  const r = await fetch(CONFIG.api + caminho, { ...opcoes, headers: { "Content-Type": "application/json", ...(token.get() ? { Authorization: `Bearer ${token.get()}` } : {}), ...(opcoes.headers || {}) } });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && caminho !== "/login") { sair(); throw new Error(j.erro || "Sessão expirada"); }
+  if (!r.ok) throw new Error(j.erro || `Erro ${r.status}`);
+  return j;
+}
+let avisoT = 0;
+function aviso(t) { const a = $("aviso"); a.textContent = t; a.hidden = false; clearTimeout(avisoT); avisoT = setTimeout(() => (a.hidden = true), 3800); }
+
+$("formLogin").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("entrar").disabled = true; $("loginErro").hidden = true;
+  try {
+    const j = await api("/login", { method: "POST", body: JSON.stringify({ senha: $("senha").value }) });
+    token.set(j.token, j.expira); $("senha").value = "";
+    iniciar();
+  } catch (er) { $("loginErro").textContent = er.message; $("loginErro").hidden = false; }
+  finally { $("entrar").disabled = false; if (!$("login").hidden) { $("senha").focus(); $("senha").select(); } }
+});
+function sair() { token.limpar(); $("app").hidden = true; $("login").hidden = false; $("senha").focus(); }
+$("sair").addEventListener("click", sair);
+
+/* ---------- Datas e períodos ---------- */
+const hojeISO = () => new Intl.DateTimeFormat("en-CA", { timeZone: FUSO }).format(new Date());
+const somaDias = (iso, n) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const ultimoDia = (iso) => { const [y, m] = iso.split("-").map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
+const mesAntes = (iso) => somaDias(`${iso.slice(0, 7)}-01`, -1).slice(0, 7);
+const dataBR = (iso) => iso.split("-").reverse().slice(0, 2).join("/");
+const PERIODOS = {
+  0: { rot: "hoje", desc: "Hoje até agora (parcial), comparado com ontem inteiro." },
+  1: { rot: "ontem", desc: "Ontem, comparado com a média dos últimos 7 dias." },
+  7: { rot: "em 7 dias", desc: "Últimos 7 dias (sem hoje), comparados com os 7 dias anteriores." },
+  15: { rot: "em 15 dias", desc: "Últimos 15 dias (sem hoje), comparados com os 15 dias anteriores." },
+  30: { rot: "em 30 dias", desc: "Últimos 30 dias (sem hoje), comparados com os 30 dias anteriores." },
+  mes: { rot: "neste mês", desc: "Do dia 1 até hoje, comparado com os mesmos dias do mês passado." },
+  mesant: { rot: "no mês passado", desc: "Mês passado inteiro, comparado com o mês retrasado inteiro." },
+};
+function janelas(n) {
+  const hoje = hojeISO(), ontem = somaDias(hoje, -1);
+  if (n === "mes") { const m1 = mesAntes(hoje), dia = Math.min(+hoje.slice(8), +ultimoDia(`${m1}-01`).slice(8)); return { atual: [`${hoje.slice(0, 7)}-01`, hoje], base: [`${m1}-01`, `${m1}-${String(dia).padStart(2, "0")}`], div: 1 }; }
+  if (n === "mesant") { const m1 = mesAntes(hoje), m2 = mesAntes(`${m1}-01`); return { atual: [`${m1}-01`, ultimoDia(`${m1}-01`)], base: [`${m2}-01`, ultimoDia(`${m2}-01`)], div: 1 }; }
+  if (n === 0) return { atual: [hoje, hoje], base: [ontem, ontem], div: 1 };
+  if (n === 1) return { atual: [ontem, ontem], base: [somaDias(ontem, -6), ontem], div: 7 };
+  return { atual: [somaDias(ontem, -(n - 1)), ontem], base: [somaDias(ontem, -(2 * n - 1)), somaDias(ontem, -n)], div: 1 };
+}
+
+/* ---------- Estado ---------- */
+let marcas = [], platsLigadas = [], periodo = 1, filtroPlat = "todas", busca = "";
+const cache = {}; // periodo -> { "marca:plat": resultado }
+let fresco = false, ultimaBusca = 0;
+const ativas = () => marcas.filter((m) => m.ativa);
+const platsDe = (m) => PLATS.filter((p) => m[p]);
+
+/* ---------- Busca dos números (no máximo 4 pedidos ao mesmo tempo) ---------- */
+let rodando = 0; const fila = [];
+function emFila(fn) { return new Promise((ok, erro) => { fila.push({ fn, ok, erro }); puxarFila(); }); }
+function puxarFila() {
+  while (rodando < 4 && fila.length) {
+    const t = fila.shift(); rodando++;
+    t.fn().then(t.ok, t.erro).finally(() => { rodando--; puxarFila(); });
+  }
+}
+async function buscar(m, p, n) {
+  const jan = janelas(n);
+  const de = jan.base[0] < jan.atual[0] ? jan.base[0] : jan.atual[0], ate = jan.atual[1];
+  const q = new URLSearchParams({ marca: m.id, plat: p, de, ate });
+  if (fresco) q.set("fresco", "1"); // ↻ Atualizar: direto da plataforma (sem ele, o dash usa o que leu há poucos minutos)
+  try {
+    const j = await emFila(() => api(`/dados?${q}`));
+    const linhas = j.diario || [];
+    const entre = ([a, b]) => linhas.filter((l) => l.date >= a && l.date <= b);
+    const rot = PERIODOS[n].rot;
+    if (p === "organico") {
+      const somar = (ls) => ls.reduce((t, l) => ({ alcance: t.alcance + (+l.reach || 0), inter: t.inter + (+l.total_interactions || 0), seg: t.seg + (+l.follows || 0) - (+l.unfollows || 0) }), { alcance: 0, inter: 0, seg: 0 });
+      const o = somar(entre(jan.atual)), s = somar(entre(jan.base));
+      const media = { alcance: s.alcance / jan.div, inter: s.inter / jan.div, seg: s.seg / jan.div };
+      let status = ["ok", j.perfil?.seguidores ? `${fNum.format(j.perfil.seguidores)} seguidores` : "Ok"];
+      if (n !== 0 && o.alcance === 0) status = ["at", `Sem alcance ${rot}`];
+      return { ok: true, organico: true, atual: o, media, status };
+    }
+    const somar = (ls) => ls.reduce((t, l) => ({ invest: t.invest + (+l.spend || 0), conv: t.conv + (+l.conversions || 0), cliques: t.cliques + (+l.clicks || 0) }), { invest: 0, conv: 0, cliques: 0 });
+    const o = somar(entre(jan.atual)), s = somar(entre(jan.base));
+    const media = { invest: s.invest / jan.div, conv: s.conv / jan.div, cpa: s.conv && s.invest ? s.invest / s.conv : null };
+    let status = ["ok", "Rodando normal"];
+    if (o.invest === 0) status = n === 0 ? ["at", "Sem gasto hoje ainda"] : ["at", `Não gastou ${rot}`];
+    else if (n !== 0 && o.conv === 0 && media.cpa && o.invest >= media.cpa) status = ["at", "Gastou sem converter"];
+    else if (n !== 0 && o.conv && media.cpa && o.invest / o.conv > media.cpa * 1.6) status = ["at", "Custo acima da média"];
+    const erros = Object.values(j.erros || {}).filter(Boolean);
+    if (erros.length && status[0] === "ok") status = ["at", "Parte dos dados não veio"];
+    return { ok: true, atual: { ...o, cpa: o.conv && o.invest ? o.invest / o.conv : null }, media, status };
+  } catch (e) {
+    return { ok: false, erro: String(e.message || e), status: ["er", "Não carregou"] };
+  }
+}
+async function carregarPeriodo(n) {
+  const c = (cache[n] = cache[n] || {});
+  desenharInicio();
+  await Promise.all(ativas().flatMap((m) => platsDe(m).map(async (p) => {
+    const k = `${m.id}:${p}`;
+    if (c[k]?.ok) return;
+    c[k] = await buscar(m, p, n);
+    if (n === periodo) desenharInicio();
+  })));
+  ultimaBusca = Date.now();
+  $("atualizadoEm").textContent = `Atualizado às ${new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, hour: "2-digit", minute: "2-digit" }).format(new Date())}`;
+}
+async function atualizarTudo() {
+  const b = $("atualizar"); if (b.disabled) return;
+  b.disabled = true; b.textContent = "⏳ Atualizando…";
+  for (const k of Object.keys(cache)) delete cache[k];
+  fresco = true;
+  try { await Promise.all([carregarPeriodo(periodo), carregarGestao(true)]); } finally { fresco = false; b.disabled = false; b.textContent = "↻ Atualizar"; }
+}
+$("atualizar").addEventListener("click", atualizarTudo);
+$("fPeriodo").addEventListener("change", (e) => { periodo = isNaN(+e.target.value) ? e.target.value : +e.target.value; carregarPeriodo(periodo); });
+$("fPlat").addEventListener("change", (e) => { filtroPlat = e.target.value; desenharInicio(); });
+$("fBusca").addEventListener("input", (e) => { busca = e.target.value.trim().toLowerCase(); desenharInicio(); });
+// Voltou para o painel depois de 10 min: busca de novo
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("app").hidden && tela === "inicio" && Date.now() - ultimaBusca > 10 * 60 * 1000) atualizarTudo(); });
+
+/* ---------- Visão geral ---------- */
+// Cards (grade) ou Lista (uma marca por linha); fica salvo neste navegador
+let vista = (() => { try { return localStorage.getItem("painel-vista") === "lista" ? "lista" : "cards"; } catch { return "cards"; } })();
+function aplicarVista() {
+  $("grade").classList.toggle("lista", vista === "lista");
+  document.querySelectorAll(".vista [data-vista]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.vista === vista)));
+}
+document.querySelector(".vista").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-vista]"); if (!b) return;
+  vista = b.dataset.vista;
+  try { localStorage.setItem("painel-vista", vista); } catch {}
+  aplicarVista();
+  desenharInicio();
+});
+aplicarVista();
+function variacao(atual, base, bomQuandoSobe) {
+  if (!base || atual == null) return "";
+  const d = (atual - base) / base;
+  if (!isFinite(d) || Math.abs(d) < 0.005) return `<span class="var">= estável</span>`;
+  const sobe = d > 0, classe = bomQuandoSobe == null ? "" : (sobe === bomQuandoSobe ? (sobe ? "sobe-bom" : "desce-bom") : (sobe ? "sobe-ruim" : "desce-ruim"));
+  return `<span class="var ${classe}">${sobe ? "▲" : "▼"} ${fPct.format(Math.abs(d) * 100)}%</span>`;
+}
+function linhaPlat(m, p) {
+  const r = (cache[periodo] || {})[`${m.id}:${p}`];
+  const cab = `<div class="p-nome"><b>${NOME_PLAT[p]}</b>${r ? `<span class="st ${r.status[0]}">${esc(r.status[1])}</span>` : ""}</div>`;
+  if (!r) return `<div class="plat">${cab}<div class="carregando">Buscando os números…</div>${p === "organico" ? "" : blocoGestao(m, p)}</div>`;
+  if (!r.ok) return `<div class="plat">${cab}<div class="carregando" title="${esc(r.erro)}">${esc(r.erro).slice(0, 120)}</div>${p === "organico" ? "" : blocoGestao(m, p)}</div>`;
+  const a = r.atual, md = r.media;
+  if (r.organico) return `<div class="plat">${cab}<div class="p-nums num">
+      <div><span>Alcance</span><b>${fNum.format(a.alcance)}</b>${variacao(a.alcance, md.alcance, true)}</div>
+      <div><span>Interações</span><b>${fNum.format(a.inter)}</b>${variacao(a.inter, md.inter, true)}</div>
+      <div><span>Seguidores</span><b>${a.seg >= 0 ? "+" : ""}${fNum.format(a.seg)}</b></div></div></div>`;
+  const conv = esc(m.conversao || "conversões");
+  return `<div class="plat">${cab}<div class="p-nums num">
+      <div><span>Investimento</span><b>${fBRL.format(a.invest)}</b>${variacao(a.invest, md.invest, null)}</div>
+      <div><span>${conv[0].toUpperCase() + conv.slice(1)}</span><b>${fNum.format(a.conv)}</b>${variacao(a.conv, md.conv, true)}</div>
+      <div><span>Custo por ${esc(singular(m.conversao))}</span><b>${a.cpa ? fBRL.format(a.cpa) : "—"}</b>${variacao(a.cpa, md.cpa, false)}</div></div>${blocoGestao(m, p)}</div>`;
+}
+function singular(c) { const s = String(c || "conversão").trim().toLowerCase(); return { "conversões": "conversão", leads: "lead", contatos: "contato", vendas: "venda", agendamentos: "agendamento", "visitas": "visita" }[s] || s.replace(/s$/, ""); }
+// Cor clara (ex.: amarelo da Renault): letra escura na sigla
+const corTxt = (hex) => { const m = /^#([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return "#fff"; const n = parseInt(m[1], 16), l = (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255; return l > 0.6 ? "#111317" : "#fff"; };
+const estiloCor = (m) => `--cor:${esc(m.cor || "")};--cor-txt:${corTxt(m.cor)}`;
+const sigla = (nome) => nome.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
+function estadoMarca(m) {
+  const st = platsDe(m).map((p) => (cache[periodo] || {})[`${m.id}:${p}`]?.status[0]).filter(Boolean);
+  return st.includes("er") ? "er" : st.includes("at") ? "at" : st.length ? "ok" : "";
+}
+function desenharInicio() {
+  desenharLateral();
+  if (tela !== "inicio") return;
+  const lista = ativas().filter((m) => (!busca || `${m.nome} ${m.grupo || ""}`.toLowerCase().includes(busca)) && (filtroPlat === "todas" || m[filtroPlat]));
+  const c = cache[periodo] || {};
+  // Resumo do período (soma das plataformas pagas das marcas na tela)
+  let inv = 0, conv = 0, faltam = 0, alerta = 0;
+  for (const m of lista) {
+    for (const p of platsDe(m).filter((p) => p !== "organico" && (filtroPlat === "todas" || p === filtroPlat))) { const r = c[`${m.id}:${p}`]; if (!r) faltam++; else if (r.ok) { inv += r.atual.invest; conv += r.atual.conv; } }
+    if (["at", "er"].includes(estadoMarca(m)) || pendencias(m).length) alerta++;
+  }
+  const rot = PERIODOS[periodo].rot, jan = janelas(periodo);
+  $("resumo").innerHTML = `
+    <div class="bloco"><span>Investimento ${rot}</span><b class="num">${fBRL.format(inv)}</b><small>Google + Meta</small></div>
+    <div class="bloco"><span>Conversões ${rot}</span><b class="num">${fNum.format(conv)}</b><small>soma das marcas</small></div>
+    <div class="bloco"><span>Custo por conversão</span><b class="num">${conv ? fBRL.format(inv / conv) : "—"}</b><small>média geral</small></div>
+    <div class="bloco${alerta ? " atencao" : ""}"><span>Pedem atenção</span><b class="num">${alerta}</b><small>${lista.length} marca${lista.length === 1 ? "" : "s"} no painel${alerta ? "" : " · tudo em dia"}</small></div>`;
+  $("notaPeriodo").textContent = `${PERIODOS[periodo].desc} (${dataBR(jan.atual[0])}${jan.atual[0] !== jan.atual[1] ? ` a ${dataBR(jan.atual[1])}` : ""})${faltam ? ` · buscando ${faltam} dash${faltam > 1 ? "es" : ""}…` : ""}`;
+  if (!marcas.length) { $("grade").innerHTML = `<div class="vazio">Nenhuma marca cadastrada ainda. Vá em <b>Marcas</b> e clique em <b>+ Nova marca</b>.</div>`; return; }
+  if (!lista.length) { $("grade").innerHTML = `<div class="vazio">Nenhuma marca com esse filtro.</div>`; return; }
+  // Lista: uma coluna por plataforma (Google | Meta | Instagram), alinhada entre as marcas
+  const colunas = PLATS.filter((p) => (filtroPlat === "todas" || p === filtroPlat) && lista.some((m) => m[p]));
+  $("grade").style.setProperty("--cols", Math.max(1, colunas.length));
+  $("grade").innerHTML = lista.map((m) => {
+    const ps = platsDe(m).filter((p) => filtroPlat === "todas" || p === filtroPlat);
+    const celulas = vista === "lista"
+      ? colunas.map((p) => (m[p] ? linhaPlat(m, p) : `<div class="plat plat-vazia"><div class="p-nome"><b>${NOME_PLAT[p]}</b></div>Não ligado nesta marca</div>`)).join("")
+      : ps.map((p) => linhaPlat(m, p)).join("");
+    const pend = pendencias(m, ps), nivel = pend.some((a) => a.nivel === "er") ? "er" : pend.length ? "at" : "";
+    return `<article class="marca${nivel ? ` ${nivel}` : ""}" tabindex="0" role="link" aria-label="Abrir os dashes de ${esc(m.nome)}" data-marca="${esc(m.id)}" style="${estiloCor(m)}">
+      <div class="m-lado"><div class="m-topo">${quadroLogo(m)}
+        <div class="m-nome"><b>${esc(m.nome)}</b>${m.grupo ? `<small>${esc(m.grupo)}</small>` : ""}</div>
+        ${quadroCamp(m)}</div>
+      ${pend.length ? `<div class="pend ${nivel}"><b>🔔 Pendente:</b> ${pend.map((a, i) => `${i ? '<span class="sep">·</span> ' : ""}<button type="button" data-acao="${a.acao}" data-marca-id="${esc(m.id)}" data-plat="${a.p}">${esc(a.rotulo)}</button>`).join(" ")}</div>` : ""}</div>
+      <div class="plats">${celulas}</div>
+    </article>`;
+  }).join("");
+}
+$("grade").addEventListener("click", (e) => {
+  const ac = e.target.closest("[data-acao]");
+  if (ac) { if (ac.dataset.acao !== "link") { e.preventDefault(); acaoGestao(ac); } return; }
+  const b = e.target.closest("[data-marca]"); if (b) abrirMarca(b.dataset.marca);
+});
+$("grade").addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-marca]")) { e.preventDefault(); abrirMarca(e.target.dataset.marca); } });
+
+/* ---------- Visão do gestor nos cards: saldo, verba do mês e pendências ----------
+   Lê a rota /gestao/resumo do worker de cada dash (aberta, igual ao dash). Editar (verba, saldo) vai direto no worker
+   do dash com a senha da equipe (secret GESTAO_CHAVE), guardada neste navegador, a mesma que os dashes usam. */
+const GEST = {}; // "marca:plat" -> { ok, dados } | { ok: false, erro, semGestao }
+let gestEm = 0, voltouDe = null;
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const nomeMes = (mes) => MESES[+String(mes || hojeISO()).slice(5, 7) - 1] || "";
+const diaMes = (ts) => { try { return new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, day: "2-digit", month: "2-digit" }).format(new Date(ts)); } catch { return ""; } };
+function apiDash(m, p) { try { if (m[p]?.api) return new URL(m[p].api).origin; } catch {} return (CONFIG.dashes || {})[p] || ""; }
+const senhaEquipe = {
+  ler() { try { return localStorage.getItem("gestao-chave") || ""; } catch { return ""; } },
+  gravar(v) { try { if (v) localStorage.setItem("gestao-chave", v); else localStorage.removeItem("gestao-chave"); } catch {} },
+};
+async function buscarGestao(m, p, fresco = false) {
+  const k = `${m.id}:${p}`, base = apiDash(m, p);
+  if (!base || !m[p]?.codigo) { GEST[k] = { ok: false, semGestao: true }; return; }
+  try {
+    const q = new URLSearchParams({ cliente: m[p].codigo, ...(fresco ? { fresco: "1" } : {}) });
+    const r = await fetch(`${base}/gestao/resumo?${q}`, { cache: "no-store" });
+    const j = await r.json().catch(() => ({}));
+    GEST[k] = r.status === 404 ? { ok: false, semGestao: true, erro: j.erro } : !r.ok || j.erro ? { ok: false, erro: j.erro || `Erro ${r.status}` } : { ok: true, dados: j };
+  } catch (e) { GEST[k] = { ok: false, erro: String(e.message || e) }; }
+  if (tela === "inicio") desenharInicio(); else desenharLateral();
+}
+async function carregarGestao(fresco = false) {
+  gestEm = Date.now();
+  await Promise.all(ativas().flatMap((m) => ["google", "meta"].filter((p) => m[p]).flatMap((p) => [buscarGestao(m, p, fresco), buscarCampanhas(m, p, fresco)])));
+}
+
+/* ---------- Campanhas no ar por tipo (quadrinho no canto do card) ----------
+   Lê a seção `campanhas` do worker do dash (campanhas ativas, a mesma do seletor do dash) e procura o tipo no nome. */
+const CAMP = {}; // "marca:plat" -> { ok, nomes } | { ok: false, erro }
+const TIPOS_CAMP = [
+  { id: "vj", rot: "VJ", desc: "Venda de varejo", nome: "Varejo ou VJ", re: /varejo|(?<!\p{L})vj(?!\p{L})/iu },
+  { id: "vd", rot: "VD", desc: "Venda direta", nome: "Direta(s) ou VD", re: /(?<!\p{L})diretas?(?!\p{L})|(?<!\p{L})vd(?!\p{L})/iu },
+  { id: "pos", rot: "Pós", desc: "Pós-venda", nome: "Pós ou Pós-venda", re: /(?<!\p{L})p[oó]s(?!\p{L})|p[oó]s-?vendas?/iu },
+];
+async function buscarCampanhas(m, p, fresco = false) {
+  const k = `${m.id}:${p}`, base = apiDash(m, p), hoje = hojeISO();
+  if (!base || !m[p]?.codigo) { CAMP[k] = { ok: false, erro: "dash sem endereço" }; return; }
+  const q = new URLSearchParams({ cliente: m[p].codigo, de: `${hoje.slice(0, 8)}01`, ate: hoje, secoes: "campanhas" });
+  if (fresco) q.set("fresco", "1");
+  try {
+    const r = await fetch(`${base}/api?${q}`, { signal: AbortSignal.timeout(30000) });
+    const j = await r.json();
+    if (!r.ok || j.erros?.campanhas) throw new Error(j.erros?.campanhas || j.erro || `HTTP ${r.status}`);
+    CAMP[k] = { ok: true, nomes: (j.campanhas || []).map((c) => String(c.nome || c.name || "")).filter(Boolean) };
+  } catch (e) { CAMP[k] = { ok: false, erro: String(e.message || e) }; }
+  if (tela === "inicio") desenharInicio();
+}
+// Tipos que a marca tem (cadastro). Marca sem o campo = os três.
+const tiposDe = (m) => (Array.isArray(m?.campanhas) ? TIPOS_CAMP.filter((t) => m.campanhas.includes(t.id)) : TIPOS_CAMP);
+function quadroCamp(m) {
+  const cols = ["meta", "google"].filter((p) => m[p]), tipos = tiposDe(m);
+  if (!cols.length || !tipos.length) return "";
+  return `<div class="camp" aria-label="Campanhas no ar">${cols.map((p) => {
+    const c = CAMP[`${m.id}:${p}`], plat = p === "meta" ? "Meta" : "Google";
+    return `<div class="camp-col"><span class="camp-tit">${plat}</span>${tipos.map((t) => {
+      let cls = "", dica;
+      if (!c) dica = `${t.rot} no ${plat}: lendo as campanhas…`;
+      else if (!c.ok) dica = `${t.rot} no ${plat}: não consegui ler as campanhas (${c.erro})`;
+      else {
+        const achou = c.nomes.filter((n) => t.re.test(n));
+        cls = achou.length ? "sim" : "nao";
+        dica = achou.length ? `${t.rot} no ${plat}:\n${achou.join("\n")}` : `${t.rot} no ${plat}: nenhuma campanha ativa com ${t.nome} no nome`;
+      }
+      return `<span class="camp-l" title="${esc(dica)}">${t.rot}<span class="camp-pt${cls ? ` ${cls}` : ""}"></span></span>`;
+    }).join("")}</div>`;
+  }).join("")}</div>`;
+}
+// O que o card mostra no "Pendente" (o worker manda os alertas; aqui só decide o clique de cada um)
+function pendencias(m, ps = platsDe(m)) {
+  const pagas = ps.filter((p) => p === "google" || p === "meta"), L = [];
+  for (const p of pagas) {
+    const g = GEST[`${m.id}:${p}`];
+    if (!g?.ok) continue;
+    for (const a of g.dados.alertas || []) {
+      const acao = a.id === "verba_definir" ? "verba" : a.id.startsWith("saldo") ? (g.dados.saldo?.manual ? "saldo" : "pagar") : "abrir";
+      L.push({ ...a, p, acao, rotulo: `${pagas.length > 1 ? `${p === "google" ? "Google" : "Meta"}: ` : ""}${a.texto}` });
+    }
+  }
+  return L.sort((a, b) => (a.nivel === b.nivel ? 0 : a.nivel === "er" ? -1 : 1));
+}
+function blocoGestao(m, p) {
+  if (p !== "google" && p !== "meta") return "";
+  const g = GEST[`${m.id}:${p}`];
+  if (!g) return `<div class="gst"><small>Buscando a verba do mês…</small></div>`;
+  if (!g.ok) return g.semGestao ? "" : `<div class="gst"><small title="${esc(g.erro)}">A verba do mês não carregou agora. Clique em ↻ Atualizar.</small></div>`;
+  const d = g.dados, sd = d.saldo || {}, vb = d.verba || {}, mesN = nomeMes(d.mes);
+  const at = (acao, txt, tit) => `<button type="button" data-acao="${acao}" data-marca-id="${esc(m.id)}" data-plat="${p}"${tit ? ` title="${esc(tit)}" aria-label="${esc(tit)}"` : ""}>${txt}</button>`;
+  // Saldo da conta: uma linha discreta (crédito e pagamento ficam dentro do dash)
+  let saldo = "";
+  if (sd.erro) saldo = `<small title="${esc(sd.erro)}">Saldo na conta: não consegui ler agora</small>`;
+  else if (sd.manual && !sd.configurado) saldo = `<small>Saldo na conta: <b class="sobra">não registrado</b></small>`;
+  else if (sd.saldo != null) {
+    const baixo = sd.saldo <= 0 || (sd.dias != null && sd.dias < 3), dias = sd.dias != null ? Math.floor(sd.dias) : null;
+    saldo = `<small>Saldo na conta: <b class="${baixo ? "ruim" : ""}">${fBRL.format(sd.saldo)}</b>${dias != null ? ` · dá ~${dias} dia${dias === 1 ? "" : "s"}` : ""}</small>`;
+  }
+  if (!vb.valor) return `<div class="gst"><div class="gst-lin"><span>Verba de ${mesN}: <b class="sobra">não definida</b></span>${at("verba", "+ Definir verba")}</div>${saldo}</div>`;
+  // Ritmo diário (16/12): média dos últimos 7 dias × quanto precisa por dia para bater a verba.
+  // Abaixo = vermelho · bate até 10% acima = verde · mais de 10% acima = laranja. Sem os números do dia, vale o mês.
+  const dif = vb.proj - vb.valor, diaOk = vb.media7 != null && vb.precisaDia != null;
+  const st = diaOk ? (vb.media7 < vb.precisaDia ? "abaixo" : vb.media7 <= vb.precisaDia * 1.1 ? "bate" : "acima") : (dif < 0 ? "abaixo" : "bate");
+  const ritmo = st === "abaixo" ? (dif < 0 ? `fica ${fBRL.format(-dif)} abaixo` : "ritmo diário abaixo do necessário") : dif >= 1 ? `passa ${fBRL.format(dif)}` : "bate a verba";
+  const dica = diaOk ? ` title="Últimos 7 dias: ~${fBRL.format(vb.media7)}/dia · para bater a verba: ~${fBRL.format(vb.precisaDia)}/dia"` : "";
+  const esc0 = Math.max(vb.valor, vb.proj, vb.gasto) || 1, pc = (x) => `${Math.min(100, Math.max(0, (x / esc0) * 100)).toFixed(1)}%`;
+  return `<div class="gst${vb.alerta || vb.passou ? " alerta" : ""}">
+      <div class="gst-nums">
+        <div><span>Gasto até agora</span><b>${fBRL.format(vb.gasto)}</b></div>
+        <div><span>Verba de ${mesN} ${at("verba", "✏️", `Ajustar a verba de ${mesN}`)}</span><b>${fBRL.format(vb.valor)}</b></div>
+      </div>
+      <div class="gst-ritmo ${st === "bate" ? "bom" : st === "abaixo" ? "ruim" : "alto"}"${dica}>No ritmo atual: <b>${fBRL.format(vb.proj)}</b> · ${ritmo}</div>
+      <div class="gst-barra ${st}" role="img" aria-label="Gasto ${fBRL.format(vb.gasto)} de ${fBRL.format(vb.valor)}; no ritmo atual chega a ${fBRL.format(vb.proj)}"><i class="proj" style="width:${pc(vb.proj)}"></i><i class="gasto" style="width:${pc(vb.gasto)}"></i><i class="alvo" style="left:calc(${pc(vb.valor)} - 1px)"></i></div>
+      ${saldo}
+    </div>`;
+}
+function acaoGestao(el) {
+  const m = marcas.find((x) => x.id === el.dataset.marcaId), p = el.dataset.plat;
+  if (!m) return;
+  const g = GEST[`${m.id}:${p}`];
+  if (el.dataset.acao === "abrir") return abrirMarca(m.id, p);
+  if (el.dataset.acao === "pagar") { if (g?.dados?.saldo?.cobranca) window.open(g.dados.saldo.cobranca, "_blank", "noopener"); return; }
+  if (el.dataset.acao === "verba") return janelaVerba(m, p, g?.dados);
+  if (el.dataset.acao === "saldo") return janelaSaldo(m, p, g?.dados);
+}
+// Valor em reais do jeito brasileiro: "15.000", "15.000,50", "1500", "R$ 1.500,00"
+function lerValor(t) {
+  let s = String(t || "").trim().replace(/[^\d,.]/g, "");
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+  const n = Math.round(parseFloat(s) * 100) / 100;
+  return Number.isFinite(n) ? n : NaN;
+}
+let janelaG = null; // { m, p, salvar }
+const campoSenha = (mostrar, aviso = "") => `<label class="rot" id="gSenhaCampo"${mostrar ? "" : " hidden"}>Senha da equipe<input class="campo" name="senhaEquipe" type="password" autocomplete="off"><span class="dica">${aviso || "Pedida só na primeira vez neste navegador (é a mesma senha de editar os dashes)."}</span></label>`;
+function abrirJanelaG({ m, p, titulo, corpo, botao = "Salvar", salvar }) {
+  janelaG = { m, p, salvar };
+  $("formG").innerHTML = `<h2>${titulo}</h2>${corpo}${campoSenha(!senhaEquipe.ler())}
+    <p class="erro" id="gErro" hidden></p>
+    <div class="rodape-janela"><div class="direita"><button class="btn-sec" type="button" data-g-fechar>Cancelar</button><button class="btn" type="submit" id="gSalvar">${botao}</button></div></div>`;
+  $("modalG").hidden = false;
+  $("formG").querySelector("input:not([type=hidden]):not([type=radio]):not([type=checkbox])")?.focus();
+}
+function fecharJanelaG() { $("modalG").hidden = true; janelaG = null; }
+$("modalG").addEventListener("click", (e) => { if (e.target === $("modalG") || e.target.closest("[data-g-fechar]")) fecharJanelaG(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("modalG").hidden) fecharJanelaG(); });
+async function postGestao(m, p, rota, corpo) {
+  const r = await fetch(`${apiDash(m, p)}${rota}?cliente=${encodeURIComponent(m[p].codigo)}`, {
+    method: "POST", headers: { "Content-Type": "application/json", "x-gestao": encodeURIComponent(senhaEquipe.ler()) }, body: JSON.stringify(corpo),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { const e = new Error("Senha da equipe incorreta"); e.senha = true; throw e; }
+  if (!r.ok || j.erro) throw new Error(j.erro || `Erro ${r.status}`);
+  return j;
+}
+$("formG").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target, J = janelaG; if (!J) return;
+  const s = f.senhaEquipe?.value.trim(); if (s) senhaEquipe.gravar(s);
+  $("gSalvar").disabled = true; $("gErro").hidden = true;
+  try {
+    await J.salvar(f);
+    fecharJanelaG(); aviso("Salvo ✓");
+    await buscarGestao(J.m, J.p);
+  } catch (er) {
+    if (er.senha) { senhaEquipe.gravar(""); $("gSenhaCampo").hidden = false; f.senhaEquipe.value = ""; f.senhaEquipe.focus(); }
+    $("gErro").textContent = er.senha ? "Senha da equipe incorreta. Digite de novo." : `Não consegui salvar: ${er.message}`; $("gErro").hidden = false;
+  }
+  if ($("gSalvar")) $("gSalvar").disabled = false;
+});
+function janelaVerba(m, p, d) {
+  const vb = d?.verba || {}, mesN = nomeMes(d?.mes), hist = vb.historico || [];
+  abrirJanelaG({
+    m, p, titulo: `Verba de ${mesN} · ${esc(m.nome)} (${NOME_PLAT[p]})`,
+    corpo: `<label class="rot">Verba de ${mesN} nesta conta (R$)<input class="campo" name="valor" type="text" inputmode="decimal" autocomplete="off" placeholder="ex.: 15.000,00" value="${vb.valor ? fBRL.format(vb.valor).replace(/^R\$\s?/, "") : ""}"></label>
+      <p class="dica">Todo mês começa sem verba e o painel pede a do mês. Se ela mudar no meio do mês (ex.: a empresa pediu mais), digite o valor novo: o ritmo e o "para cravar" recalculam na hora.${vb.media7 != null ? ` Ritmo dos últimos 7 dias: <b>${fBRL.format(vb.media7)}/dia</b> (≈ ${fBRL.format(vb.media7 * (vb.diasMes || 30))} num mês).` : ""}</p>
+      ${hist.length ? `<ul class="lista-g">${hist.slice(-5).reverse().map((h) => `<li>${diaMes(h.em)} · era <b>${fBRL.format(h.valor)}</b></li>`).join("")}</ul>` : ""}
+      ${vb.valor ? `<label class="chave"><input type="checkbox" name="remover"> Tirar a verba de ${mesN}</label>` : ""}`,
+    salvar: (f) => {
+      const remover = f.remover?.checked, valor = remover ? 0 : lerValor(f.valor.value);
+      if (!remover && !(valor > 0)) throw new Error("digite a verba do mês (maior que zero)");
+      return postGestao(m, p, "/gestao/verba", { valor, mes: d?.mes });
+    },
+  });
+}
+function janelaSaldo(m, p, d) {
+  const sd = d?.saldo || {}, primeiro = !sd.configurado, regs = sd.registros || [];
+  abrirJanelaG({
+    m, p, titulo: `${primeiro ? "Começar a contar o saldo" : "Saldo da conta"} · ${esc(m.nome)}`, botao: primeiro ? "Começar" : "Registrar",
+    corpo: `${primeiro
+      ? `<p class="dica">A API do Google não informa o saldo de conta pré-paga. ${sd.cobranca ? `<a href="${esc(sd.cobranca)}" target="_blank" rel="noopener">Abra o faturamento da conta ↗</a>` : "Abra Faturamento no Google Ads"}, veja os <b>Fundos disponíveis</b> e digite aqui. Daí em diante o painel desconta o gasto de cada dia sozinho. Quando pagar um Pix ou boleto, registre como crédito.</p><input type="hidden" name="tipo" value="ajuste">`
+      : `<div class="opcoes-radio" role="radiogroup" aria-label="Tipo de registro"><label><input type="radio" name="tipo" value="credito" checked> Paguei / entrou crédito</label><label><input type="radio" name="tipo" value="ajuste"> Corrigir: o saldo agora é</label></div>`}
+      <label class="rot">${primeiro ? "Saldo atual da conta (R$)" : "Valor (R$)"}<input class="campo" name="valor" type="text" inputmode="decimal" autocomplete="off" placeholder="ex.: 5.000,00"></label>
+      ${regs.length ? `<ul class="lista-g">${regs.slice(0, 5).map((r) => `<li>${dataBR(r.data)} · ${r.tipo === "ajuste" ? "saldo informado" : "crédito"} de <b>${fBRL.format(r.valor)}</b></li>`).join("")}</ul><button type="button" class="link-sec" id="gDesfazer">Desfazer o último registro</button>` : ""}`,
+    salvar: (f) => {
+      const valor = lerValor(f.valor.value), tipo = f.tipo.value;
+      if (!(valor >= 0) || (tipo === "credito" && !(valor > 0))) throw new Error("digite um valor válido");
+      return postGestao(m, p, "/gestao/saldo", { tipo, valor });
+    },
+  });
+}
+$("formG").addEventListener("click", async (e) => {
+  if (e.target.id !== "gDesfazer" || !janelaG) return;
+  const J = janelaG, b = e.target, s = $("formG").senhaEquipe?.value.trim(); if (s) senhaEquipe.gravar(s);
+  b.disabled = true; b.textContent = "Desfazendo…";
+  try { await postGestao(J.m, J.p, "/gestao/saldo", { tipo: "desfazer" }); fecharJanelaG(); aviso("Último registro desfeito"); await buscarGestao(J.m, J.p); }
+  catch (er) { if (er.senha) { senhaEquipe.gravar(""); $("gSenhaCampo").hidden = false; } $("gErro").textContent = er.senha ? "Senha da equipe incorreta. Digite e clique de novo." : `Não consegui desfazer: ${er.message}`; $("gErro").hidden = false; b.disabled = false; b.textContent = "Desfazer o último registro"; }
+});
+
+/* ---------- Menu lateral: Visão geral e Clientes (com as pendências de cada um) ---------- */
+let filtroLat = "ativas";
+function desenharLateral() {
+  // Aba do navegador: o número só aparece quando há pendência de verdade (verba, saldo), não pelo status do período
+  const nPend = ativas().reduce((s, m) => s + pendencias(m).length, 0);
+  document.title = `${nPend ? `(${nPend}) ` : ""}[Teste] ${CONFIG.nome} · Maggi`;
+  if (!$("latLista")) return;
+  const lista = marcas.filter((m) => filtroLat === "todas" || (filtroLat === "ativas" ? m.ativa : !m.ativa));
+  $("latCont").textContent = lista.length || "";
+  $("latLista").innerHTML = lista.length ? lista.map((m) => {
+    const pend = m.ativa ? pendencias(m) : [], er = pend.some((a) => a.nivel === "er"), est = m.ativa ? estadoMarca(m) : "", eh = tela === "marca" && atual?.id === m.id;
+    return `<button type="button" class="lat-cli${eh ? " atual" : ""}" data-cli="${esc(m.id)}"${eh ? ' aria-current="page"' : ""}><span class="lat-cor" style="background:${esc(m.cor || "#9AA4B2")}"></span><span class="lat-nome">${esc(m.nome)}</span>${pend.length ? `<span class="lat-badge${er ? " er" : ""}" title="${pend.length} pendência${pend.length > 1 ? "s" : ""}">${pend.length}</span>` : ""}${est ? `<span class="estado ${est}"></span>` : ""}</button>`;
+  }).join("") : `<p class="lat-vazio">${marcas.length ? "Nenhum cliente neste filtro." : "Nenhuma marca ainda."}</p>`;
+}
+function abrirMenu() { $("lateral").classList.add("aberta"); $("latFundo").hidden = false; $("menuBtn").setAttribute("aria-expanded", "true"); }
+function fecharMenu() { $("lateral").classList.remove("aberta"); $("latFundo").hidden = true; $("menuBtn").setAttribute("aria-expanded", "false"); }
+$("latLista").addEventListener("click", (e) => { const b = e.target.closest("[data-cli]"); if (b) { fecharMenu(); abrirMarca(b.dataset.cli); } });
+$("latFiltro").addEventListener("change", (e) => { filtroLat = e.target.value; desenharLateral(); });
+$("latClientes").addEventListener("click", () => { const box = $("latClientesBox"), abrir = box.hidden; box.hidden = !abrir; $("latClientes").setAttribute("aria-expanded", String(abrir)); });
+$("menuBtn").addEventListener("click", () => ($("lateral").classList.contains("aberta") ? fecharMenu() : abrirMenu()));
+$("latFundo").addEventListener("click", fecharMenu);
+$("lateral").addEventListener("click", (e) => { if (e.target.closest("[data-ir], #sair")) fecharMenu(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("lateral").classList.contains("aberta")) fecharMenu(); });
+try { matchMedia("(min-width: 901px)").addEventListener("change", (e) => { if (e.matches) fecharMenu(); }); } catch {}
+
+/* ---------- Contas de anúncio no cadastro: escolher numa lista (sem link) ----------
+   A lista vem do worker de cada dash (/gestao/contas): no Google, as contas do MCC da Maggi que o robô enxerga;
+   no Meta, as contas compartilhadas com o usuário do sistema. Ao salvar, o worker liga a conta (/gestao/clientes)
+   e devolve o código; o dash abre na página única (dash/<plataforma>/?c=<código>). Pede a senha da equipe. */
+const PLAT_CONTA = ["google", "meta"];
+const BASE_SITE = new URL("../", location.href).href; // .../maggi-dashboards/
+const urlDash = (p, codigo, fixo) => (fixo ? `${BASE_SITE}${codigo}/` : `${BASE_SITE}dash/${p}/?c=${encodeURIComponent(codigo)}`);
+const NOME_STATUS = { ENABLED: ["Ativa", "ok"], CANCELED: ["Cancelada", ""], CANCELLED: ["Cancelada", ""], SUSPENDED: ["Suspensa", ""], CLOSED: ["Encerrada", ""], DISABLED: ["Desativada", ""], UNSETTLED: ["Pagamento pendente", ""], PENDING_CLOSURE: ["Encerrando", ""] };
+const fmtConta = (p, c) => (p === "google" && /^\d{10}$/.test(c || "") ? `${c.slice(0, 3)}-${c.slice(3, 6)}-${c.slice(6)}` : c || "");
+const palavrasNome = (t) => norm(t).split(" ").filter((x) => x && !["maggi", "empresas", "grupo", "de", "da", "do", "e"].includes(x));
+function notaNome(conta, marca) { const a = new Set(palavrasNome(conta)), b = palavrasNome(marca); return b.length ? b.filter((x) => a.has(x)).length / b.length : 0; }
+const CONTAS = {}; // plataforma -> resposta de /gestao/contas
+async function pedirGestaoPainel(p, rota, corpo) {
+  const r = await fetch(`${apiDash({}, p)}${rota}`, {
+    method: corpo ? "POST" : "GET", cache: "no-store",
+    headers: { ...(corpo ? { "Content-Type": "application/json" } : {}), "x-gestao": encodeURIComponent(senhaEquipe.ler()) },
+    ...(corpo ? { body: JSON.stringify(corpo) } : {}),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { const e = new Error("Senha da equipe incorreta"); e.senha = true; throw e; }
+  if (!r.ok || (j.erro && !j.falta_token)) throw new Error(j.erro || `Erro ${r.status}`);
+  return j;
+}
+function desenharConta(p) {
+  const box = $(`conta_${p}`); if (!box || !form) return;
+  const sel = form.contas?.[p], pk = form.picker?.p === p ? form.picker : null;
+  if (pk) {
+    if (pk.pedeSenha) {
+      box.innerHTML = `<p class="dica">Para ver as contas, digite a senha da equipe (é a mesma de editar os dashes; pedida só na primeira vez neste navegador).</p>
+        <div class="linha-senha"><input class="campo" type="password" id="senhaConta" autocomplete="off" aria-label="Senha da equipe"><button type="button" class="btn" data-conta-senha="${p}">Ver contas</button><button type="button" class="btn-sec" data-conta-fechar="${p}">Cancelar</button></div>
+        ${pk.erro ? `<p class="erro">${esc(pk.erro)}</p>` : ""}`;
+      $("senhaConta")?.focus(); return;
+    }
+    if (pk.carregando) { box.innerHTML = `<p class="dica">Buscando as contas de ${NOME_PLAT[p]}…</p>`; return; }
+    if (pk.erro) { box.innerHTML = `<p class="erro">Não consegui listar as contas: ${esc(pk.erro)}</p><div class="linha-senha"><button type="button" class="btn-sec" data-conta-abrir="${p}">Tentar de novo</button><button type="button" class="btn-sec" data-conta-fechar="${p}">Cancelar</button></div>`; return; }
+    const d = CONTAS[p] || {};
+    if (d.falta_token) { box.innerHTML = `<div class="confirmar">O Meta ainda não está ligado ao painel: falta colocar o token do Meta no worker do dash Meta (feito uma vez só, no Cloudflare). Peça ao Claude para esse passo.</div><button type="button" class="btn-sec btn-conectar" data-conta-fechar="${p}">Fechar</button>`; return; }
+    const nomeMarca = $("formMarca").nome.value.trim(), q = norm(pk.busca || "");
+    const todas = d.contas || [];
+    const lista = todas.map((c) => ({ ...c, nota: notaNome(c.nome, nomeMarca) }))
+      .filter((c) => !q || norm(`${c.nome} ${c.id} ${c.formatado}`).includes(q))
+      .sort((a, b) => b.nota - a.nota || (a.status === "ENABLED" ? 0 : 1) - (b.status === "ENABLED" ? 0 : 1) || a.nome.localeCompare(b.nome, "pt-BR"));
+    const melhor = lista[0]?.nota > 0 ? lista[0].id : null;
+    box.innerHTML = `<input class="campo" type="search" id="buscaConta" placeholder="Buscar pelo nome ou número da conta" value="${esc(pk.busca || "")}" aria-label="Buscar conta de ${NOME_PLAT[p]}">
+      <div class="conta-lista" role="listbox" aria-label="Contas de ${NOME_PLAT[p]}">${lista.length ? lista.map((c) => {
+        const st = NOME_STATUS[c.status] || [c.status ? c.status.toLowerCase() : "", ""], outra = c.ligado && c.ligado.codigo !== sel?.codigo;
+        return `<button type="button" class="conta-op" role="option" data-conta-escolher="${p}" data-id="${esc(c.id)}"><span class="nm"><b>${esc(c.nome)}</b><small>${esc(c.formatado)}${outra ? " · já tem dash" : ""}</small></span>${c.id === melhor ? `<span class="tag sug">Sugestão pelo nome</span>` : ""}${st[0] ? `<span class="tag ${st[1]}">${esc(st[0])}</span>` : ""}</button>`;
+      }).join("") : `<p class="dica">Nenhuma conta com essa busca.</p>`}</div>
+      <p class="dica">${todas.length} conta${todas.length === 1 ? "" : "s"} que ${p === "google" ? "o robô enxerga no MCC da Maggi" : "o token do Meta enxerga"}. Não achou? A conta precisa estar ${p === "google" ? "vinculada ao MCC da Maggi" : "compartilhada com o usuário do sistema do Meta"}.</p>
+      <button type="button" class="btn-sec btn-conectar" data-conta-fechar="${p}">Cancelar</button>`;
+    return;
+  }
+  if (sel) {
+    box.innerHTML = `<div class="conta-escolhida"><span aria-hidden="true">✓</span><div><b>${esc(sel.nome || "Dash ligado")}</b><small>${sel.formatado ? esc(sel.formatado) : `código ${esc(sel.codigo || "")}`}${sel.novo ? " · o dash é criado ao salvar" : ""}</small></div>
+      <div class="acoes"><button type="button" class="btn-sec btn-mini" data-conta-abrir="${p}">Trocar conta</button><button type="button" class="btn-sec btn-mini btn-perigo" data-conta-tirar="${p}">Desligar</button></div></div>`;
+    return;
+  }
+  box.innerHTML = `<button type="button" class="btn-sec btn-conectar" data-conta-abrir="${p}">+ Conectar conta do ${NOME_PLAT[p]}</button><span class="dica">Escolha a conta numa lista.</span>`;
+}
+async function abrirContas(p) {
+  const outro = form.picker?.p;
+  if (!senhaEquipe.ler()) { form.picker = { p, pedeSenha: true }; }
+  else {
+    form.picker = { p, carregando: true };
+    if (outro && outro !== p) desenharConta(outro);
+    desenharConta(p);
+    try { CONTAS[p] = await pedirGestaoPainel(p, "/gestao/contas"); if (form?.picker?.p === p) form.picker = { p, busca: "" }; }
+    catch (e) { if (e.senha) senhaEquipe.gravar(""); if (form?.picker?.p === p) form.picker = e.senha ? { p, pedeSenha: true, erro: "Senha da equipe incorreta. Digite de novo." } : { p, erro: e.message }; }
+  }
+  if (outro && outro !== p) desenharConta(outro);
+  if (form?.picker?.p === p) { desenharConta(p); $("buscaConta")?.focus(); }
+}
+$("formMarca").addEventListener("click", (e) => {
+  if (!form) return;
+  const a = e.target.closest("[data-conta-abrir]"); if (a) { abrirContas(a.dataset.contaAbrir); return; }
+  const fe = e.target.closest("[data-conta-fechar]"); if (fe) { form.picker = null; desenharConta(fe.dataset.contaFechar); return; }
+  const ti = e.target.closest("[data-conta-tirar]"); if (ti) { form.contas[ti.dataset.contaTirar] = null; desenharConta(ti.dataset.contaTirar); return; }
+  const se = e.target.closest("[data-conta-senha]"); if (se) { const v = $("senhaConta")?.value.trim(); if (!v) { $("senhaConta")?.focus(); return; } senhaEquipe.gravar(v); abrirContas(se.dataset.contaSenha); return; }
+  const es = e.target.closest("[data-conta-escolher]");
+  if (es) {
+    const p = es.dataset.contaEscolher, c = (CONTAS[p]?.contas || []).find((x) => x.id === es.dataset.id); if (!c) return;
+    const atual = form.contas[p];
+    form.contas[p] = atual?.codigo && c.ligado?.codigo === atual.codigo
+      ? { ...atual, conta: c.id, nome: c.nome, formatado: c.formatado, novo: false } // a mesma conta que já estava ligada
+      : { conta: c.id, nome: c.nome, formatado: c.formatado, novo: true };
+    form.picker = null; desenharConta(p);
+  }
+});
+$("formMarca").addEventListener("input", (e) => {
+  if (e.target.id !== "buscaConta" || !form?.picker) return;
+  form.picker.busca = e.target.value;
+  const pos = e.target.selectionStart; desenharConta(form.picker.p);
+  const i = $("buscaConta"); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch {} }
+});
+$("formMarca").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  if (e.target.id === "senhaConta") { e.preventDefault(); $("formMarca").querySelector("[data-conta-senha]")?.click(); }
+  else if (e.target.id === "buscaConta") { e.preventDefault(); $("formMarca").querySelector("[data-conta-escolher]")?.click(); }
+});
+
+/* ---------- Navegação ---------- */
+let tela = "inicio", atual = null, platAtual = null;
+function mostrar(t) {
+  tela = t;
+  $("telaInicio").hidden = t !== "inicio"; $("telaMarca").hidden = t !== "marca"; $("telaMarcas").hidden = t !== "marcas";
+  $("voltar").hidden = t !== "marca";
+  document.querySelectorAll("[data-ir]").forEach((b) => b.toggleAttribute("aria-current", b.dataset.ir === t));
+  document.querySelectorAll("[data-ir]").forEach((b) => b.dataset.ir === t && b.setAttribute("aria-current", "page"));
+  if (t !== "marca") { if ($("dash")) $("dash").src = "about:blank"; atual = null; $("topoMarca").hidden = true; }
+  window.scrollTo(0, 0);
+}
+function irInicio() {
+  mostrar("inicio"); $("titulo").textContent = "Visão geral"; $("subtitulo").textContent = CONFIG.nome;
+  history.replaceState(null, "", location.pathname);
+  desenharInicio(); carregarPeriodo(periodo);
+  // Saldo e verba: na primeira vez, a cada 10 min, e de novo na marca que acabou de ser aberta (pode ter mudado a verba lá dentro)
+  if (!gestEm || Date.now() - gestEm > 10 * 60 * 1000) carregarGestao();
+  else if (voltouDe) for (const p of ["google", "meta"]) if (voltouDe[p]) { buscarGestao(voltouDe, p); buscarCampanhas(voltouDe, p); }
+  voltouDe = null;
+}
+function irMarcas() {
+  mostrar("marcas"); $("titulo").textContent = "Marcas"; $("subtitulo").textContent = "Quais aparecem no painel e os dashes de cada uma";
+  history.replaceState(null, "", "#marcas"); desenharMarcas();
+}
+function abrirMarca(id, plat) {
+  const m = marcas.find((x) => x.id === id); if (!m) return irInicio();
+  mostrar("marca"); atual = m; voltouDe = m; desenharLateral();
+  $("titulo").textContent = m.nome; $("subtitulo").textContent = m.grupo || "Dashes da marca";
+  $("topoMarca").innerHTML = logoSrc(m.logo) ? quadroLogo(m) : ""; $("topoMarca").hidden = !logoSrc(m.logo);
+  const ps = platsDe(m);
+  platAtual = ps.includes(plat) || plat === "leads" ? plat : ps[0];
+  $("abas").innerHTML = ps.map((p) => `<button type="button" data-plat="${p}" aria-pressed="${p === platAtual}">${NOME_PLAT[p]}</button>`).join("") + `<button type="button" data-plat="leads" aria-pressed="${platAtual === "leads"}">Leads</button>` + `<a class="btn-sec" id="novaAba" target="_blank" rel="noopener">Abrir em nova aba ↗</a>`;
+  abrirDash();
+}
+function abrirDash() {
+  if (platAtual === "leads") {
+    history.replaceState(null, "", `#marca/${encodeURIComponent(atual.id)}/leads`);
+    document.querySelectorAll("[data-plat]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.plat === platAtual));
+    $("moldura").hidden = true; $("leads").hidden = false; $("novaAba").hidden = true;
+    if ($("dash")) $("dash").src = "about:blank";
+    return abrirLeads();
+  }
+  $("moldura").hidden = false; $("leads").hidden = true;
+  const cfg = atual?.[platAtual]; if (!cfg) return;
+  history.replaceState(null, "", `#marca/${encodeURIComponent(atual.id)}/${platAtual}`);
+  document.querySelectorAll("[data-plat]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.plat === platAtual));
+  if (!cfg.url) { $("moldura").innerHTML = `<div class="vazio">Esse dash foi cadastrado sem o link. Em <b>Marcas</b>, edite a marca e cole o link do dash.</div>`; $("novaAba").hidden = true; return; }
+  if (!$("dash")) $("moldura").innerHTML = `<iframe id="dash" title="Dash da marca"></iframe>`;
+  $("dash").style.height = "";
+  $("dash").src = `${cfg.url}${cfg.url.includes("?") ? "&" : "?"}painel=1`;
+  $("novaAba").hidden = false; $("novaAba").href = cfg.url;
+}
+$("abas").addEventListener("click", (e) => { const b = e.target.closest("[data-plat]"); if (b) { platAtual = b.dataset.plat; abrirDash(); } });
+// O dash avisa a altura dele (só funciona quando o painel e os dashes estão no mesmo endereço do GitHub Pages)
+window.addEventListener("message", (e) => { if (e.origin === location.origin && ["mm-altura", "painel-altura"].includes(e.data?.tipo) && e.data.altura && $("dash")) $("dash").style.height = `${Math.max(480, e.data.altura)}px`; });
+$("voltar").addEventListener("click", irInicio);
+document.querySelectorAll("[data-ir]").forEach((b) => b.addEventListener("click", () => (b.dataset.ir === "marcas" ? irMarcas() : irInicio())));
+
+/* ---------- Cadastro das marcas ---------- */
+function desenharMarcas() {
+  desenharLateral();
+  if (!marcas.length) { $("listaMarcas").innerHTML = `<div class="vazio">Nenhuma marca ainda. Clique em <b>+ Nova marca</b> para ligar a primeira.</div>`; return; }
+  $("listaMarcas").innerHTML = marcas.map((m) => `<div class="linha-marca" style="${estiloCor(m)}">
+      ${quadroLogo(m)}
+      <div class="m-nome"><b>${esc(m.nome)}</b>${m.grupo ? `<small>${esc(m.grupo)}</small>` : ""}</div>
+      <div class="chips">${PLATS.filter((p) => platsLigadas.includes(p) || m[p]).map((p) => `<span class="chip${m[p] ? " on" : ""}">${m[p] ? "✓" : "—"} ${NOME_PLAT[p]}</span>`).join("")}</div>
+      <label class="chave"><input type="checkbox" data-ativa="${esc(m.id)}"${m.ativa ? " checked" : ""}> No painel</label>
+      <button class="btn-sec" type="button" data-editar="${esc(m.id)}">Editar</button>
+    </div>`).join("");
+}
+// Se a lista de plataformas não veio no login (falha de rede passageira), busca de novo antes de abrir o cadastro
+async function garantirPlats() { if (platsLigadas.length) return; try { const j = await api("/marcas"); marcas = j.marcas || marcas; platsLigadas = j.plataformas || []; } catch {} }
+$("listaMarcas").addEventListener("click", async (e) => { const b = e.target.closest("[data-editar]"); if (b) { await garantirPlats(); await carregarLogos; abrirForm(b.dataset.editar); } });
+$("listaMarcas").addEventListener("change", async (e) => {
+  const c = e.target.closest("[data-ativa]"); if (!c) return;
+  const m = marcas.find((x) => x.id === c.dataset.ativa); if (!m) return;
+  c.disabled = true;
+  try { const j = await api("/marcas", { method: "POST", body: JSON.stringify({ marca: { ...m, ativa: c.checked } }) }); marcas = j.marcas; aviso(c.checked ? `${m.nome} aparece no painel ✓` : `${m.nome} saiu do painel`); }
+  catch (er) { c.checked = !c.checked; aviso(er.message); }
+  c.disabled = false; desenharMarcas();
+});
+$("novaMarca").addEventListener("click", async () => { await garantirPlats(); await carregarLogos; abrirForm(null); });
+
+let form = null; // { id_antigo, excluir }
+function abrirForm(id) {
+  const m = id ? marcas.find((x) => x.id === id) : null;
+  const sug = !m?.logo && sugerirLogo(m?.nome || "");
+  form = { id_antigo: m?.id || null, excluir: false, logo: m?.logo || (sug ? `lib:${sug.arquivo}` : ""), logoManual: !!m?.logo, corAuto: !m?.cor, picker: null, contas: {} };
+  for (const p of PLAT_CONTA) form.contas[p] = m?.[p] ? { codigo: m[p].codigo, url: m[p].url, ...(m[p].api ? { api: m[p].api } : {}), novo: false } : null;
+  const plats = PLATS.filter((p) => platsLigadas.includes(p) || m?.[p]);
+  $("formMarca").innerHTML = `
+    <h2>${m ? `Editar ${esc(m.nome)}` : "Nova marca"}</h2>
+    <div class="dupla">
+      <label class="rot">Nome da marca<input class="campo" name="nome" required maxlength="60" value="${esc(m?.nome || "")}" placeholder="Ex.: Toyota"></label>
+      <label class="rot">Grupo ou concessionária (opcional)<input class="campo" name="grupo" maxlength="60" value="${esc(m?.grupo || "")}"></label>
+      <label class="rot">Cor da marca<span class="cor-linha"><input type="color" name="corPicker" value="${esc(m?.cor || "#5B6472")}" aria-label="Escolher cor"><input class="campo" name="cor" maxlength="7" value="${esc(m?.cor || "")}" placeholder="#EB0A1E"></span></label>
+      <label class="rot">Como chamar as conversões<input class="campo" name="conversao" maxlength="30" value="${esc(m?.conversao || "leads")}" placeholder="leads, contatos, vendas…"></label>
+    </div>
+    <fieldset class="logo-campo"><legend>Logo da marca</legend>
+      <div class="logo-atual"><span id="logoPrevia"></span><span class="dica" id="logoDica"></span></div>
+      ${LOGOS.length ? `<div class="logo-grade" role="group" aria-label="Logos das marcas">${LOGOS.map((l) => `<button type="button" class="logo-op" data-logo="lib:${esc(l.arquivo)}" data-cor="${esc(l.cor)}" title="${esc(l.nome)}" aria-label="${esc(l.nome)}" aria-pressed="false" style="background:${esc(l.cor)}"><img src="../logos/${esc(l.arquivo)}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}
+      <div class="logo-acoes">
+        <label class="btn-sec">Enviar outro logo<input type="file" id="logoArquivo" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label>
+        <button type="button" class="btn-sec" id="logoSem">Sem logo</button>
+        <label class="chave"><input type="checkbox" name="logoBranco"${m?.logo_fundo === "branco" ? " checked" : ""}> Fundo branco (logo colorido)</label>
+      </div>
+    </fieldset>
+    ${plats.map((p) => PLAT_CONTA.includes(p) ? `<fieldset class="conta-campo"><legend>${NOME_PLAT[p]}</legend><div class="conta-area" id="conta_${p}"></div></fieldset>` : `<fieldset><legend>${NOME_PLAT[p]}</legend>
+      <label class="rot">Link do dash ${NOME_PLAT[p] === "Instagram" ? "do Instagram" : `do ${NOME_PLAT[p]}`}<input class="campo" name="url_${p}" inputmode="url" value="${esc(m?.[p]?.url || "")}" placeholder="https://…/codigo-da-marca/"><span class="dica" data-cod="${p}">${m?.[p]?.codigo ? `Código: ${esc(m[p].codigo)}` : "Deixe em branco se a marca não tem esse dash."}</span></label>
+    </fieldset>`).join("")}
+    ${plats.length ? "" : `<div class="confirmar">O worker ainda não tem nenhum endereço de API de dash (API_GOOGLE, API_META). Peça ao Claude para configurar.</div>`}
+    <fieldset><legend>Campanhas que a marca tem</legend>
+      <div class="tipos-op">${TIPOS_CAMP.map((t) => `<label class="chave"><input type="checkbox" name="tipo_${t.id}"${tiposDe(m).includes(t) ? " checked" : ""}> ${t.rot} · ${t.desc}</label>`).join("")}</div>
+      <span class="dica">Valem para Meta e Google. O que ficar desmarcado não aparece no quadrinho do card.</span>
+    </fieldset>
+    <label class="chave"><input type="checkbox" name="ativa"${!m || m.ativa ? " checked" : ""}> Mostrar no painel</label>
+    <p class="erro" id="formErro" hidden></p>
+    <div id="zonaExcluir"></div>
+    <div class="rodape-janela">
+      ${m ? `<button class="btn-sec btn-perigo" type="button" id="excluirMarca">Excluir marca</button>` : ""}
+      <div class="direita"><button class="btn-sec" type="button" id="cancelarForm">Cancelar</button><button class="btn" type="submit" id="salvarForm">Salvar</button></div>
+    </div>`;
+  $("modal").hidden = false;
+  desenharLogoForm();
+  for (const p of PLAT_CONTA) {
+    if (!plats.includes(p)) continue;
+    desenharConta(p);
+    // Já ligado: mostra o nome e o número da conta (precisa da senha da equipe já guardada neste navegador)
+    if (form.contas[p]?.codigo && senhaEquipe.ler()) pedirGestaoPainel(p, "/gestao/clientes").then((j) => {
+      const s = form?.contas?.[p], c = (j.clientes || []).find((x) => x.codigo === s?.codigo);
+      if (s && c) { Object.assign(s, { nome: c.nome, conta: c.conta, formatado: fmtConta(p, c.conta) }); if (form.picker?.p !== p) desenharConta(p); }
+    }).catch(() => {});
+  }
+  $("formMarca").querySelector("[name=nome]").focus();
+}
+function fecharForm() { $("modal").hidden = true; form = null; }
+$("modal").addEventListener("click", (e) => { if (e.target === $("modal") || e.target.id === "cancelarForm") fecharForm(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("modal").hidden) fecharForm(); });
+function desenharLogoForm() {
+  const f = $("formMarca"); if (!f || !form) return;
+  const m = { nome: f.nome.value.trim() || "?", cor: /^#[0-9a-f]{6}$/i.test(f.cor.value) ? f.cor.value : "", logo: form.logo, logo_fundo: f.logoBranco.checked ? "branco" : "" };
+  $("logoPrevia").innerHTML = quadroLogo(m, " grande");
+  const daLib = LOGOS.find((l) => form.logo === `lib:${l.arquivo}`);
+  $("logoDica").textContent = !form.logo ? "Sem logo: o card mostra as iniciais. Escolha um logo abaixo ou envie o seu."
+    : daLib ? `${daLib.nome}${form.logoManual ? "" : " (sugerido pelo nome)"}. Para trocar, clique em outro.` : "Logo enviado por você.";
+  f.querySelectorAll(".logo-op").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.logo === form.logo)));
+}
+// Logo enviado: SVG vai como está; imagem é reduzida para no máximo 480 × 240 (PNG, mantém o fundo transparente)
+async function lerLogo(arq) {
+  if (arq.size > 3 * 1024 * 1024) throw new Error("Imagem grande demais (máximo 3 MB).");
+  if (arq.type === "image/svg+xml") {
+    const txt = await arq.text(); if (txt.length > 200000) throw new Error("SVG grande demais (máximo 200 KB).");
+    return "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(txt)));
+  }
+  const url = URL.createObjectURL(arq);
+  try {
+    const img = await new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(new Error("Não consegui ler essa imagem.")); i.src = url; });
+    const k = Math.min(1, 480 / img.naturalWidth, 240 / img.naturalHeight);
+    const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    let dado = c.toDataURL("image/png"); if (dado.length > 250000) dado = c.toDataURL("image/webp", 0.9);
+    if (dado.length > 250000) throw new Error("Logo grande demais mesmo reduzido. Tente outro arquivo.");
+    return dado;
+  } finally { URL.revokeObjectURL(url); }
+}
+$("formMarca").addEventListener("change", async (e) => {
+  if (e.target.id === "logoArquivo" && e.target.files[0]) {
+    try { form.logo = await lerLogo(e.target.files[0]); form.logoManual = true; desenharLogoForm(); }
+    catch (er) { aviso(er.message); }
+    e.target.value = "";
+  }
+  if (e.target.name === "logoBranco") desenharLogoForm();
+});
+$("formMarca").addEventListener("input", (e) => {
+  const f = $("formMarca");
+  if (e.target.name === "corPicker") { f.cor.value = e.target.value.toUpperCase(); form.corAuto = false; }
+  if (e.target.name === "cor") { form.corAuto = false; if (/^#[0-9a-f]{6}$/i.test(e.target.value)) f.corPicker.value = e.target.value; }
+  if (e.target.name === "nome" && !form.logoManual) {
+    const sug = sugerirLogo(e.target.value);
+    form.logo = sug ? `lib:${sug.arquivo}` : "";
+    if (sug && (form.corAuto || !f.cor.value)) { f.cor.value = sug.cor.toUpperCase(); f.corPicker.value = sug.cor; form.corAuto = true; }
+  }
+  if (["nome", "cor", "corPicker"].includes(e.target.name)) desenharLogoForm();
+  const p = (e.target.name || "").replace(/^url_/, "");
+  if (e.target.name?.startsWith("url_")) { const cod = codigoDoLink(e.target.value); f.querySelector(`[data-cod="${p}"]`).textContent = e.target.value.trim() ? (cod ? `Código: ${cod}` : "Não achei o código nesse link.") : "Deixe em branco se a marca não tem esse dash."; }
+});
+function codigoDoLink(link) { try { return new URL(link.trim()).pathname.split("/").filter((x) => x && !/\.html?$/i.test(x)).pop() || ""; } catch { return ""; } }
+$("formMarca").addEventListener("click", async (e) => {
+  const op = e.target.closest(".logo-op");
+  if (op) {
+    const f = $("formMarca"); form.logo = op.dataset.logo; form.logoManual = true;
+    if (form.corAuto || !f.cor.value) { f.cor.value = op.dataset.cor.toUpperCase(); f.corPicker.value = op.dataset.cor; form.corAuto = true; }
+    desenharLogoForm(); return;
+  }
+  if (e.target.id === "logoSem") { form.logo = ""; form.logoManual = true; desenharLogoForm(); return; }
+  if (e.target.id === "excluirMarca") {
+    $("zonaExcluir").innerHTML = `<div class="confirmar"><b>Excluir ${esc(marcas.find((m) => m.id === form.id_antigo)?.nome || "")} do painel?</b><span class="dica">Os dashes da marca continuam funcionando; ela só sai da lista. Para só esconder, desmarque "Mostrar no painel".</span><div class="rodape-janela"><button class="btn-sec btn-perigo" type="button" id="confirmaExcluir">Sim, excluir</button><button class="btn-sec" type="button" id="naoExcluir">Não</button></div></div>`;
+    return;
+  }
+  if (e.target.id === "naoExcluir") { $("zonaExcluir").innerHTML = ""; return; }
+  if (e.target.id === "confirmaExcluir") {
+    e.target.disabled = true;
+    try { const j = await api("/marcas/excluir", { method: "POST", body: JSON.stringify({ id: form.id_antigo }) }); marcas = j.marcas; fecharForm(); desenharMarcas(); aviso("Marca excluída"); }
+    catch (er) { aviso(er.message); e.target.disabled = false; }
+  }
+});
+$("formMarca").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target, erro = $("formErro");
+  const m = { id: form.id_antigo || undefined, id_antigo: form.id_antigo || undefined, nome: f.nome.value.trim(), grupo: f.grupo.value.trim(), cor: f.cor.value.trim(), conversao: f.conversao.value.trim(), ativa: f.ativa.checked, logo: form.logo || "", logo_fundo: f.logoBranco.checked ? "branco" : "", campanhas: TIPOS_CAMP.filter((t) => f[`tipo_${t.id}`]?.checked).map((t) => t.id) };
+  const antigo = marcas.find((x) => x.id === form.id_antigo);
+  $("salvarForm").disabled = true; erro.hidden = true;
+  try {
+    for (const p of PLATS) {
+      if (PLAT_CONTA.includes(p) && form.contas && p in form.contas && f.querySelector(`#conta_${p}`)) {
+        const sel = form.contas[p];
+        if (!sel) continue;
+        if (sel.novo) {
+          if (!f.nome.value.trim()) throw new Error("Falta o nome da marca.");
+          const r = await pedirGestaoPainel(p, "/gestao/clientes", { conta: sel.conta, nome: sel.nome, empresa: sel.nome, conversao: f.conversao.value.trim() });
+          m[p] = { codigo: r.codigo, url: urlDash(p, r.codigo, r.fixo) };
+          Object.assign(sel, { codigo: r.codigo, url: m[p].url, novo: false }); // se der erro depois, não liga de novo
+        } else if (sel.codigo) m[p] = { codigo: sel.codigo, url: sel.url, ...(sel.api ? { api: sel.api } : {}) };
+        continue;
+      }
+      const campo = f[`url_${p}`]; if (!campo) { if (antigo?.[p]) m[p] = antigo[p]; continue; }
+      const url = campo.value.trim();
+      if (url) m[p] = { url, ...(antigo?.[p]?.api ? { api: antigo[p].api } : {}), ...(antigo?.[p] && antigo[p].url === url ? { codigo: antigo[p].codigo } : {}) };
+    }
+  } catch (er) {
+    if (er.senha) senhaEquipe.gravar("");
+    erro.textContent = er.senha ? "Senha da equipe incorreta. Clique em \"Trocar conta\" e digite a senha de novo." : `Não consegui ligar a conta: ${er.message}`;
+    erro.hidden = false; $("salvarForm").disabled = false; return;
+  }
+  try {
+    const j = await api("/marcas", { method: "POST", body: JSON.stringify({ marca: m }) });
+    marcas = j.marcas;
+    for (const k of Object.keys(cache)) for (const c of Object.keys(cache[k])) if (c.startsWith(`${j.marca.id}:`)) delete cache[k][c];
+    fecharForm(); desenharMarcas(); aviso(`${j.marca.nome} salva ✓`);
+    for (const p of ["google", "meta"]) { delete GEST[`${j.marca.id}:${p}`]; if (j.marca[p]) buscarGestao(j.marca, p); }
+  } catch (er) { erro.textContent = er.message; erro.hidden = false; $("salvarForm").disabled = false; }
+});
+
+/* ---------- Início ---------- */
+
+/* ---------- Aba Leads: conversas reais na Duotalk, por origem (worker maggi-whats-rastreio, rota /leads) ---------- */
+const LD_ORIG = {
+  google: { nome: "Google Ads", sub: "clique no WhatsApp do site", cor: "#1A73E8" },
+  meta_msg: { nome: "Meta · mensagem", sub: "anúncio que abre o WhatsApp", cor: "#7B61FF" },
+  meta_site: { nome: "Meta · site", sub: "anúncio que leva ao site", cor: "#B39DFF" },
+  site: { nome: "Site sem campanha", sub: "orgânico, direto ou outro site", cor: "#0B8043" },
+  sem: { nome: "Sem origem", sub: "WhatsApp direto, sem código, ou iniciada pela loja", cor: "#9AA4B2" },
+};
+const LD_ORDEM = ["google", "meta_msg", "meta_site", "site", "sem"];
+const LD_FILTRO_ORIG = { todas: null, google: ["google"], meta: ["meta_msg", "meta_site"], site: ["site"], sem: ["sem"] };
+const LD_PERIODOS = [["hoje", "Hoje"], ["ontem", "Ontem"], ["7", "Últimos 7 dias"], ["30", "Últimos 30 dias"], ["mes", "Este mês"], ["mesant", "Mês passado"], ["datas", "Escolher datas"]];
+const ld = { marca: null, per: "7", de: "", ate: "", loja: "", origem: "todas", quem: "todos", dados: null, itens: [], carregando: false, pedido: 0 };
+const fHora = new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const ldData = (ms) => (ms ? fHora.format(new Date(ms)).replace(",", "") : "");
+const ldTempo = (min) => { if (min == null) return ""; if (min < 60) return `${min} min`; if (min < 1440) return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`; return `${Math.floor(min / 1440)} d ${Math.floor((min % 1440) / 60)} h`; };
+const ldPct = (a, b) => (b ? `${fPct.format((100 * a) / b)}%` : "—");
+
+function ldIntervalo() {
+  const hoje = hojeISO(), ontem = somaDias(hoje, -1);
+  switch (ld.per) {
+    case "hoje": return [hoje, hoje];
+    case "ontem": return [ontem, ontem];
+    case "30": return [somaDias(hoje, -29), hoje];
+    case "mes": return [`${hoje.slice(0, 7)}-01`, hoje];
+    case "mesant": { const m1 = mesAntes(hoje); return [`${m1}-01`, ultimoDia(`${m1}-01`)]; }
+    case "datas": return [ld.de || somaDias(hoje, -6), ld.ate || hoje];
+    default: return [somaDias(hoje, -6), hoje];
+  }
+}
+function abrirLeads() {
+  if (ld.marca !== atual.id) { ld.marca = atual.id; ld.loja = ""; ld.dados = null; ld.itens = []; }
+  desenharLeadsBase();
+  carregarLeads(true);
+}
+function desenharLeadsBase() {
+  const [de, ate] = ldIntervalo();
+  const seg = (nome, ops, val) => `<div class="ld-seg" role="group" aria-label="${nome}">${ops.map(([v, t]) => `<button type="button" data-ld-${nome}="${v}" aria-pressed="${v === val}">${t}</button>`).join("")}</div>`;
+  $("leads").innerHTML = `
+    <div class="ld-teste">Versão de teste da aba Leads. O painel oficial não mudou.</div>
+    <div class="fbar">
+      <label class="rot">Período<select id="ldPer" class="campo">${LD_PERIODOS.map(([v, t]) => `<option value="${v}"${v === ld.per ? " selected" : ""}>${t}</option>`).join("")}</select></label>
+      <div class="ld-datas"${ld.per === "datas" ? "" : " hidden"} id="ldDatas"><label class="rot">De<input id="ldDe" class="campo" type="date" value="${de}"></label><label class="rot">Até<input id="ldAte" class="campo" type="date" value="${ate}"></label></div>
+      <label class="rot">Loja<select id="ldLoja" class="campo"><option value="">Todas as lojas</option>${(ld.dados?.lojas || []).map((l) => `<option${l === ld.loja ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
+      <div class="acoes"><span class="atualizado" id="ldEm"></span><button class="btn-sec" type="button" id="ldAtualizar">↻ Atualizar</button></div>
+    </div>
+    <div class="fbar">
+      <div class="ld-rot" style="flex:1 1 auto">Origem${seg("origem", [["todas", "Todas"], ["google", "Google"], ["meta", "Meta"], ["site", "Site sem campanha"], ["sem", "Sem origem"]], ld.origem)}</div>
+      <div class="ld-rot" style="flex:0 1 auto">Quem iniciou${seg("quem", [["todos", "Todos"], ["cliente", "Cliente"], ["loja", "Loja"]], ld.quem)}</div>
+    </div>
+    <div id="ldCorpo"><div class="vazio">Carregando os leads…</div></div>`;
+}
+async function carregarLeads(doZero, fresco) {
+  const [de, ate] = ldIntervalo();
+  const q = new URLSearchParams({ marca: ld.marca, de, ate, origem: ld.origem, quem: ld.quem, offset: doZero ? 0 : ld.itens.length });
+  if (ld.loja) q.set("loja", ld.loja);
+  if (fresco) q.set("fresco", "1");
+  const meu = ++ld.pedido; ld.carregando = true;
+  if (doZero && $("ldCorpo") && !ld.dados) $("ldCorpo").innerHTML = `<div class="vazio">Carregando os leads…</div>`;
+  if ($("ldMais")) $("ldMais").disabled = true;
+  try {
+    const r = await fetch(`${CONFIG.apiLeads}/leads?${q}`, { headers: { Authorization: `Bearer ${token.get() || ""}` } });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) { sair(); throw new Error(j.erro || "Sessão expirada"); }
+    if (!r.ok) throw new Error(j.erro || `Erro ${r.status}`);
+    if (meu !== ld.pedido || tela !== "marca" || platAtual !== "leads") return;
+    const lojasAntes = (ld.dados?.lojas || []).join("|");
+    ld.dados = j; ld.itens = doZero ? j.itens || [] : ld.itens.concat(j.itens || []);
+    if ((j.lojas || []).join("|") !== lojasAntes) desenharLeadsBase();
+    desenharLeads();
+  } catch (e) {
+    if (meu !== ld.pedido) return;
+    if ($("ldCorpo")) $("ldCorpo").innerHTML = `<div class="vazio">Não carregou: ${esc(e.message)}</div>`;
+  } finally { if (meu === ld.pedido) ld.carregando = false; }
+}
+function ldSomar() {
+  const d = ld.dados, ok = (o) => !LD_FILTRO_ORIG[ld.origem] || LD_FILTRO_ORIG[ld.origem].includes(o);
+  const okQ = (q) => ld.quem === "todos" || q === ld.quem;
+  const t = { conversas: 0, cliente: 0, loja: 0, campanha: 0, google: 0, meta: 0, encerradas: 0, vendas: 0, perdas: 0, valor: 0, soma_ms: 0, n_tempo: 0, cliques: 0, viraram: 0, porOrig: {}, porLoja: {} };
+  for (const o of LD_ORDEM) t.porOrig[o] = { conversas: 0, cliques: null, viraram: 0, encerradas: 0, vendas: 0, perdas: 0 };
+  for (const r of d.totais || []) {
+    if (!ok(r.origem) || !okQ(r.quem)) continue;
+    const n = +r.n || 0;
+    t.conversas += n; t[r.quem] += n;
+    if (["google", "meta_msg", "meta_site"].includes(r.origem)) t.campanha += n;
+    if (r.origem === "google") t.google += n; if (r.origem === "meta_msg" || r.origem === "meta_site") t.meta += n;
+    t.encerradas += +r.encerradas || 0; t.vendas += +r.vendas || 0; t.perdas += +r.perdas || 0; t.valor += +r.valor || 0;
+    t.soma_ms += +r.soma_ms || 0; t.n_tempo += +r.n_tempo || 0;
+    const po = t.porOrig[r.origem]; if (po) { po.conversas += n; po.encerradas += +r.encerradas || 0; po.vendas += +r.vendas || 0; po.perdas += +r.perdas || 0; }
+  }
+  if (ld.quem !== "loja") for (const r of d.cliques || []) {
+    if (!ok(r.origem)) continue;
+    t.cliques += +r.n || 0; t.viraram += +r.viraram || 0;
+    const po = t.porOrig[r.origem]; if (po) { po.cliques = (po.cliques || 0) + (+r.n || 0); po.viraram += +r.viraram || 0; }
+  }
+  for (const r of d.por_loja || []) {
+    if (!ok(r.origem) || !okQ(r.quem)) continue;
+    const l = (t.porLoja[r.loja || "—"] ||= { conversas: 0, campanha: 0, vendas: 0 });
+    l.conversas += +r.n || 0; l.vendas += +r.vendas || 0;
+    if (["google", "meta_msg", "meta_site"].includes(r.origem)) l.campanha += +r.n || 0;
+  }
+  return t;
+}
+function ldResultado(i) {
+  if (!i.saida) return `<span class="ld-res aberto">Em aberto</span>`;
+  const mot = [i.motivo, i.motivo_perda].filter(Boolean).join(" · ");
+  const tipo = i.resultado === 1 ? ["venda", "Venda"] : i.resultado === 0 ? ["perda", "Perda"] : i.resultado === 9 ? ["outro", "Opt-out"] : ["outro", i.resultado === 2 ? "Outro" : "Encerrada"];
+  return `<span class="ld-res ${tipo[0]}">${tipo[1]}${i.resultado === 1 && i.valor ? ` · ${fBRL.format(i.valor)}` : ""}</span>${mot ? `<small>${esc(mot)}</small>` : ""}<small>Saiu ${esc(ldData(i.saida))}${i.minutos != null ? ` · ${ldTempo(i.minutos)}` : ""}</small>`;
+}
+function ldComoLigou(i) {
+  if (i.ligacao === "anuncio") return i.anuncio_tipo && /status/i.test(i.anuncio_tipo) ? "ID do anúncio (Status)" : "ID do anúncio";
+  if (i.ligacao === "codigo") return "Código na mensagem";
+  if (i.ligacao === "horario") return `Horário e loja${i.horario_candidatos > 1 ? ` (${i.horario_candidatos} cliques possíveis)` : ""}`;
+  return "";
+}
+function desenharLeads() {
+  const d = ld.dados; if (!d || !$("ldCorpo")) return;
+  if (!d.ligado) { $("ldCorpo").innerHTML = `<div class="vazio">O rastreio de leads ainda não está ligado em <b>${esc(d.marca?.nome || "")}</b>. Hoje ele funciona na Toyota.</div>`; return; }
+  const t = ldSomar();
+  $("ldEm").textContent = `${dataBR(d.periodo.de)}${d.periodo.de !== d.periodo.ate ? ` a ${dataBR(d.periodo.ate)}` : ""}`;
+  const tempoMedio = t.n_tempo ? ldTempo(Math.round(t.soma_ms / t.n_tempo / 60000)) : "—";
+  const blocos = `<div class="resumo ld-resumo">
+    <div class="bloco"><span>Conversas na Duotalk</span><b class="num">${fNum.format(t.conversas)}</b><small>${fNum.format(t.cliente)} iniciadas pelo cliente · ${fNum.format(t.loja)} pela loja</small></div>
+    <div class="bloco"><span>Vieram de campanha</span><b class="num">${fNum.format(t.campanha)}</b><small>${ldPct(t.campanha, t.conversas)} das conversas · Google ${fNum.format(t.google)} · Meta ${fNum.format(t.meta)}</small></div>
+    <div class="bloco"><span>Cliques no WhatsApp do site</span><b class="num">${ld.quem === "loja" ? "—" : fNum.format(t.cliques)}</b><small>${ld.quem === "loja" ? "Não se aplica a conversas iniciadas pela loja" : `${fNum.format(t.viraram)} chegaram na Duotalk (${ldPct(t.viraram, t.cliques)})`}</small></div>
+    <div class="bloco"><span>Encerradas</span><b class="num">${fNum.format(t.encerradas)}</b><small>${fNum.format(t.vendas)} venda${t.vendas === 1 ? "" : "s"}${t.valor ? ` (${fBRL.format(t.valor)})` : ""} · ${fNum.format(t.perdas)} perda${t.perdas === 1 ? "" : "s"} · tempo médio ${tempoMedio}</small></div>
+  </div>`;
+  const linhasOrig = LD_ORDEM.filter((o) => !LD_FILTRO_ORIG[ld.origem] || LD_FILTRO_ORIG[ld.origem].includes(o)).map((o) => {
+    const p = t.porOrig[o], c = LD_ORIG[o];
+    const temClique = ["google", "meta_site", "site"].includes(o) && ld.quem !== "loja";
+    return `<tr><td><span class="ld-or" style="--c:${c.cor}"><i></i>${c.nome}</span><span class="ld-sub">${c.sub}</span></td>
+      <td class="n">${fNum.format(p.conversas)}</td>
+      <td class="n">${temClique ? fNum.format(p.cliques || 0) : "—"}</td>
+      <td class="n">${temClique ? ldPct(p.viraram, p.cliques || 0) : "—"}</td>
+      <td class="n">${fNum.format(p.encerradas)}</td><td class="n">${fNum.format(p.vendas)}</td></tr>`;
+  }).join("");
+  const lojas = Object.entries(t.porLoja).sort((a, b) => b[1].conversas - a[1].conversas);
+  const tabLojas = lojas.length ? `<div class="ld-caixa"><h3>Por loja</h3><div class="ld-rolar"><table class="ld-tab"><thead><tr><th>Loja</th><th class="n">Conversas</th><th class="n">De campanha</th><th class="n">Vendas</th></tr></thead><tbody>${lojas.map(([l, v]) => `<tr><td>${esc(l)}</td><td class="n">${fNum.format(v.conversas)}</td><td class="n">${fNum.format(v.campanha)}</td><td class="n">${fNum.format(v.vendas)}</td></tr>`).join("")}</tbody></table></div></div>` : "";
+  const lista = ld.itens.map((i) => {
+    const c = LD_ORIG[i.origem] || LD_ORIG.sem;
+    const camp = i.campanha || i.grupo || i.detalhe
+      ? `<div class="ld-camp">${i.campanha ? `<b>${esc(i.campanha)}</b>` : ""}${i.grupo ? `<small>${i.origem === "google" ? "Grupo" : "Conjunto"}: ${esc(i.grupo)}</small>` : ""}${i.detalhe ? `<small>${esc(i.detalhe)}</small>` : ""}</div>`
+      : `<small>${i.quem === "loja" ? "Conversa iniciada pela loja" : "Sem campanha identificada"}</small>`;
+    return `<div class="ld-lin">
+      <div class="a-ent"><b class="num">${esc(ldData(i.entrada))}</b></div>
+      <div class="a-loj">${esc(i.loja || "—")}${i.intencao ? `<small>${esc(i.intencao)}</small>` : ""}</div>
+      <div class="a-ori"><span class="ld-or" style="--c:${c.cor}"><i></i>${c.nome}</span>${ldComoLigou(i) ? `<small>${esc(ldComoLigou(i))}</small>` : ""}${i.quem === "loja" ? `<span class="ld-tag">Iniciada pela loja</span>` : ""}</div>
+      <div class="a-cmp">${camp}</div>
+      <div class="a-res">${ldResultado(i)}</div>
+      <div class="a-lnk">${i.url ? `<a class="ld-link" href="${esc(i.url)}" target="_blank" rel="noopener">Duotalk ↗</a>` : ""}</div>
+    </div>`;
+  }).join("");
+  const falta = (d.total_itens || 0) - ld.itens.length;
+  $("ldCorpo").innerHTML = `<div class="leads">
+    ${blocos}
+    <div class="ld-dupla">
+      <div class="ld-caixa"><h3>Por origem</h3><div class="ld-rolar"><table class="ld-tab"><thead><tr><th>Origem</th><th class="n">Conversas</th><th class="n">Cliques no site</th><th class="n">Chegaram</th><th class="n">Encerradas</th><th class="n">Vendas</th></tr></thead><tbody>${linhasOrig}</tbody></table></div></div>
+      ${tabLojas}
+    </div>
+    <div class="ld-caixa"><h3>Leads (${fNum.format(d.total_itens || 0)})</h3>
+      ${ld.itens.length ? `<div class="ld-lista"><div class="ld-cab"><div>Entrada</div><div>Loja</div><div>Origem</div><div>Campanha</div><div>Resultado</div><div></div></div>${lista}</div>` : `<div class="vazio">Nenhum lead com esses filtros no período.</div>`}
+      ${falta > 0 ? `<div class="ld-mais"><button class="btn-sec" type="button" id="ldMais">Mostrar mais ${fNum.format(Math.min(falta, d.por_pagina || 100))} (faltam ${fNum.format(falta)})</button></div>` : ""}
+    </div>
+    <p class="ld-nota">Conversas = aberturas nos bots de vendas da marca na Duotalk (os testes ficam de fora). "Chegaram" = cliques no WhatsApp do site que viraram conversa, ligados pelo código no fim da mensagem ou, se o cliente apagou o código, pelo horário e pela loja. Sem nome e sem telefone: para ver a conversa, abra na Duotalk. Rastreio desde 17/12/2026; os cliques do site, desde 22/12/2026.</p>
+  </div>`;
+}
+$("leads").addEventListener("click", (e) => {
+  const o = e.target.closest("[data-ld-origem]"), q = e.target.closest("[data-ld-quem]");
+  if (o) { ld.origem = o.dataset.ldOrigem; desenharLeadsBase(); desenharLeads(); carregarLeads(true); }
+  else if (q) { ld.quem = q.dataset.ldQuem; desenharLeadsBase(); desenharLeads(); carregarLeads(true); }
+  else if (e.target.closest("#ldMais")) carregarLeads(false);
+  else if (e.target.closest("#ldAtualizar")) carregarLeads(true, true);
+});
+$("leads").addEventListener("change", (e) => {
+  if (e.target.id === "ldPer") { ld.per = e.target.value; if (ld.per === "datas") { const [a, b] = ldIntervalo(); ld.de = a; ld.ate = b; } desenharLeadsBase(); desenharLeads(); carregarLeads(true); }
+  else if (e.target.id === "ldDe" || e.target.id === "ldAte") { ld.de = $("ldDe").value; ld.ate = $("ldAte").value; if (ld.de && ld.ate && ld.de <= ld.ate) carregarLeads(true); }
+  else if (e.target.id === "ldLoja") { ld.loja = e.target.value; carregarLeads(true); }
+});
+
+async function iniciar() {
+  if (!token.get()) { $("login").hidden = false; $("app").hidden = true; $("senha").focus(); return; }
+  $("login").hidden = true; $("app").hidden = false;
+  try { const j = await api("/marcas"); marcas = j.marcas || []; platsLigadas = j.plataformas || []; }
+  catch (e) { if ($("app").hidden) return; aviso(e.message); }
+  // Só mostra o filtro das plataformas que existem
+  [...$("fPlat").options].forEach((o) => (o.hidden = o.value !== "todas" && !marcas.some((m) => m[o.value])));
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h === "marcas") return irMarcas();
+  if (h.startsWith("marca/")) { const [, id, p] = h.split("/"); return abrirMarca(id, p); }
+  irInicio();
+}
+iniciar();
+</script>
+</body>
+</html>
