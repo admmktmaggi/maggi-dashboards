@@ -142,6 +142,11 @@
   .abas button { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--linha); background: transparent; color: var(--cinza); font-weight: 700; cursor: pointer; }
   .abas button[aria-pressed="true"] { background: var(--acento); color: var(--acento-txt); border-color: transparent; }
   .abas .btn-sec { margin-left: auto; }
+  .abas .abas-sep { width: 1px; height: 26px; background: var(--linha); margin: 0 4px; }
+  .abas button.aba-leads { color: #0B8043; border-color: rgba(11,128,67,.35); background: #F3FAF5; }
+  .abas button.aba-leads::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #0B8043; margin-right: 7px; vertical-align: 1px; }
+  .abas button.aba-leads[aria-pressed="true"] { background: #0B8043; color: #FFFFFF; border-color: transparent; }
+  .abas button.aba-leads[aria-pressed="true"]::before { background: #FFFFFF; }
   .dash-moldura { border: 1px solid var(--linha); border-radius: var(--raio); overflow: hidden; background: var(--sup); }
   #dash { display: block; width: 100%; height: calc(100dvh - 170px); min-height: 560px; border: 0; background: var(--fundo); }
 
@@ -307,6 +312,63 @@
   .linha-senha { display: flex; flex-wrap: wrap; gap: 8px; }
   .linha-senha .campo { flex: 1 1 180px; width: auto; }
 
+  /* ===== Aba Leads (conversas reais na Duotalk, por origem) ===== */
+  .leads { display: grid; gap: 14px; min-width: 0; }
+  .leads .fbar { margin-bottom: 0; }
+  .ld-teste { background: #FFF6E0; border: 1px solid #F3D38B; color: #6B4A00; border-radius: 12px; padding: 8px 12px; font-size: 13px; }
+  .ld-seg { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+  .ld-seg button { min-height: 38px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--linha); background: var(--sup); color: var(--cinza); font-weight: 600; cursor: pointer; font-size: 13.5px; }
+  .ld-seg button[aria-pressed="true"] { background: var(--acento-suave); color: var(--acento); border-color: transparent; }
+  .ld-datas { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ld-datas .campo { width: auto; }
+  .ld-resumo { margin: 0; }
+  .ld-caixa { background: var(--sup); border: 1px solid var(--linha); border-radius: var(--raio); box-shadow: var(--sombra); padding: 14px 16px; min-width: 0; }
+  .ld-caixa h3 { margin: 0 0 8px; font-size: 15px; font-weight: 800; }
+  .ld-dupla { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; }
+  .ld-rolar { overflow-x: auto; }
+  .ld-tab { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .ld-tab th { text-align: left; font-size: 12px; color: var(--cinza); font-weight: 700; padding: 6px 8px; border-bottom: 1px solid var(--linha); white-space: nowrap; }
+  .ld-tab td { padding: 8px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  .ld-tab tr:last-child td { border-bottom: 0; }
+  .ld-tab .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ld-tab tfoot td { font-weight: 800; border-top: 1px solid var(--linha); border-bottom: 0; }
+  .ld-or { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; white-space: nowrap; }
+  .ld-or i { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--c); }
+  .ld-lista { display: grid; min-width: 0; }
+  .ld-cab, .ld-lin { display: grid; grid-template-columns: 92px minmax(110px, 1fr) 172px minmax(180px, 2.4fr) minmax(130px, 1.2fr) 96px; gap: 10px; align-items: start; padding: 10px 2px; border-bottom: 1px solid var(--linha); min-width: 0; }
+  .ld-cab { font-size: 12px; font-weight: 700; color: var(--cinza); padding-top: 2px; }
+  .ld-lin:last-child { border-bottom: 0; }
+  .ld-lin > div { min-width: 0; overflow-wrap: anywhere; }
+  .ld-lin small, .ld-sub { display: block; color: var(--cinza); font-size: 12.5px; }
+  .ld-camp b { display: block; font-weight: 700; }
+  .ld-res { font-weight: 700; }
+  .ld-res.venda { color: var(--bom); } .ld-res.perda { color: var(--ruim); } .ld-res.aberto { color: var(--alerta); } .ld-res.outro { color: var(--cinza); }
+  .ld-link { font-weight: 700; color: var(--acento); text-decoration: none; white-space: nowrap; font-size: 13px; }
+  .ld-link:hover { text-decoration: underline; }
+  .ld-tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--sup2); color: var(--cinza); margin-top: 3px; }
+  .ld-mais { display: flex; justify-content: center; padding-top: 12px; }
+  .ld-nota { color: var(--cinza); font-size: 12.5px; margin: 0 2px; }
+  .ld-rot { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--cinza); min-width: 0; }
+  .ld-cab-caixa { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .ld-cab-caixa h3 { margin: 0; }
+  .ld-mini { min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--linha); background: transparent; color: var(--cinza); font-weight: 600; font-size: 13px; cursor: pointer; }
+  .ld-mini:hover { color: var(--acento); border-color: var(--acento); }
+  .ld-camps { display: grid; font-size: 13.5px; }
+  .ld-cp-l { display: grid; grid-template-columns: minmax(0, 1fr) 70px 82px 90px 66px; gap: 8px; align-items: center; padding: 9px 6px; border-bottom: 1px solid var(--linha); }
+  .ld-cp-l .n { text-align: right; font-variant-numeric: tabular-nums; }
+  .ld-cp-cab { font-size: 12px; font-weight: 700; color: var(--cinza); padding-top: 2px; }
+  .ld-cp > summary { list-style: none; cursor: pointer; }
+  .ld-cp > summary::-webkit-details-marker { display: none; }
+  .ld-cp > summary:hover { background: var(--sup2); }
+  .ld-cp-nome { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .ld-cp-nome > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+  .ld-cp-nome small { display: block; color: var(--cinza); font-size: 12px; font-weight: 400; }
+  .ld-seta { flex: none; color: var(--cinza); font-size: 11px; transition: transform .15s; }
+  .ld-cp[open] .ld-seta { transform: rotate(90deg); }
+  .ld-gr { background: #FAFBFD; color: var(--cinza); font-size: 13px; padding-top: 7px; padding-bottom: 7px; }
+  .ld-gr .ld-cp-nome { display: block; padding-left: 38px; color: var(--texto); }
+  .ld-mais { align-items: center; gap: 12px; }
+
   /* ===== Celular: tudo cabe na largura da tela, sem rolagem para o lado ===== */
   @media (max-width: 900px) {
     .topo { padding: 10px 14px; }
@@ -323,6 +385,17 @@
     .topo-tit small { display: none; }
     .topo-logo { height: 26px; }
     .m-logo { width: 64px; height: 40px; padding: 6px 8px; }
+    .ld-dupla { grid-template-columns: minmax(0, 1fr); }
+    .ld-cab { display: none; }
+    .ld-lin { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "ent ori" "loj loj" "cmp cmp" "res lnk"; gap: 4px 10px; padding: 12px 2px; }
+    .ld-lin .a-ent { grid-area: ent; } .ld-lin .a-loj { grid-area: loj; } .ld-lin .a-ori { grid-area: ori; text-align: right; }
+    .ld-lin .a-cmp { grid-area: cmp; } .ld-lin .a-res { grid-area: res; } .ld-lin .a-lnk { grid-area: lnk; align-self: end; }
+    .ld-seg { width: 100%; }
+    .ld-tab { font-size: 12.5px; } .ld-tab th, .ld-tab th.n { white-space: normal; } .ld-tab .ld-or { white-space: normal; } .ld-tab td, .ld-tab th { padding: 6px 4px; } .ld-tab .ld-sub { display: none; }
+    .ld-caixa { padding: 12px 10px; }
+    .ld-cp-l { grid-template-columns: minmax(0, 1fr) 48px 52px 52px; gap: 6px; padding: 9px 2px; }
+    .ld-cp-l .ld-enc { display: none; }
+    .ld-gr .ld-cp-nome { padding-left: 24px; }
   }
   @media (max-width: 520px) {
     .topo-logo { display: none; }
@@ -405,6 +478,7 @@
     <section id="telaMarca" hidden>
       <div class="abas" id="abas"></div>
       <div class="dash-moldura" id="moldura"><iframe id="dash" title="Dash da marca" loading="lazy"></iframe></div>
+      <div id="leads" hidden></div>
     </section>
 
     <!-- Cadastro das marcas -->
@@ -432,6 +506,7 @@
 /* =================== Configuração (o Claude ajusta na instalação) =================== */
 const CONFIG = {
   api: "https://maggi-painel.adm-maggi.workers.dev", // worker do painel no Cloudflare da Maggi
+  apiLeads: "https://maggi-whats-rastreio.adm-maggi.workers.dev", // aba Leads: conversas da Duotalk (pede o login do painel)
   nome: "Painel de Performance",                      // nome que aparece no login e no topo
   // Workers dos dashes: saldo, verba do mês e pendências de cada marca (rota /gestao/resumo)
   dashes: {
@@ -1058,11 +1133,19 @@ function abrirMarca(id, plat) {
   $("titulo").textContent = m.nome; $("subtitulo").textContent = m.grupo || "Dashes da marca";
   $("topoMarca").innerHTML = logoSrc(m.logo) ? quadroLogo(m) : ""; $("topoMarca").hidden = !logoSrc(m.logo);
   const ps = platsDe(m);
-  platAtual = ps.includes(plat) ? plat : ps[0];
-  $("abas").innerHTML = ps.map((p) => `<button type="button" data-plat="${p}" aria-pressed="${p === platAtual}">${NOME_PLAT[p]}</button>`).join("") + `<a class="btn-sec" id="novaAba" target="_blank" rel="noopener">Abrir em nova aba ↗</a>`;
+  platAtual = ps.includes(plat) || plat === "leads" ? plat : ps[0];
+  $("abas").innerHTML = ps.map((p) => `<button type="button" data-plat="${p}" aria-pressed="${p === platAtual}">${NOME_PLAT[p]}</button>`).join("") + `<span class="abas-sep" aria-hidden="true"></span><button type="button" class="aba-leads" data-plat="leads" aria-pressed="${platAtual === "leads"}" title="Leads de tráfego pago que chegaram na Duotalk">Leads</button>` + `<a class="btn-sec" id="novaAba" target="_blank" rel="noopener">Abrir em nova aba ↗</a>`;
   abrirDash();
 }
 function abrirDash() {
+  if (platAtual === "leads") {
+    history.replaceState(null, "", `#marca/${encodeURIComponent(atual.id)}/leads`);
+    document.querySelectorAll("[data-plat]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.plat === platAtual));
+    $("moldura").hidden = true; $("leads").hidden = false; $("novaAba").hidden = true;
+    if ($("dash")) $("dash").src = "about:blank";
+    return abrirLeads();
+  }
+  $("moldura").hidden = false; $("leads").hidden = true;
   const cfg = atual?.[platAtual]; if (!cfg) return;
   history.replaceState(null, "", `#marca/${encodeURIComponent(atual.id)}/${platAtual}`);
   document.querySelectorAll("[data-plat]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.plat === platAtual));
@@ -1264,6 +1347,207 @@ $("formMarca").addEventListener("submit", async (e) => {
 });
 
 /* ---------- Início ---------- */
+
+/* ---------- Aba Leads: conversas reais na Duotalk, por origem (worker maggi-whats-rastreio, rota /leads) ---------- */
+// Só tráfego pago: Google Ads (site com UTM/gclid), Meta anúncio de mensagem e Meta anúncio de site (com UTM)
+const LD_ORIG = {
+  google: { nome: "Google Ads", sub: "anúncio → site → WhatsApp", cor: "#1A73E8" },
+  meta_msg: { nome: "Meta · mensagem", sub: "anúncio que abre o WhatsApp", cor: "#7B61FF" },
+  meta_site: { nome: "Meta · site", sub: "anúncio → site → WhatsApp", cor: "#B39DFF" },
+};
+const LD_ORDEM = ["google", "meta_msg", "meta_site"];
+const LD_FILTRO_ORIG = { todas: null, google: ["google"], meta_msg: ["meta_msg"], meta_site: ["meta_site"] };
+const LD_PERIODOS = [["hoje", "Hoje"], ["ontem", "Ontem"], ["7", "Últimos 7 dias"], ["30", "Últimos 30 dias"], ["mes", "Este mês"], ["mesant", "Mês passado"], ["datas", "Escolher datas"]];
+const LD_POR_PAGINA = 10;
+const ld = { marca: null, per: "mes", de: "", ate: "", loja: "", origem: "todas", dados: null, itens: [], carregando: false, pedido: 0, abertas: new Set() };
+const fHora = new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const ldData = (ms) => (ms ? fHora.format(new Date(ms)).replace(",", "") : "");
+const ldTempo = (min) => { if (min == null) return ""; if (min < 60) return `${min} min`; if (min < 1440) return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`; return `${Math.floor(min / 1440)} d ${Math.floor((min % 1440) / 60)} h`; };
+const ldPct = (a, b) => (b ? `${fPct.format((100 * a) / b)}%` : "—");
+
+function ldIntervalo() {
+  const hoje = hojeISO(), ontem = somaDias(hoje, -1);
+  switch (ld.per) {
+    case "hoje": return [hoje, hoje];
+    case "ontem": return [ontem, ontem];
+    case "30": return [somaDias(hoje, -29), hoje];
+    case "mes": return [`${hoje.slice(0, 7)}-01`, hoje];
+    case "mesant": { const m1 = mesAntes(hoje); return [`${m1}-01`, ultimoDia(`${m1}-01`)]; }
+    case "datas": return [ld.de || somaDias(hoje, -6), ld.ate || hoje];
+    default: return [somaDias(hoje, -6), hoje];
+  }
+}
+function abrirLeads() {
+  if (ld.marca !== atual.id) { ld.marca = atual.id; ld.loja = ""; ld.dados = null; ld.itens = []; }
+  desenharLeadsBase();
+  carregarLeads(true);
+}
+function desenharLeadsBase() {
+  const [de, ate] = ldIntervalo();
+  const seg = (nome, ops, val) => `<div class="ld-seg" role="group" aria-label="${nome}">${ops.map(([v, t]) => `<button type="button" data-ld-${nome}="${v}" aria-pressed="${v === val}">${t}</button>`).join("")}</div>`;
+  $("leads").innerHTML = `
+    <div class="fbar">
+      <label class="rot">Período<select id="ldPer" class="campo">${LD_PERIODOS.map(([v, t]) => `<option value="${v}"${v === ld.per ? " selected" : ""}>${t}</option>`).join("")}</select></label>
+      <div class="ld-datas"${ld.per === "datas" ? "" : " hidden"} id="ldDatas"><label class="rot">De<input id="ldDe" class="campo" type="date" value="${de}"></label><label class="rot">Até<input id="ldAte" class="campo" type="date" value="${ate}"></label></div>
+      <label class="rot">Loja<select id="ldLoja" class="campo"><option value="">Todas as lojas</option>${(ld.dados?.lojas || []).map((l) => `<option${l === ld.loja ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
+      <div class="acoes"><span class="atualizado" id="ldEm"></span><button class="btn-sec" type="button" id="ldAtualizar">↻ Atualizar</button></div>
+    </div>
+    <div class="fbar">
+      <div class="ld-rot" style="flex:1 1 auto">Origem${seg("origem", [["todas", "Todas"], ["google", "Google Ads"], ["meta_msg", "Meta · mensagem"], ["meta_site", "Meta · site"]], ld.origem)}</div>
+    </div>
+    <div id="ldCorpo"><div class="vazio">Carregando os leads…</div></div>`;
+}
+async function carregarLeads(doZero, fresco) {
+  const [de, ate] = ldIntervalo();
+  const q = new URLSearchParams({ marca: ld.marca, de, ate, origem: ld.origem, offset: doZero ? 0 : ld.itens.length, limite: LD_POR_PAGINA });
+  if (ld.loja) q.set("loja", ld.loja);
+  if (fresco) q.set("fresco", "1");
+  const meu = ++ld.pedido; ld.carregando = true;
+  if (doZero && $("ldCorpo") && !ld.dados) $("ldCorpo").innerHTML = `<div class="vazio">Carregando os leads…</div>`;
+  if ($("ldMais")) $("ldMais").disabled = true;
+  try {
+    const r = await fetch(`${CONFIG.apiLeads}/leads?${q}`, { headers: { Authorization: `Bearer ${token.get() || ""}` } });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) { sair(); throw new Error(j.erro || "Sessão expirada"); }
+    if (!r.ok) throw new Error(j.erro || `Erro ${r.status}`);
+    if (meu !== ld.pedido || tela !== "marca" || platAtual !== "leads") return;
+    const lojasAntes = (ld.dados?.lojas || []).join("|");
+    ld.dados = j; ld.itens = doZero ? j.itens || [] : ld.itens.concat(j.itens || []);
+    if ((j.lojas || []).join("|") !== lojasAntes) desenharLeadsBase();
+    desenharLeads();
+  } catch (e) {
+    if (meu !== ld.pedido) return;
+    if ($("ldCorpo")) $("ldCorpo").innerHTML = `<div class="vazio">Não carregou: ${esc(e.message)}</div>`;
+  } finally { if (meu === ld.pedido) ld.carregando = false; }
+}
+function ldSomar() {
+  const d = ld.dados, ok = (o) => LD_ORDEM.includes(o) && (!LD_FILTRO_ORIG[ld.origem] || LD_FILTRO_ORIG[ld.origem].includes(o));
+  const t = { leads: 0, google: 0, meta: 0, encerradas: 0, vendas: 0, perdas: 0, valor: 0, soma_ms: 0, n_tempo: 0, cliques: 0, viraram: 0, porOrig: {}, porLoja: {} };
+  for (const o of LD_ORDEM) t.porOrig[o] = { leads: 0, cliques: 0, viraram: 0, encerradas: 0, vendas: 0 };
+  for (const r of d.totais || []) {
+    if (!ok(r.origem)) continue;
+    const n = +r.n || 0;
+    t.leads += n; if (r.origem === "google") t.google += n; else t.meta += n;
+    t.encerradas += +r.encerradas || 0; t.vendas += +r.vendas || 0; t.perdas += +r.perdas || 0; t.valor += +r.valor || 0;
+    t.soma_ms += +r.soma_ms || 0; t.n_tempo += +r.n_tempo || 0;
+    const po = t.porOrig[r.origem]; po.leads += n; po.encerradas += +r.encerradas || 0; po.vendas += +r.vendas || 0;
+  }
+  for (const r of d.cliques || []) {
+    if (!ok(r.origem)) continue;
+    t.cliques += +r.n || 0; t.viraram += +r.viraram || 0;
+    const po = t.porOrig[r.origem]; po.cliques += +r.n || 0; po.viraram += +r.viraram || 0;
+  }
+  for (const r of d.por_loja || []) {
+    if (!ok(r.origem)) continue;
+    const l = (t.porLoja[r.loja || "—"] ||= { leads: 0, google: 0, meta: 0, vendas: 0 });
+    l.leads += +r.n || 0; l.vendas += +r.vendas || 0;
+    if (r.origem === "google") l.google += +r.n || 0; else l.meta += +r.n || 0;
+  }
+  return t;
+}
+function ldResultado(i) {
+  if (!i.saida) return `<span class="ld-res aberto">Em aberto</span>`;
+  const mot = [i.motivo, i.motivo_perda].filter(Boolean).join(" · ");
+  const tipo = i.resultado === 1 ? ["venda", "Venda"] : i.resultado === 0 ? ["perda", "Perda"] : i.resultado === 9 ? ["outro", "Opt-out"] : ["outro", i.resultado === 2 ? "Outro" : "Encerrada"];
+  return `<span class="ld-res ${tipo[0]}">${tipo[1]}${i.resultado === 1 && i.valor ? ` · ${fBRL.format(i.valor)}` : ""}</span>${mot ? `<small>${esc(mot)}</small>` : ""}<small>Saiu ${esc(ldData(i.saida))}${i.minutos != null ? ` · ${ldTempo(i.minutos)}` : ""}</small>`;
+}
+function ldComoLigou(i) {
+  if (i.ligacao === "anuncio") return i.anuncio_tipo && /status/i.test(i.anuncio_tipo) ? "ID do anúncio (Status)" : "ID do anúncio";
+  if (i.ligacao === "codigo") return "Código na mensagem";
+  if (i.ligacao === "horario") return `Horário e loja${i.horario_candidatos > 1 ? ` (${i.horario_candidatos} cliques possíveis)` : ""}`;
+  return "";
+}
+function desenharLeads() {
+  const d = ld.dados; if (!d || !$("ldCorpo")) return;
+  if (!d.ligado) { $("ldCorpo").innerHTML = `<div class="vazio">O rastreio de leads ainda não está ligado em <b>${esc(d.marca?.nome || "")}</b>. Hoje ele funciona na Toyota.</div>`; return; }
+  const t = ldSomar();
+  $("ldEm").textContent = `${dataBR(d.periodo.de)}${d.periodo.de !== d.periodo.ate ? ` a ${dataBR(d.periodo.ate)}` : ""}`;
+  const tempoMedio = t.n_tempo ? ldTempo(Math.round(t.soma_ms / t.n_tempo / 60000)) : "—";
+  const soSite = ld.origem === "meta_msg";
+  const blocos = `<div class="resumo ld-resumo">
+    <div class="bloco"><span>Leads de tráfego pago</span><b class="num">${fNum.format(t.leads)}</b><small>Google ${fNum.format(t.google)} · Meta ${fNum.format(t.meta)}</small></div>
+    <div class="bloco"><span>Cliques no WhatsApp do site</span><b class="num">${soSite ? "—" : fNum.format(t.cliques)}</b><small>${soSite ? "O anúncio de mensagem abre o WhatsApp direto, sem passar pelo site" : `vindos de anúncio · ${fNum.format(t.viraram)} chegaram na Duotalk (${ldPct(t.viraram, t.cliques)})`}</small></div>
+    <div class="bloco"><span>Encerradas</span><b class="num">${fNum.format(t.encerradas)}</b><small>${ldPct(t.encerradas, t.leads)} dos leads · tempo médio ${tempoMedio}</small></div>
+    <div class="bloco"><span>Vendas</span><b class="num">${fNum.format(t.vendas)}</b><small>${t.valor ? `${fBRL.format(t.valor)} · ` : ""}${fNum.format(t.perdas)} perda${t.perdas === 1 ? "" : "s"}</small></div>
+  </div>`;
+  const linhasOrig = LD_ORDEM.filter((o) => !LD_FILTRO_ORIG[ld.origem] || LD_FILTRO_ORIG[ld.origem].includes(o)).map((o) => {
+    const p = t.porOrig[o], c = LD_ORIG[o], temClique = o !== "meta_msg";
+    return `<tr><td><span class="ld-or" style="--c:${c.cor}"><i></i>${c.nome}</span><span class="ld-sub">${c.sub}</span></td>
+      <td class="n">${fNum.format(p.leads)}</td>
+      <td class="n">${temClique ? fNum.format(p.cliques) : "—"}</td>
+      <td class="n">${temClique ? ldPct(p.viraram, p.cliques) : "—"}</td>
+      <td class="n">${fNum.format(p.encerradas)}</td><td class="n">${fNum.format(p.vendas)}</td></tr>`;
+  }).join("");
+  const lojas = Object.entries(t.porLoja).sort((a, b) => b[1].leads - a[1].leads);
+  const tabLojas = lojas.length ? `<div class="ld-caixa"><h3>Por loja</h3><div class="ld-rolar"><table class="ld-tab"><thead><tr><th>Loja</th><th class="n">Leads</th><th class="n">Google</th><th class="n">Meta</th><th class="n">Vendas</th></tr></thead><tbody>${lojas.map(([l, v]) => `<tr><td>${esc(l)}</td><td class="n">${fNum.format(v.leads)}</td><td class="n">${fNum.format(v.google)}</td><td class="n">${fNum.format(v.meta)}</td><td class="n">${fNum.format(v.vendas)}</td></tr>`).join("")}</tbody></table></div></div>` : "";
+  const camps = d.por_campanha || [];
+  const pctDe = (a, b) => (b ? `${fPct.format((100 * a) / b)}%` : "—");
+  const tabCamps = `<div class="ld-caixa">
+      <div class="ld-cab-caixa"><h3>Por campanha</h3>${camps.length ? `<button type="button" class="ld-mini" id="ldAbrirTodas">${camps.every((c) => ld.abertas.has(c.plataforma + "|" + c.campanha)) ? "Fechar todas" : "Abrir todas"}</button>` : ""}</div>
+      ${camps.length ? `<div class="ld-camps">
+        <div class="ld-cp-l ld-cp-cab"><span>Campanha · clique para ver os ${ld.origem === "google" ? "grupos" : ld.origem.startsWith("meta") ? "conjuntos" : "grupos e conjuntos"}</span><span class="n">Leads</span><span class="n">% do total</span><span class="n ld-enc">Encerradas</span><span class="n">Vendas</span></div>
+        ${camps.map((c) => {
+          const k = c.plataforma + "|" + c.campanha, cor = c.plataforma === "google" ? LD_ORIG.google.cor : LD_ORIG.meta_msg.cor;
+          const nomeG = c.plataforma === "google" ? ["grupo", "grupos"] : ["conjunto", "conjuntos"];
+          return `<details class="ld-cp" data-k="${esc(k)}"${ld.abertas.has(k) ? " open" : ""}>
+            <summary class="ld-cp-l"><span class="ld-cp-nome"><span class="ld-seta" aria-hidden="true">▸</span><span class="ld-or" style="--c:${cor}"><i></i></span><span><b>${esc(c.campanha)}</b><small>${c.plataforma === "google" ? "Google Ads" : "Meta"} · ${c.grupos.length} ${c.grupos.length === 1 ? nomeG[0] : nomeG[1]}</small></span></span>
+              <span class="n"><b>${fNum.format(c.n)}</b></span><span class="n">${pctDe(c.n, t.leads)}</span><span class="n ld-enc">${fNum.format(c.encerradas)}</span><span class="n">${fNum.format(c.vendas)}</span></summary>
+            ${c.grupos.map((g) => `<div class="ld-cp-l ld-gr"><span class="ld-cp-nome">${esc(g.grupo)}<small>${pctDe(g.n, c.n)} da campanha</small></span><span class="n">${fNum.format(g.n)}</span><span class="n">${pctDe(g.n, t.leads)}</span><span class="n ld-enc">${fNum.format(g.encerradas)}</span><span class="n">${fNum.format(g.vendas)}</span></div>`).join("")}
+          </details>`;
+        }).join("")}
+      </div>` : `<div class="vazio">Nenhuma campanha com leads no período.</div>`}
+    </div>`;
+  const lista = ld.itens.map((i) => {
+    const c = LD_ORIG[i.origem] || LD_ORIG.sem;
+    const camp = i.campanha || i.grupo || i.detalhe
+      ? `<div class="ld-camp">${i.campanha ? `<b>${esc(i.campanha)}</b>` : ""}${i.grupo ? `<small>${i.origem === "google" ? "Grupo" : "Conjunto"}: ${esc(i.grupo)}</small>` : ""}${i.detalhe ? `<small>${esc(i.detalhe)}</small>` : ""}</div>`
+      : `<small>Campanha não identificada</small>`;
+    return `<div class="ld-lin">
+      <div class="a-ent"><b class="num">${esc(ldData(i.entrada))}</b></div>
+      <div class="a-loj">${esc(i.loja || "—")}${i.intencao ? `<small>${esc(i.intencao)}</small>` : ""}</div>
+      <div class="a-ori"><span class="ld-or" style="--c:${c.cor}"><i></i>${c.nome}</span>${ldComoLigou(i) ? `<small>${esc(ldComoLigou(i))}</small>` : ""}</div>
+      <div class="a-cmp">${camp}</div>
+      <div class="a-res">${ldResultado(i)}</div>
+      <div class="a-lnk">${i.url ? `<a class="ld-link" href="${esc(i.url)}" target="_blank" rel="noopener">Duotalk ↗</a>` : ""}</div>
+    </div>`;
+  }).join("");
+  const falta = (d.total_itens || 0) - ld.itens.length;
+  $("ldCorpo").innerHTML = `<div class="leads">
+    ${blocos}
+    <div class="ld-dupla">
+      <div class="ld-caixa"><h3>Por origem</h3><div class="ld-rolar"><table class="ld-tab"><thead><tr><th>Origem</th><th class="n">Leads</th><th class="n">Cliques no site</th><th class="n">Chegaram</th><th class="n">Encerradas</th><th class="n">Vendas</th></tr></thead><tbody>${linhasOrig}</tbody></table></div></div>
+      ${tabLojas}
+    </div>
+    ${tabCamps}
+    <div class="ld-caixa"><h3>Leads de tráfego pago (${fNum.format(d.total_itens || 0)})</h3>
+      ${ld.itens.length ? `<div class="ld-lista"><div class="ld-cab"><div>Entrada</div><div>Loja</div><div>Origem</div><div>Campanha</div><div>Resultado</div><div></div></div>${lista}</div>` : `<div class="vazio">Nenhum lead de tráfego pago com esses filtros no período.</div>`}
+      ${falta > 0 ? `<div class="ld-mais"><span class="ld-sub">Mostrando ${fNum.format(ld.itens.length)} de ${fNum.format(d.total_itens || 0)}</span><button class="btn-sec" type="button" id="ldMais">Mostrar mais ${fNum.format(Math.min(falta, LD_POR_PAGINA))}</button></div>` : ""}
+    </div>
+    <p class="ld-nota">Só leads de tráfego pago que chegaram na Duotalk: Google Ads (clique no WhatsApp do site com UTM do Google ou gclid), Meta · mensagem (anúncio que abre o WhatsApp, pelo ID do anúncio) e Meta · site (clique no WhatsApp do site com UTM do Meta, utm_medium=paid). Formulário do Meta ainda não entra. O clique do site é ligado à conversa pelo código no fim da mensagem ou, se o cliente apagou o código, pelo horário e pela loja. Sem nome e sem telefone: para ver a conversa, abra na Duotalk. Rastreio desde 17/12/2026 (Meta mensagem) e 22/12/2026 (site).</p>
+  </div>`;
+}
+$("leads").addEventListener("click", (e) => {
+  const o = e.target.closest("[data-ld-origem]");
+  if (o) { ld.origem = o.dataset.ldOrigem; desenharLeadsBase(); desenharLeads(); carregarLeads(true); }
+  else if (e.target.closest("#ldMais")) carregarLeads(false);
+  else if (e.target.closest("#ldAbrirTodas")) {
+    const todas = [...document.querySelectorAll("#leads details.ld-cp")], abrir = !todas.every((x) => x.open);
+    todas.forEach((x) => { x.open = abrir; abrir ? ld.abertas.add(x.dataset.k) : ld.abertas.delete(x.dataset.k); });
+    e.target.closest("#ldAbrirTodas").textContent = abrir ? "Fechar todas" : "Abrir todas";
+  }
+  else if (e.target.closest("#ldAtualizar")) carregarLeads(true, true);
+});
+$("leads").addEventListener("change", (e) => {
+  if (e.target.id === "ldPer") { const [a, b] = ldIntervalo(); ld.per = e.target.value; if (ld.per === "datas") { ld.de = a; ld.ate = b; } desenharLeadsBase(); desenharLeads(); carregarLeads(true); }
+  else if (e.target.id === "ldDe" || e.target.id === "ldAte") { ld.de = $("ldDe").value; ld.ate = $("ldAte").value; if (ld.de && ld.ate && ld.de <= ld.ate) carregarLeads(true); }
+  else if (e.target.id === "ldLoja") { ld.loja = e.target.value; carregarLeads(true); }
+});
+$("leads").addEventListener("toggle", (e) => {
+  const d = e.target; if (!d.matches || !d.matches("details.ld-cp")) return;
+  d.open ? ld.abertas.add(d.dataset.k) : ld.abertas.delete(d.dataset.k);
+  const b = $("ldAbrirTodas"); if (b) b.textContent = [...document.querySelectorAll("#leads details.ld-cp")].every((x) => x.open) ? "Fechar todas" : "Abrir todas";
+}, true);
+
 async function iniciar() {
   if (!token.get()) { $("login").hidden = false; $("app").hidden = true; $("senha").focus(); return; }
   $("login").hidden = true; $("app").hidden = false;
