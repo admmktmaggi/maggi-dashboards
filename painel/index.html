@@ -121,6 +121,8 @@
   .camp-l { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; }
   .camp-pt { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--linha); }
   .tipos-op { display: flex; flex-wrap: wrap; gap: 10px 22px; }
+  .tipos-linha { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 6px 12px; margin-bottom: 10px; }
+  .tipos-linha > b { font-size: 13px; }
   .camp-pt.sim { background: var(--bom); } .camp-pt.nao { background: var(--ruim); }
   .estado.ok { background: var(--bom); } .estado.at { background: var(--alerta); } .estado.er { background: var(--ruim); }
   .plat { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--linha); min-width: 0; }
@@ -859,13 +861,17 @@ async function buscarCampanhas(m, p, fresco = false) {
   if (tela === "inicio") desenharInicio();
 }
 // Tipos que a marca tem (cadastro). Marca sem o campo = os três.
-const tiposDe = (m) => (Array.isArray(m?.campanhas) ? TIPOS_CAMP.filter((t) => m.campanhas.includes(t.id)) : TIPOS_CAMP);
+// Por plataforma (22/12): campanhas = { meta: [...], google: [...] }. Lista única (formato antigo) vale para as duas.
+const tiposDe = (m, p) => {
+  const c = m?.campanhas, l = Array.isArray(c) ? c : c && typeof c === "object" ? c[p] : null;
+  return Array.isArray(l) ? TIPOS_CAMP.filter((t) => l.includes(t.id)) : TIPOS_CAMP;
+};
 function quadroCamp(m) {
-  const cols = ["meta", "google"].filter((p) => m[p]), tipos = tiposDe(m);
-  if (!cols.length || !tipos.length) return "";
+  const cols = ["meta", "google"].filter((p) => m[p] && tiposDe(m, p).length);
+  if (!cols.length) return "";
   return `<div class="camp" aria-label="Campanhas no ar">${cols.map((p) => {
     const c = CAMP[`${m.id}:${p}`], plat = p === "meta" ? "Meta" : "Google";
-    return `<div class="camp-col"><span class="camp-tit">${plat}</span>${tipos.map((t) => {
+    return `<div class="camp-col"><span class="camp-tit">${plat}</span>${tiposDe(m, p).map((t) => {
       let cls = "", dica;
       if (!c) dica = `${t.rot} no ${plat}: lendo as campanhas…`;
       else if (!c.ok) dica = `${t.rot} no ${plat}: não consegui ler as campanhas (${c.erro})`;
@@ -1259,8 +1265,8 @@ function abrirForm(id) {
     </fieldset>`).join("")}
     ${plats.length ? "" : `<div class="confirmar">O worker ainda não tem nenhum endereço de API de dash (API_GOOGLE, API_META). Peça ao Claude para configurar.</div>`}
     <fieldset><legend>Campanhas que a marca tem</legend>
-      <div class="tipos-op">${TIPOS_CAMP.map((t) => `<label class="chave"><input type="checkbox" name="tipo_${t.id}"${tiposDe(m).includes(t) ? " checked" : ""}> ${t.rot} · ${t.desc}</label>`).join("")}</div>
-      <span class="dica">Valem para Meta e Google. O que ficar desmarcado não aparece no quadrinho do card.</span>
+      ${["meta", "google"].map((p) => `<div class="tipos-linha"><b>${p === "meta" ? "Meta" : "Google"}</b><div class="tipos-op">${TIPOS_CAMP.map((t) => `<label class="chave"><input type="checkbox" name="tipo_${p}_${t.id}"${tiposDe(m, p).includes(t) ? " checked" : ""}> ${t.rot} · ${t.desc}</label>`).join("")}</div></div>`).join("")}
+      <span class="dica">Marque o que cada plataforma tem. O que ficar desmarcado não aparece no quadrinho do card.</span>
     </fieldset>
     <label class="chave"><input type="checkbox" name="ativa"${!m || m.ativa ? " checked" : ""}> Mostrar no painel</label>
     <p class="erro" id="formErro" hidden></p>
@@ -1356,7 +1362,7 @@ $("formMarca").addEventListener("click", async (e) => {
 $("formMarca").addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = e.target, erro = $("formErro");
-  const m = { id: form.id_antigo || undefined, id_antigo: form.id_antigo || undefined, nome: f.nome.value.trim(), grupo: f.grupo.value.trim(), cor: f.cor.value.trim(), conversao: f.conversao.value.trim(), ativa: f.ativa.checked, logo: form.logo || "", logo_fundo: f.logoBranco.checked ? "branco" : "", campanhas: TIPOS_CAMP.filter((t) => f[`tipo_${t.id}`]?.checked).map((t) => t.id) };
+  const m = { id: form.id_antigo || undefined, id_antigo: form.id_antigo || undefined, nome: f.nome.value.trim(), grupo: f.grupo.value.trim(), cor: f.cor.value.trim(), conversao: f.conversao.value.trim(), ativa: f.ativa.checked, logo: form.logo || "", logo_fundo: f.logoBranco.checked ? "branco" : "", campanhas: Object.fromEntries(["meta", "google"].map((p) => [p, TIPOS_CAMP.filter((t) => f[`tipo_${p}_${t.id}`]?.checked).map((t) => t.id)])) };
   const antigo = marcas.find((x) => x.id === form.id_antigo);
   $("salvarForm").disabled = true; erro.hidden = true;
   try {
