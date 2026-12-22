@@ -214,6 +214,12 @@
   .lb-linha .lb-topo span:last-child { color: var(--cinza); white-space: nowrap; }
   /* Celular: o rótulo da direita quebra linha em vez de empurrar a página para o lado */
   .lb-linha .lb-topo span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  /* WhatsApp validado na Duotalk (só no painel) */
+  .lb-valida { margin-top: 7px; font-size: 12.5px; line-height: 1.45; color: var(--cinza); display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }
+  .lb-valida .ok { color: #0B8043; font-weight: 700; }
+  .lb-valida .perda { color: #C5221F; font-weight: 600; }
+  .lb-valida .desde { font-size: 11.5px; }
+  .lb-valida .selo-dt { font-size: 10.5px; font-weight: 700; letter-spacing: .02em; padding: 1px 7px; border-radius: 999px; background: #E6F4EA; color: #0B8043; }
   .duas > *, .secundarios > * { min-width: 0; }
   @media (max-width: 359px) { html .secundarios { grid-template-columns: 1fr; } }
   .sec .rotulo { flex-wrap: wrap; } /* o ⓘ desce de linha só quando o nome não cabe */
@@ -2515,6 +2521,85 @@ document.addEventListener("change", (e) => {
   carregar();
 });
 
+/* ---------- Só no painel: contatos de WhatsApp que chegaram de verdade na Duotalk (worker maggi-whats-rastreio, rota /validados) ----------
+   Compara a conversão de WhatsApp que a plataforma contou com as conversas que abriram na Duotalk, só nos dias em que o rastreio
+   já existia (antes disso a Duotalk não era lida). Mostra só totais; nada de nome ou telefone. */
+const RASTREIO_API = "https://maggi-whats-rastreio.adm-maggi.workers.dev";
+const PLAT_DASH = "meta";
+let validadosPedido = 0;
+const isoBR = (iso) => String(iso || "").split("-").reverse().slice(0, 2).join("/");
+const nInt = (n) => Math.round(+n || 0).toLocaleString("pt-BR");
+// qual linha de "Como chegaram os contatos" é de WhatsApp, e com qual origem da Duotalk ela conversa
+function origemDaAcao(nome) {
+  const n = String(nome || "").toLowerCase();
+  if (PLAT_DASH === "google") return /whats/.test(n) ? "google" : null;
+  if (/site/.test(n)) return "meta_site";
+  if (/conversa|whats|messag|direct/.test(n)) return "meta_msg";
+  return null;
+}
+async function carregarValidados(dados, periodo) {
+  const meu = ++validadosPedido;
+  if (!GESTAO || DEMO || !periodo) return;
+  let v = null;
+  try {
+    const q = new URLSearchParams({ cliente: CONFIG.cliente, plat: PLAT_DASH, de: periodo.de, ate: periodo.ate });
+    const r = await fetch(`${RASTREIO_API}/validados?${q}`, { cache: "no-store" });
+    v = r.ok ? await r.json() : null;
+  } catch { v = null; }
+  if (meu !== validadosPedido || !v || !v.ligado) return;
+  const linhas = [...document.querySelectorAll("#porAcao .lb-linha")];
+  if (!linhas.length) return;
+  // mesma conta da plataforma nos dias cobertos pelo rastreio (se o período começa antes, busca de novo só esses dias)
+  const contas = {};
+  for (const [o, info] of Object.entries(v.origens || {})) {
+    if (info.total == null) continue;
+    if (info.de === periodo.de) { contas[o] = dados.acoes || []; continue; }
+    try { contas[o] = (await buscar({ de: info.de, ate: info.ate }, "acoes")).acoes || []; } catch { contas[o] = null; }
+  }
+  if (meu !== validadosPedido) return;
+  // filtra os validados pela campanha / grupo (ou conjunto) escolhidos no dash
+  const doFiltro = (info) => {
+    if (!CAMPANHA_NOME) return info.total;
+    const c = (info.por_campanha || []).find((x) => x.campanha === CAMPANHA_NOME);
+    if (!c) return 0;
+    if (!GRUPO_NOME) return c.n;
+    const g = (c.grupos || []).find((x) => x.grupo === GRUPO_NOME);
+    return g ? g.n : 0;
+  };
+  for (const el of linhas) {
+    el.querySelector(".lb-valida")?.remove();
+    const nome = el.querySelector(".lb-topo span")?.textContent || "";
+    const o = origemDaAcao(nome); if (!o || !v.origens[o]) continue;
+    const info = v.origens[o];
+    const div = document.createElement("div");
+    div.className = "lb-valida";
+    const nomePlat = PLAT_DASH === "google" ? "o Google" : "o Meta";
+    div.title = `Conversas que abriram de verdade nos bots de vendas da Duotalk, ligadas a este anúncio, comparadas com o que ${nomePlat} contou como conversão de WhatsApp nos mesmos dias. O rastreio começou em ${isoBR(info.inicio)}.` +
+      (o === "meta_msg" ? " O Meta conta também conversas pelo Direct e pelo Messenger, que não passam pela Duotalk." : "");
+    if (info.total == null) {
+      div.innerHTML = `<span class="selo-dt">Duotalk</span><span>O rastreio começa em ${isoBR(info.inicio)}.</span>`;
+    } else {
+      const val = doFiltro(info);
+      const lista = contas[o];
+      const plat = lista ? lista.filter((a) => origemDaAcao(a.conversion_action_name) === o).reduce((t, a) => t + (+a.conversions || 0), 0) : null;
+      const desde = info.de !== periodo.de ? `<span class="desde">· de ${isoBR(info.de)} a ${isoBR(info.ate)} (rastreio desde ${isoBR(info.inicio)})</span>` : "";
+      const nomeP = PLAT_DASH === "google" ? "o Google" : "o Meta";
+      if (plat == null || plat < 0.5) {
+        div.innerHTML = `<span class="selo-dt">Duotalk</span><span><span class="ok">${nInt(val)}</span> chegaram na Duotalk</span>${desde}`;
+      } else if (val >= Math.round(plat)) {
+        // a Duotalk contou igual ou mais: sem perda para mostrar (diferença de contagem entre as duas pontas)
+        div.innerHTML = `<span class="selo-dt">Duotalk</span><span><span class="ok">${nInt(val)}</span> chegaram na Duotalk · ${nomeP} contou ${nInt(plat)}</span>${desde}`;
+        div.title += PLAT_DASH === "google" ? " O Google leva algumas horas para registrar as conversões e conta pela data do clique, por isso pode ficar abaixo da Duotalk no dia." : " O Meta conta uma conversa por pessoa a cada 7 dias; a Duotalk conta cada conversa aberta.";
+      } else {
+        const pct = Math.round((100 * val) / plat), perdidos = Math.max(0, Math.round(plat) - val);
+        div.innerHTML = `<span class="selo-dt">Duotalk</span><span><span class="ok">${nInt(val)} de ${nInt(plat)}</span> chegaram (${pct}%)</span>` +
+          (perdidos ? `<span class="perda">${nInt(perdidos)} não chegaram (${Math.max(0, 100 - pct)}%)</span>` : "") + desde;
+      }
+    }
+    el.appendChild(div);
+  }
+}
+
 async function carregar() {
   const per = calcularPeriodo(estado.tipo, estado.de, estado.ate, comparar);
   nomeComp = per.nomeComp;
@@ -2528,6 +2613,7 @@ async function carregar() {
       buscar(per.anterior, "diario,conta").catch(() => null),
     ]);
     render(dados, ant, per);
+    carregarValidados(dados, per.atual); // só no painel: WhatsApp que chegou na Duotalk
     completarFiltros(dados);
     if (LOCAL) CAMPANHAS_DASH = [...new Set((dados.diario || []).map((l) => l.campaign).filter(Boolean))].sort();
     carregarDiagMeta(per.atual); // só no painel: diagnóstico dos anúncios + GA4
