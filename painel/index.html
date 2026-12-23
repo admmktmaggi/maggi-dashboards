@@ -1003,15 +1003,15 @@ function variacao(atual, base, bomQuandoSobe) {
 function linhaPlat(m, p) {
   const r = (cache[periodo] || {})[`${m.id}:${p}`];
   const cab = `<div class="p-nome"><b>${NOME_PLAT[p]}</b>${r ? `<span class="st ${r.status[0]}">${esc(r.status[1])}</span>` : ""}</div>`;
-  if (!r) return `<div class="plat">${cab}<div class="carregando">Buscando os números…</div>${p === "organico" ? "" : blocoGestao(m, p)}</div>`;
-  if (!r.ok) return `<div class="plat">${cab}<div class="carregando" title="${esc(r.erro)}">${esc(r.erro).slice(0, 120)}</div>${p === "organico" ? "" : blocoGestao(m, p)}</div>`;
+  if (!r) return `<div class="plat" data-abre-plat="${p}">${cab}<div class="carregando">Buscando os números…</div>${p === "organico" ? "" : blocoGestao(m, p)}</div>`;
+  if (!r.ok) return `<div class="plat" data-abre-plat="${p}">${cab}<div class="carregando" title="${esc(r.erro)}">${esc(r.erro).slice(0, 120)}</div>${p === "organico" ? "" : blocoGestao(m, p)}</div>`;
   const a = r.atual, md = r.media;
-  if (r.organico) return `<div class="plat">${cab}<div class="p-nums num">
+  if (r.organico) return `<div class="plat" data-abre-plat="${p}">${cab}<div class="p-nums num">
       <div><span>Alcance</span><b>${fNum.format(a.alcance)}</b>${variacao(a.alcance, md.alcance, true)}</div>
       <div><span>Interações</span><b>${fNum.format(a.inter)}</b>${variacao(a.inter, md.inter, true)}</div>
       <div><span>Seguidores</span><b>${a.seg >= 0 ? "+" : ""}${fNum.format(a.seg)}</b></div></div></div>`;
   const conv = esc(m.conversao || "conversões");
-  return `<div class="plat">${cab}<div class="p-nums num">
+  return `<div class="plat" data-abre-plat="${p}">${cab}<div class="p-nums num">
       <div><span>Investimento</span><b>${fBRL.format(a.invest)}</b>${variacao(a.invest, md.invest, null)}</div>
       <div><span>${conv[0].toUpperCase() + conv.slice(1)}</span><b>${fNum.format(a.conv)}</b>${variacao(a.conv, md.conv, true)}</div>
       <div><span>Custo por ${esc(singular(m.conversao))}</span><b>${a.cpa ? fBRL.format(a.cpa) : "—"}</b>${variacao(a.cpa, md.cpa, false)}</div></div>${blocoGestao(m, p)}</div>`;
@@ -1066,7 +1066,9 @@ function desenharInicio() {
 $("grade").addEventListener("click", (e) => {
   const ac = e.target.closest("[data-acao]");
   if (ac) { if (ac.dataset.acao !== "link") { e.preventDefault(); acaoGestao(ac); } return; }
-  const b = e.target.closest("[data-marca]"); if (b) abrirMarca(b.dataset.marca);
+  const b = e.target.closest("[data-marca]"); if (!b) return;
+  const pl = e.target.closest("[data-abre-plat]"); // lado Meta ou Google do card (23/12): abre aquele dash
+  abrirMarca(b.dataset.marca, pl && b.contains(pl) ? pl.dataset.abrePlat : undefined);
 });
 $("grade").addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-marca]")) { e.preventDefault(); abrirMarca(e.target.dataset.marca); } });
 
@@ -1158,7 +1160,7 @@ function quadroCamp(m) {
   if (!cols.length) return "";
   return `<div class="camp" aria-label="Campanhas no ar">${cols.map((p) => {
     const c = CAMP[`${m.id}:${p}`], plat = p === "meta" ? "Meta" : "Google";
-    return `<div class="camp-col"><span class="camp-tit">${plat}</span>${tiposDe(m, p).map((t) => {
+    return `<div class="camp-col" data-abre-plat="${p}"><span class="camp-tit">${plat}</span>${tiposDe(m, p).map((t) => {
       let cls = "", dica;
       if (!c) dica = `${t.rot} no ${plat}: lendo as campanhas…`;
       else if (!c.ok) dica = `${t.rot} no ${plat}: não consegui ler as campanhas (${c.erro})`;
