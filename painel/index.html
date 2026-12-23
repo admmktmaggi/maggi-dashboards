@@ -228,6 +228,13 @@
   .dir-row + .dir-row:not(.tot) { border-top: 1px solid #E6EAF0; }
   .dir-row.tot { margin-top: 4px; }
   @media (min-width: 761px) { .dir-row { padding: 8px 10px; } .dir-row.cab { padding-top: 0; } }
+  /* total do segmento digitável na linha Total: divide por igual entre as cidades (23/12, 14h51) */
+  .dir-totseg { display: flex; align-items: center; gap: 6px; }
+  .dir-totseg .campo { width: 118px; min-height: 36px; padding: 0 10px; font-weight: 800; text-align: right; border: 1px dashed #8DB8F2; background: #F3F8FF; }
+  .dir-totseg .campo:focus { border-style: solid; background: #fff; }
+  .dir-totseg .campo::placeholder { color: #9AA6B6; font-weight: 600; }
+  .dir-totseg small { font-size: 12px; color: var(--cinza); font-weight: 600; white-space: nowrap; }
+  .dir-tot-dica { grid-column: 1 / -1; font-size: 12px; color: var(--cinza); font-weight: 500; }
   /* Aporte a mais na verba da diretoria (23/12, 13h55) */
   .dir-ap { display: grid; gap: 6px; margin-top: 10px; }
   .dir-ap-btn { justify-self: start; font: inherit; font-size: 13px; font-weight: 700; color: var(--acento); background: #EEF5FF; border: 1px dashed #9CC2F5; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
@@ -1501,7 +1508,7 @@ function dirNivel(itens, pai, sobe = false) {
       x.valor = Number.isFinite(x.pct) && x.pct >= 0 && x.pct <= 100 ? centavos((pai * x.pct) / 100) : NaN;
       if (d && "p" in d) x.txtP = d.p;
     } else if (it.pad == null || !(pai > 0)) x.vazio = true; // sem % de referência, ou sem valor em cima: fica em branco
-    else { x.pct = it.pad; x.valor = centavos((pai * it.pad) / 100); }
+    else { x.pct = it.pad; x.valor = centavos((pai * it.pad) / 100); if (!(x.valor > 0)) x.vazio = true; } // 0 que não foi digitado: em branco (pendente)
     return x;
   });
   if (sobe) pai = centavos(R.reduce((t, x) => t + (Number.isFinite(x.valor) ? pos0(x.valor) : 0), 0));
@@ -1568,7 +1575,9 @@ function dirArvore(m, p) {
   return arv;
 }
 const dirIgualZ = (a, b) => Math.abs(pos0(a) - pos0(b)) < 0.005;
-const dirMesmoItem = (x, s) => dirIgualZ(x.valor, s?.valor) && x.modo === (s?.modo || "auto");
+// R$ apagado (campo em branco) vale como vazio: grava "auto" com 0 e, ao abrir, aparece em branco
+const dirModoCorpo = (x) => (x.modo === "soma" ? "rs" : x.modo === "rs" && !String(x.txtV ?? "").trim() ? "auto" : x.modo);
+const dirMesmoItem = (x, s) => dirIgualZ(x.valor, s?.valor) && (x.modo === "rs" && !String(x.txtV ?? "").trim() ? "auto" : x.modo) === (s?.modo || "auto");
 function dirArvMudou(arv, sal) {
   if (arv.cid) {
     const S = sal?.cidades || [];
@@ -1577,7 +1586,7 @@ function dirArvMudou(arv, sal) {
   if (arv.seg) { const S = sal?.segmentos || []; return arv.seg.itens.some((g) => !dirMesmoItem(g, S.find((x) => x.id === g.id))); }
   return false;
 }
-const dirItemCorpo = (x) => ({ valor: pos0(x.valor), modo: x.modo === "soma" ? "rs" : x.modo, ...(x.modo === "pct" && Number.isFinite(x.pct) ? { pct: x.pct } : {}) });
+const dirItemCorpo = (x) => ({ valor: pos0(x.valor), modo: dirModoCorpo(x), ...(x.modo === "pct" && Number.isFinite(x.pct) ? { pct: x.pct } : {}) });
 function dirCorpoDiv(arv) {
   if (arv.cid) return { cidades: arv.cid.itens.map((c) => ({ nome: c.id, ...dirItemCorpo(c), ...(arv.comSeg ? { segmentos: c.seg.itens.map((g) => ({ id: g.id, ...dirItemCorpo(g) })) } : {}) })) };
   if (arv.seg) return { segmentos: arv.seg.itens.map((g) => ({ id: g.id, ...dirItemCorpo(g) })) };
@@ -1641,7 +1650,10 @@ const dirStRuim = (n) => !n.fecha || n.lin === "lin-pend";
 function dirTotInner(arv) {
   const segs = arv.comSeg ? arv.segIds : [], somaSeg = (id) => centavos(arv.cid.itens.reduce((t, c) => t + pos0(c.seg?.itens.find((x) => x.id === id)?.valor), 0));
   const pctT = (v) => (arv.total > 0 ? ` · ${fmtPctTxt((v / arv.total) * 100)}%` : "");
-  return `<span>Total</span>${segs.map((id) => `<span class="dir-totv" data-rot="${SEG_NOME[id]} · ${SEG_DESC[id]}">${fBRL.format(somaSeg(id))}${pctT(somaSeg(id))}</span>`).join("")}<span class="dir-totv" data-rot="Cidades">${fBRL.format(arv.cid.soma)}${pctT(arv.cid.soma)}</span>${segs.length ? "<span></span>" : ""}`;
+  // total de cada segmento é digitável: divide por igual entre as cidades (Murilo, 23/12 14h51)
+  const algum = (id) => arv.cid.itens.some((c) => String(c.seg?.itens.find((x) => x.id === id)?.txtV ?? "").trim() !== "");
+  const segPct = (id) => (arv.total > 0 && algum(id) ? `${fmtPctTxt((somaSeg(id) / arv.total) * 100)}%` : "");
+  return `<span>Total</span>${segs.map((id) => `<span class="dir-totv dir-totseg" data-rot="${SEG_NOME[id]} · ${SEG_DESC[id]}"><input class="campo" inputmode="numeric" autocomplete="off" data-dir-segtot="${esc(arv.k)}" data-s="${id}" value="${algum(id) ? fmtValor(somaSeg(id)) : ""}" placeholder="0,00" title="Digite o total de ${SEG_NOME[id]} para dividir por igual entre as cidades" aria-label="Total de ${SEG_NOME[id]} · ${SEG_DESC[id]} em todas as cidades"><small>${segPct(id)}</small></span>`).join("")}<span class="dir-totv" data-rot="Cidades" data-tot-cid>${fBRL.format(arv.cid.soma)}${pctT(arv.cid.soma)}</span>${segs.length ? `<span></span><small class="dir-tot-dica">Dá para começar pelo total: digite o total de um segmento e ele divide por igual entre as cidades.</small>` : ""}`;
 }
 function dirTabelaHTML(m, p, arv) {
   const k = arv.k, segs = arv.comSeg ? arv.segIds : [];
@@ -1675,6 +1687,28 @@ function dirApHTML(m, p, k, d, arv) {
       ${F.erro ? `<small class="dir-ap-erro" role="alert">${esc(F.erro)}</small>` : ""}
     </div>` : "";
   return btn || pendH || form || lista ? `<div class="dir-ap" data-dir-ap="${esc(k)}">${btn}${pendH}${form}${lista}</div>` : "";
+}
+// Total do segmento digitado na linha Total: divide por igual entre as cidades e soma junto (Murilo, 23/12 14h51)
+function dirDividirSegTotal(k, id, txt) {
+  const { m, p } = marcaDaChave(k); if (!m) return;
+  const mes = DIR.mes, arv = dirArvore(m, p); if (!arv.cid || !arv.comSeg || !arv.cid.itens.length) return;
+  const limpo = !String(txt || "").trim(), V = limpo ? 0 : lerValor(txt); if (!limpo && !(V >= 0)) return;
+  const n = arv.cid.itens.length, cents = Math.round(V * 100), base = Math.floor(cents / n), resto = cents - base * n;
+  const R = (DIR.rascunho[mes] = DIR.rascunho[mes] || {}), AM = (DIR.arv[mes] = DIR.arv[mes] || {}), A = (AM[k] = AM[k] || {});
+  A.c = A.c || {};
+  const cheio = (x) => Number.isFinite(x.valor) && String(x.txtV ?? "").trim() !== "";
+  let total = 0;
+  arv.cid.itens.forEach((c, i) => {
+    const s = { ...(A.c[c.id]?.s || {}) }; let soma = 0, algum = false;
+    for (const g of c.seg.itens) {
+      if (g.id === id) { if (limpo) s[g.id] = { m: "rs", v: "" }; else { const v = (base + (i < resto ? 1 : 0)) / 100; s[g.id] = { m: "rs", v: fmtValor(v) }; soma += v; algum = true; } }
+      else if (cheio(g)) { s[g.id] = { m: "rs", v: fmtValor(g.valor) }; soma += g.valor; algum = true; }
+    }
+    soma = Math.round(soma * 100) / 100;
+    A.c[c.id] = { m: "rs", v: algum ? fmtValor(soma) : "", s };
+    total += soma;
+  });
+  if (!arv.sobe) R[k] = fmtValor(Math.round(total * 100) / 100);
 }
 function dirLancarAporte(k) {
   const F = DIR.apForm, { m, p } = marcaDaChave(k); if (!F || F.k !== k || !m) return;
@@ -1752,6 +1786,7 @@ function atualizarDivDir(k) {
   const arv = dirArvore(m, p), ae = document.activeElement, sel = CSS.escape(k);
   const ti = document.querySelector(`[data-dir-k="${sel}"]`), deriv = arv.sobe && arv.total > 0;
   if (ti) { ti.placeholder = deriv ? fmtValor(arv.total) : "0,00"; ti.classList.toggle("derivado", deriv); ti.classList.toggle("cor-ok", arv.total > 0); }
+  if (ti && ti !== ae) { const tv = String(dirValor(k) ?? ""); if (ti.value !== tv) ti.value = tv; }
   const dv = document.querySelector(`[data-dir-deriv="${sel}"]`); if (dv) dv.textContent = deriv ? `= soma ${arv.cid ? "das cidades" : "dos segmentos"}` : "";
   trocaHTML(document.querySelector(`[data-dir-imp="${sel}"]`), dirImpHTML(p, arv.total));
   const box = document.querySelector(`[data-dir-div="${sel}"]`); if (!box) return;
@@ -1770,7 +1805,20 @@ function atualizarDivDir(k) {
     r.classList.toggle("alerta", !!(arv.total && !n.fecha));
     const st = r.querySelector(".dir-ok"); if (st) { const t = dirStTxt(n); if (st.textContent !== t) st.textContent = t; st.classList.toggle("ruim", dirStRuim(n)); }
   }
-  if (arv.cid) trocaHTML(box.querySelector(".dir-row.tot"), dirTotInner(arv));
+  if (arv.cid) {
+    // com os campos de total do segmento, atualiza no lugar (sem tirar o cursor de quem está digitando)
+    const tr = box.querySelector(".dir-row.tot"), ins = tr ? [...tr.querySelectorAll("[data-dir-segtot]")] : [];
+    if (!ins.length || ins.length !== (arv.comSeg ? arv.segIds.length : 0)) trocaHTML(tr, dirTotInner(arv));
+    else {
+      const tmp = document.createElement("div"); tmp.innerHTML = dirTotInner(arv);
+      for (const i of ins) {
+        const n = tmp.querySelector(`[data-dir-segtot][data-s="${i.dataset.s}"]`); if (!n) continue;
+        if (i !== ae && i.value !== n.value) i.value = n.value;
+        const a = i.nextElementSibling, b = n.nextElementSibling; if (a && b && a.textContent !== b.textContent) a.textContent = b.textContent;
+      }
+      const c0 = tr.querySelector("[data-tot-cid]"), c1 = tmp.querySelector("[data-tot-cid]"); if (c0 && c1 && c0.innerHTML !== c1.innerHTML) c0.innerHTML = c1.innerHTML;
+    }
+  }
   trocaHTML(box.querySelector(".dir-soma"), dirSomaHTML(m, p, arv));
   box.closest(".dir-plat")?.classList.toggle("alerta", !!(arv.total && !arv.fecha));
 }
@@ -1788,6 +1836,7 @@ function dirSituacaoMarca(m, MUD) {
     if (salvo || alterado) algo = true;
     if (!salvo || alterado || d.diverge) { tudo = false; continue; }
     const arv = dirArvore(m, p); if (arv.temDiv && !arv.fecha) tudo = false;
+    if (arv.cid?.itens.some((c) => c.lin === "lin-pend") || arv.seg?.lin === "lin-pend") tudo = false; // tem campo por preencher
   }
   return !algo ? "" : tudo ? "ok" : "at";
 }
@@ -1798,13 +1847,11 @@ function dirResumoMarca(m, MUD) {
     const k = `${m.id}:${p}`, d = D[k], plat = nomePlat(p);
     if (!d) return `<span class="dir-chip">${plat}: lendo…</span>`;
     if (d.erro) return `<span class="dir-chip ruim" title="${esc(d.erro)}">${plat}: não consegui ler</span>`;
-    const arv = dirArvore(m, p), v = arv.total, L = [];
-    L.push(`<span class="dir-chip${v ? "" : ""}">${plat} <b>${v ? fBRL.format(v) : "sem verba"}</b>${p === "meta" && v ? ` · pedir ${fBRL.format(comImposto(v))}` : ""}</span>`);
-    if (mud.has(k)) L.push(`<span class="dir-chip mud">${plat}: alterado, falta aplicar</span>`);
-    if (v && arv.temDiv && !arv.fecha) L.push(`<span class="dir-chip ruim">${plat}: divisão aberta</span>`);
-    else if (v && arv.temDiv && !mud.has(k)) L.push(`<span class="dir-chip ok">${plat}: ✓ dividido</span>`);
-    if (d.diverge) L.push(`<span class="dir-chip at">${plat}: diferente do dash</span>`);
-    return L.join("");
+    // Murilo (23/12 14h51): só o valor de cada plataforma e se bate com o dash
+    const v = dirArvore(m, p).total;
+    if (!v) return `<span class="dir-chip">${plat} <b>sem verba</b></span>`;
+    const igual = d.dash != null && dirIgual(d.dash, v);
+    return `<span class="dir-chip ${igual ? "ok" : "at"}" title="${igual ? "Igual ao dash" : d.dash ? `No dash: ${fBRL.format(d.dash)}` : "O dash ainda não tem verba neste mês"}">${plat} <b>${fBRL.format(v)}</b>${p === "meta" ? ` · pedir ${fBRL.format(comImposto(v))}` : ""} ${igual ? `<span class="dir-chip-ic" aria-label="igual ao dash">✓</span>` : `· ${d.dash ? "diferente do dash" : "dash sem verba"}`}</span>`;
   });
   return chips.join("") || `<span class="dir-chip">Sem Meta e Google ligados</span>`;
 }
@@ -1935,7 +1982,7 @@ const mascaraRS = (txt, apagando) => {
   return NF2.format(Number(d) / 100);
 };
 $("telaDiretoria").addEventListener("input", (e) => {
-  const i = e.target; if (e.isComposing || !i.matches?.("[data-dir-k], [data-dir-in='v'], [data-dir-ap-v]")) return;
+  const i = e.target; if (e.isComposing || !i.matches?.("[data-dir-k], [data-dir-in='v'], [data-dir-ap-v], [data-dir-segtot]")) return;
   const v = mascaraRS(i.value, String(e.inputType || "").startsWith("delete"));
   if (i.value !== v) i.value = v; // trocar o valor já leva o cursor para o fim
 }, true); // antes do tratamento normal do campo, que já lê o valor formatado
@@ -2001,6 +2048,10 @@ $("telaDiretoria").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && e.target.matches?.("[data-dir-ap-v]")) { e.preventDefault(); dirLancarAporte(e.target.dataset.dirApV); }
 });
 const dirApLimpaErro = (el) => { DIR.apForm.erro = ""; el.closest(".dir-ap-form")?.querySelector(".dir-ap-erro")?.remove(); };
+$("telaDiretoria").addEventListener("input", (e) => {
+  const i = e.target; if (!i.matches?.("[data-dir-segtot]")) return;
+  dirDividirSegTotal(i.dataset.dirSegtot, i.dataset.s, i.value); atualizarDivDir(i.dataset.dirSegtot); agendarBotoesDir();
+});
 $("telaDiretoria").addEventListener("input", (e) => { if (DIR.apForm && e.target.matches?.("[data-dir-ap-v]")) { DIR.apForm.txt = e.target.value; dirApLimpaErro(e.target); } });
 $("telaDiretoria").addEventListener("change", (e) => {
   const i = e.target; if (!DIR.apForm || !i.matches?.("[data-dir-ap-seg]")) return;
