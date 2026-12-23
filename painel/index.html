@@ -828,7 +828,8 @@ async function atualizarTudo() {
 $("atualizar").addEventListener("click", atualizarTudo);
 $("fPeriodo").addEventListener("change", (e) => { periodo = isNaN(+e.target.value) ? e.target.value : +e.target.value; carregarPeriodo(periodo); });
 $("fPlat").addEventListener("change", (e) => { filtroPlat = e.target.value; desenharInicio(); });
-$("fBusca").addEventListener("input", (e) => { busca = e.target.value.trim().toLowerCase(); desenharInicio(); });
+let buscaT = 0; // redesenha os cards só quando a pessoa para de digitar (antes, a cada letra: digitação pesada)
+$("fBusca").addEventListener("input", (e) => { busca = e.target.value.trim().toLowerCase(); clearTimeout(buscaT); buscaT = setTimeout(desenharInicio, 150); });
 // Voltou para o painel depois de 10 min: busca de novo
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("app").hidden && tela === "inicio" && Date.now() - ultimaBusca > 10 * 60 * 1000) atualizarTudo(); });
 
@@ -1425,7 +1426,7 @@ function desenharDiretoria() {
   const mes = DIR.mes, D = DIR.dados[mes] || {}, lista = ativas(), atualM = mes === mesAtualISO();
   const diverg = lista.flatMap((m) => ["meta", "google"].filter((p) => m[p] && D[`${m.id}:${p}`]?.diverge).map((p) => ({ m, p })));
   const total = (p) => lista.reduce((s, m) => s + (m[p] ? D[`${m.id}:${p}`]?.diretoria?.valor || 0 : 0), 0);
-  const nMud = dirMudancas().length, ae = document.activeElement;
+  const MUD = dirMudancas(), nMud = MUD.length, comMud = new Set(MUD.map((x) => x.m.id)), ae = document.activeElement;
   const ativo = ae && box.contains(ae) && (ae.dataset?.dirK || ae.dataset?.dirCid) ? { sel: ae.dataset.dirK ? `[data-dir-k="${CSS.escape(ae.dataset.dirK)}"]` : `[data-dir-cid="${CSS.escape(ae.dataset.dirCid)}"][data-nome="${CSS.escape(ae.dataset.nome)}"]`, ini: ae.selectionStart, fim: ae.selectionEnd } : null;
   box.innerHTML = `
     <div class="dir-topo">
@@ -1436,7 +1437,7 @@ function desenharDiretoria() {
     <div class="dir-tabela" role="table" aria-label="Verba aprovada por marca">
       <div class="dir-lin dir-cab" role="row"><span>Marca</span><span>Meta Ads</span><span>Google Ads</span><span></span></div>
       ${lista.length ? lista.map((m) => {
-        const dv = ["meta", "google"].some((p) => m[p] && D[`${m.id}:${p}`]?.diverge), mud = dirMudancas(m.id).length;
+        const dv = ["meta", "google"].some((p) => m[p] && D[`${m.id}:${p}`]?.diverge), mud = comMud.has(m.id);
         return `<div class="dir-lin${dv ? " diverge" : ""}" role="row" data-dir-marca="${esc(m.id)}">
           <div class="dir-marca">${quadroLogo(m)}<b>${esc(m.nome)}</b></div>
           ${dirCelula(m, "meta")}${dirCelula(m, "google")}
@@ -1505,10 +1506,13 @@ async function executarConfDir() {
     if (tela === "diretoria") desenharDiretoria();
   }
 }
+let botoesDirT = 0; // botões e destaques se acertam logo depois da pausa na digitação (a conta das cidades segue na hora)
+const agendarBotoesDir = () => { clearTimeout(botoesDirT); botoesDirT = setTimeout(atualizarBotoesDir, 150); };
 function atualizarBotoesDir() {
-  const n = dirMudancas().length, b = $("dirAplicarTudo");
+  clearTimeout(botoesDirT);
+  const L = dirMudancas(), n = L.length, b = $("dirAplicarTudo"), comMud = new Set(L.map((x) => x.m.id));
   if (b) { b.disabled = !n; b.textContent = `Validar e aplicar o mês${n ? ` (${n})` : ""}`; }
-  document.querySelectorAll("[data-dir-aplicar]").forEach((x) => (x.disabled = !dirMudancas(x.dataset.dirAplicar).length));
+  document.querySelectorAll("[data-dir-aplicar]").forEach((x) => (x.disabled = !comMud.has(x.dataset.dirAplicar)));
   document.querySelectorAll("[data-dir-k]").forEach((i) => {
     const R = DIR.rascunho[DIR.mes] || {}, k = i.dataset.dirK, d = (DIR.dados[DIR.mes] || {})[k], txt = k in R ? String(R[k]).trim() : null;
     const v = txt ? lerValor(txt) : 0;
@@ -1532,8 +1536,9 @@ $("telaDiretoria").addEventListener("input", (e) => {
     C[k].v[i.dataset.nome] = i.value; C[k].manual = true;
     atualizarCidadesDir(k);
   }
-  atualizarBotoesDir();
+  agendarBotoesDir();
 });
+$("telaDiretoria").addEventListener("change", (e) => { if (e.target.closest("[data-dir-k], [data-dir-cid]")) atualizarBotoesDir(); }); // saiu do campo: acerta na hora
 $("telaDiretoria").addEventListener("click", (e) => {
   const t = e.target.closest("button"); if (!t) return;
   if (t.dataset.dirMes != null) { const n = +t.dataset.dirMes; DIR.mes = n ? somaMes(DIR.mes, n) : mesAtualISO(); DIR.conf = null; desenharDiretoria(); carregarDiretoria(); return; }
@@ -1805,8 +1810,8 @@ function cidSomaHTML() {
 }
 function cidadesFormHTML() {
   const L = form.cidades;
-  return `${L.length ? `<div class="cid-tab"><div class="cid-lin cid-cab"><span>Cidade</span><span>% Meta</span><span>% Google</span><span></span></div>${L.map((c, i) => `<div class="cid-lin"><input class="campo" data-cid-nome="${i}" value="${esc(c.nome)}" maxlength="60" aria-label="Nome da cidade"><label class="cid-pct"><small>% Meta</small><input class="campo" data-cid-pct="meta" data-i="${i}" inputmode="decimal" autocomplete="off" value="${esc(c.meta)}" placeholder="—" aria-label="% Meta · ${esc(c.nome)}"></label><label class="cid-pct"><small>% Google</small><input class="campo" data-cid-pct="google" data-i="${i}" inputmode="decimal" autocomplete="off" value="${esc(c.google)}" placeholder="—" aria-label="% Google · ${esc(c.nome)}"></label><button type="button" class="btn-sec cid-tirar" data-cid-tirar="${i}" aria-label="Tirar ${esc(c.nome)}" title="Tirar ${esc(c.nome)}">×</button></div>`).join("")}</div>` : `<span class="dica">Nenhuma cidade ainda.</span>`}
-    <div class="cid-add"><input class="campo" id="cidNova" maxlength="60" placeholder="Nome da cidade (ex.: Americana)" aria-label="Nova cidade"><button type="button" class="btn-sec" id="cidAdd">+ Adicionar cidade</button></div>
+  return `${L.length ? `<div class="cid-tab"><div class="cid-lin cid-cab"><span>Cidade</span><span>% Meta</span><span>% Google</span><span></span></div>${L.map((c, i) => `<div class="cid-lin"><input class="campo" data-cid-nome="${i}" value="${esc(c.nome)}" maxlength="60" autocomplete="off" aria-label="Nome da cidade"><label class="cid-pct"><small>% Meta</small><input class="campo" data-cid-pct="meta" data-i="${i}" inputmode="decimal" autocomplete="off" value="${esc(c.meta)}" placeholder="—" aria-label="% Meta · ${esc(c.nome)}"></label><label class="cid-pct"><small>% Google</small><input class="campo" data-cid-pct="google" data-i="${i}" inputmode="decimal" autocomplete="off" value="${esc(c.google)}" placeholder="—" aria-label="% Google · ${esc(c.nome)}"></label><button type="button" class="btn-sec cid-tirar" data-cid-tirar="${i}" aria-label="Tirar ${esc(c.nome)}" title="Tirar ${esc(c.nome)}">×</button></div>`).join("")}</div>` : `<span class="dica">Nenhuma cidade ainda.</span>`}
+    <div class="cid-add"><input class="campo" id="cidNova" maxlength="60" autocomplete="off" placeholder="Nome da cidade (ex.: Americana)" aria-label="Nova cidade"><button type="button" class="btn-sec" id="cidAdd">+ Adicionar cidade</button></div>
     <div class="cid-soma" id="cidSoma">${cidSomaHTML()}</div>`;
 }
 function addCidade() {
