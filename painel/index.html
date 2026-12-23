@@ -159,6 +159,15 @@
   .dir-marcab.fechada { padding-top: 10px; padding-bottom: 10px; gap: 0; }
   .dir-mtopo .dir-marca { flex: 1; min-width: 0; }
   .dir-mtopo .btn-sec:disabled, .dir-mtopo .btn-sec:disabled:hover { opacity: .45; cursor: default; border-color: var(--linha); color: var(--cinza); }
+  /* Aplicar da marca em destaque quando há o que aplicar (23/12, 14h26) */
+  .dir-aplicar { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 0 20px; border-radius: 999px; border: 0; background: #1473E6; color: #fff; font: inherit; font-size: 14.5px; font-weight: 800; letter-spacing: .01em; cursor: pointer; white-space: nowrap; box-shadow: 0 3px 10px rgba(20, 115, 230, .35); transition: background .15s, box-shadow .15s, transform .15s; }
+  .dir-aplicar:hover { background: #0F5FC2; box-shadow: 0 4px 14px rgba(20, 115, 230, .45); transform: translateY(-1px); }
+  .dir-aplicar:focus-visible { outline: 3px solid #9CC2F5; outline-offset: 2px; }
+  .dir-aplicar .ic { font-size: 15px; line-height: 1; }
+  .dir-aplicar:disabled, .dir-aplicar:disabled:hover { background: #EEF1F5; color: #A3ACB9; font-weight: 700; box-shadow: none; transform: none; cursor: default; }
+  .dir-aplicar:disabled .ic { display: none; }
+  .dir-mtopo .dir-abrir { min-width: 0; }
+  @media (max-width: 760px) { .dir-aplicar { padding: 0 14px; font-size: 14px; gap: 5px; } .dir-mtopo .dir-chip { white-space: normal; } }
   .dir-plats { display: flex; flex-wrap: wrap; gap: 12px; }
   .dir-plat { flex: 1 1 380px; min-width: 0; border: 1px solid var(--linha); border-radius: 12px; padding: 14px 16px; display: grid; gap: 12px; align-content: start; background: var(--sup); }
   .dir-plat.cheio { flex-basis: 100%; }
@@ -1796,7 +1805,7 @@ function desenharDiretoria() {
         const dv = ["meta", "google"].some((p) => m[p] && D[`${m.id}:${p}`]?.diverge);
         const aberta = DIR.abertas.has(m.id);
         return `<div class="dir-marcab${dv ? " diverge" : ""}${aberta ? "" : " fechada"}" role="listitem" data-dir-marca="${esc(m.id)}">
-          <div class="dir-mtopo"><button type="button" class="dir-abrir" data-dir-abrir="${esc(m.id)}" aria-expanded="${aberta}" title="${aberta ? "Recolher" : "Abrir para editar"}"><span class="dir-gira" aria-hidden="true">▸</span><span class="dir-marca">${quadroLogo(m)}<b>${esc(m.nome)}</b></span><span class="dir-resumo" data-dir-resumo="${esc(m.id)}">${dirResumoMarca(m, MUD)}</span></button><button type="button" class="btn-sec" data-dir-aplicar="${esc(m.id)}"${comMud.has(m.id) ? "" : " disabled"}>Aplicar</button></div>
+          <div class="dir-mtopo"><button type="button" class="dir-abrir" data-dir-abrir="${esc(m.id)}" aria-expanded="${aberta}" title="${aberta ? "Recolher" : "Abrir para editar"}"><span class="dir-gira" aria-hidden="true">▸</span><span class="dir-marca">${quadroLogo(m)}<b>${esc(m.nome)}</b></span><span class="dir-resumo" data-dir-resumo="${esc(m.id)}">${dirResumoMarca(m, MUD)}</span></button><button type="button" class="dir-aplicar" data-dir-aplicar="${esc(m.id)}"${comMud.has(m.id) ? "" : " disabled"}><span class="ic" aria-hidden="true">✓</span>Aplicar</button></div>
           ${aberta ? `<div class="dir-plats">${dirPlatHTML(m, "meta")}${dirPlatHTML(m, "google")}</div>` : ""}
         </div>`;
       }).join("") : `<div class="vazio">Nenhuma marca ativa no painel.</div>`}
