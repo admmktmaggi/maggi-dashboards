@@ -102,7 +102,7 @@
   .dir-alerta { background: #FFF6E0; border: 1px solid #F2C14E; color: #5C3D00; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 14px; }
   .dir-alerta button { font: inherit; font-weight: 700; color: inherit; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
   .dir-tabela { background: var(--sup); border: 1px solid var(--linha); border-radius: 16px; overflow: hidden; }
-  .dir-lin { display: grid; grid-template-columns: minmax(170px, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) 110px; gap: 14px; align-items: start; padding: 14px 18px; border-top: 1px solid var(--linha); }
+  .dir-lin { display: grid; grid-template-columns: minmax(150px, .7fr) minmax(0, 1fr) minmax(0, 1fr) 110px; gap: 14px; align-items: start; padding: 14px 18px; border-top: 1px solid var(--linha); }
   .dir-lin.dir-cab { border-top: 0; padding-top: 12px; padding-bottom: 12px; background: var(--sup2); font-size: 12px; font-weight: 700; color: var(--cinza); text-transform: uppercase; letter-spacing: .04em; }
   .dir-lin.diverge { background: #FFFBF0; }
   .dir-lin.foco { animation: dirFoco 2.6s ease-in-out; }
@@ -125,25 +125,26 @@
   .dir-acao { display: flex; justify-content: flex-end; padding-top: 1px; }
   .dir-acao .btn-sec:disabled, .dir-acao .btn-sec:disabled:hover { opacity: .45; cursor: default; border-color: var(--linha); color: var(--cinza); }
   /* Divisão por cidade (23/12) */
-  .dir-cids { display: grid; gap: 6px; margin-top: 4px; padding: 10px 12px; background: var(--sup2); border: 1px solid var(--linha); border-radius: 10px; }
-  .dir-cid { display: grid; grid-template-columns: minmax(0, 1fr) 128px 46px; align-items: center; gap: 8px; font-size: 13.5px; }
-  .dir-cid-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .dir-cid .campo { min-height: 34px; padding: 4px 9px; font-size: 16px; }
+  .dir-cids { display: grid; gap: 12px; margin-top: 10px; padding: 16px 18px; background: var(--sup2); border: 1px solid var(--linha); border-radius: 10px; }
+  .dir-cid { display: grid; grid-template-columns: minmax(0, 1fr) 132px 50px; align-items: center; gap: 14px; font-size: 13.5px; }
+  .dir-cid-nome { overflow-wrap: anywhere; line-height: 1.3; }
+  .dir-cid .campo { min-height: 40px; padding: 6px 10px; font-size: 16px; }
   .dir-cid .campo.invalido { border-color: var(--ruim); }
   .dir-cid-pct { color: var(--cinza); font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
-  .dir-soma { display: grid; gap: 3px; padding-top: 4px; border-top: 1px dashed var(--linha); }
+  .dir-soma { display: grid; gap: 5px; padding-top: 10px; margin-top: 2px; border-top: 1px dashed var(--linha); }
   .dir-st.falta { color: var(--ruim); font-weight: 600; }
   .dir-cids.alerta { border-color: var(--ruim); }
   /* Cidades no cadastro da marca (23/12) */
-  .cid-tab { display: grid; gap: 6px; }
-  .cid-lin { display: grid; grid-template-columns: minmax(0, 1fr) 92px 92px 40px; gap: 8px; align-items: center; }
+  .cid-tab { display: grid; gap: 12px; }
+  .cid-lin { display: grid; grid-template-columns: minmax(0, 1fr) 96px 96px 40px; gap: 14px; align-items: center; }
   .cid-lin.cid-cab { font-size: 12px; font-weight: 700; color: var(--cinza); }
   .cid-lin .campo { font-size: 16px; }
+  .cid-pct { display: grid; gap: 4px; min-width: 0; } .cid-pct small { display: none; font-size: 12px; font-weight: 700; color: var(--cinza); }
   .cid-tirar { width: 40px; padding: 0; font-size: 18px; }
-  .cid-add { display: flex; gap: 8px; flex-wrap: wrap; } .cid-add .campo { flex: 1 1 220px; font-size: 16px; }
+  .cid-add { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px; } .cid-add .campo { flex: 1 1 220px; font-size: 16px; }
   .cid-soma { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; font-weight: 600; }
   .cid-soma .bom { color: var(--bom); } .cid-soma .ruim { color: var(--ruim); } .cid-soma .neutro { color: var(--cinza); font-weight: 500; }
-  @media (max-width: 560px) { .cid-lin { grid-template-columns: minmax(0, 1fr) 70px 70px 40px; gap: 6px; } .dir-cid { grid-template-columns: minmax(0, 1fr) 118px 42px; } }
+  @media (max-width: 560px) { .cid-lin.cid-cab { display: none; } .cid-lin { grid-template-columns: 1fr 1fr 40px; gap: 8px 10px; padding-bottom: 14px; border-bottom: 1px dashed var(--linha); } .cid-lin [data-cid-nome] { grid-column: 1 / -1; } .cid-pct small { display: block; } .cid-tirar { align-self: end; } .dir-cid { grid-template-columns: minmax(0, 1fr) 116px 42px; gap: 10px; } .dir-cids { padding: 14px; } }
   .dir-rodape { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
   .dir-rodape small { color: var(--cinza); font-size: 13.5px; } .dir-rodape small b { color: var(--texto); }
   .dir-conf { margin-top: 14px; background: var(--sup); border: 1px solid var(--acento); border-radius: 16px; padding: 18px; display: grid; gap: 12px; box-shadow: 0 10px 30px rgba(16,24,40,.12); }
@@ -1798,7 +1799,7 @@ function cidSomaHTML() {
 }
 function cidadesFormHTML() {
   const L = form.cidades;
-  return `${L.length ? `<div class="cid-tab"><div class="cid-lin cid-cab"><span>Cidade</span><span>% Meta</span><span>% Google</span><span></span></div>${L.map((c, i) => `<div class="cid-lin"><input class="campo" data-cid-nome="${i}" value="${esc(c.nome)}" maxlength="60" aria-label="Nome da cidade"><input class="campo" data-cid-pct="meta" data-i="${i}" inputmode="decimal" autocomplete="off" value="${esc(c.meta)}" placeholder="—" aria-label="% Meta · ${esc(c.nome)}"><input class="campo" data-cid-pct="google" data-i="${i}" inputmode="decimal" autocomplete="off" value="${esc(c.google)}" placeholder="—" aria-label="% Google · ${esc(c.nome)}"><button type="button" class="btn-sec cid-tirar" data-cid-tirar="${i}" aria-label="Tirar ${esc(c.nome)}" title="Tirar ${esc(c.nome)}">×</button></div>`).join("")}</div>` : `<span class="dica">Nenhuma cidade ainda.</span>`}
+  return `${L.length ? `<div class="cid-tab"><div class="cid-lin cid-cab"><span>Cidade</span><span>% Meta</span><span>% Google</span><span></span></div>${L.map((c, i) => `<div class="cid-lin"><input class="campo" data-cid-nome="${i}" value="${esc(c.nome)}" maxlength="60" aria-label="Nome da cidade"><label class="cid-pct"><small>% Meta</small><input class="campo" data-cid-pct="meta" data-i="${i}" inputmode="decimal" autocomplete="off" value="${esc(c.meta)}" placeholder="—" aria-label="% Meta · ${esc(c.nome)}"></label><label class="cid-pct"><small>% Google</small><input class="campo" data-cid-pct="google" data-i="${i}" inputmode="decimal" autocomplete="off" value="${esc(c.google)}" placeholder="—" aria-label="% Google · ${esc(c.nome)}"></label><button type="button" class="btn-sec cid-tirar" data-cid-tirar="${i}" aria-label="Tirar ${esc(c.nome)}" title="Tirar ${esc(c.nome)}">×</button></div>`).join("")}</div>` : `<span class="dica">Nenhuma cidade ainda.</span>`}
     <div class="cid-add"><input class="campo" id="cidNova" maxlength="60" placeholder="Nome da cidade (ex.: Americana)" aria-label="Nova cidade"><button type="button" class="btn-sec" id="cidAdd">+ Adicionar cidade</button></div>
     <div class="cid-soma" id="cidSoma">${cidSomaHTML()}</div>`;
 }
