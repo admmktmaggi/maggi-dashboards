@@ -273,6 +273,9 @@
   .dir-rodape { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
   .dir-rodape small { color: var(--cinza); font-size: 13.5px; } .dir-rodape small b { color: var(--texto); }
   .dir-conf { margin-top: 14px; background: var(--sup); border: 1px solid var(--acento); border-radius: 16px; padding: 18px; display: grid; gap: 12px; box-shadow: 0 10px 30px rgba(16,24,40,.12); }
+  /* abre no meio da tela, onde a pessoa está (23/12, 15h22) */
+  .dir-conf-fundo { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(16, 24, 40, .38); }
+  .dir-conf-fundo .dir-conf { margin: 0; width: min(760px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; box-shadow: 0 18px 50px rgba(16, 24, 40, .3); }
   .dir-conf h3 { margin: 0; font-size: 16px; }
   .dir-conf ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; max-height: 260px; overflow-y: auto; }
   .dir-conf li.diverge { color: #8A5A00; }
@@ -1544,7 +1547,7 @@ function dirArvore(m, p) {
   if (nomes.length) {
     const itens = nomes.map((n) => {
       const d0 = A.c?.[n], s0 = salCid(n), c0 = cad.find((x) => x.nome === n), a0 = antCid?.find((x) => x.nome === n), usaSalvo = !d0?.ref && s0 && sal.valor > 0;
-      const pad = usaSalvo ? prop(s0.valor, sal.valor) : antCid ? prop(a0?.valor ?? 0, ant.valor) : comPct && typeof c0?.[p] === "number" ? c0[p] : null;
+      const pad = (usaSalvo ? prop(s0.valor, sal.valor) : antCid ? prop(a0?.valor ?? 0, ant.valor) : comPct && typeof c0?.[p] === "number" ? c0[p] : null) ?? (nomes.length === 1 ? 100 : null); // cidade única: 100% (Murilo, 23/12 15h25)
       if (!usaSalvo && antCid && (!d0?.m || d0.m === "auto")) marcaRef(true);
       let soma = null;
       if (sobe && comSeg && !d0?.m && !s0?.modo) { const sg = segs(0, d0?.s, s0?.segmentos, s0?.valor, a0?.segmentos, a0?.valor, true); soma = sg.pai > 0 ? sg.pai : null; }
@@ -1631,6 +1634,7 @@ const dirParHTML = (k, c, s, it, rot, nomeAria) => `<span class="dir-par${it.est
 function dirSomaHTML(m, p, arv) {
   const k = arv.k;
   const refNome = arv.fonte === "ant" ? `de ${MESES[+arv.mesAnt.slice(5, 7) - 1]}` : "do cadastro", temRef = arv.fonte === "ant" || temPct(m, p) || temSegPadrao(m, p);
+  if (!arv.total && arv.cid?.itens.length === 1) return `<small class="dir-st">Digite a verba lá em cima: ela vai inteira para ${esc(arv.cid.itens[0].id)}${arv.comSeg ? " (depois divida entre os segmentos)" : ""}. Ou digite aqui embaixo e o total vira a soma.</small>`;
   if (!arv.total) return `<small class="dir-st">Digite a verba lá em cima para dividir ${arv.cid ? `entre as ${arv.cid.itens.length} cidades${arv.comSeg ? " e os segmentos" : ""}` : "entre os segmentos"}${temRef ? ` (pelo % ${refNome})` : " (sem % de referência: divida à mão)"}, ou digite os valores aqui embaixo em R$ e o total vira a soma.</small>`;
   const L = [], mao = (arv.cid?.itens || []).some((c) => c.modo !== "auto" || (c.seg?.itens || []).some((g) => g.modo !== "auto")) || (arv.seg?.itens || []).some((g) => g.modo !== "auto");
   if (arv.cid) L.push(arv.cid.invalida ? `<small class="dir-st falta">Tem valor de cidade que não entendi (use 1.500,00 ou 25)</small>` : arv.cid.fecha ? `<small class="dir-st ok">✓ Cidades: 100% distribuído entre ${arv.cid.itens.length}</small>` : `<small class="dir-st falta">Cidades: distribuído ${fBRL.format(arv.cid.soma)} de ${fBRL.format(arv.total)} · ${dirFx(arv.cid.dif)}</small>`);
@@ -1898,15 +1902,15 @@ function desenharConfDir() {
   const c = DIR.conf, el = $("dirConf"); if (!el) return;
   if (!c) { el.innerHTML = ""; return; }
   const pedeSenha = !senhaEquipe.ler();
-  el.innerHTML = `<div class="dir-conf" role="dialog" aria-label="Confirmar">
+  el.innerHTML = `<div class="dir-conf-fundo"><div class="dir-conf" role="dialog" aria-modal="true" aria-label="Confirmar">
     <h3>${c.tipo === "usar" ? "Usar a verba aprovada no dash" : `Validar e aplicar · ${nomeMesAno(DIR.mes)}`}</h3>
     <ul>${c.itens.map((x) => `<li class="${x.diverge ? "diverge" : ""}"><b>${esc(x.m.nome)} · ${nomePlat(x.p)}</b>: ${c.tipo === "usar" ? `o dash passa a usar ${fBRL.format(x.v)}` : `${x.v ? fBRL.format(x.v) : "sem valor"} → ${x.efeito}${x.v && x.aporte ? ` · aporte +${fBRL.format(x.aporte.valor)}${dirSegsNomes(x.aporte.segs)}` : ""}${x.v && x.resumo ? ` · dividido em ${x.resumo}` : ""}${x.v && x.p === "meta" ? ` · pedir ${fBRL.format(comImposto(x.v))} ao financeiro` : ""}`}</li>`).join("")}</ul>
     ${pedeSenha ? `<label class="rot">Senha da equipe (pedida só na primeira vez neste navegador)<span class="linha-senha"><input class="campo" type="password" id="dirSenha" autocomplete="off"></span></label>` : ""}
     <p class="erro" id="dirErro"${c.erro ? "" : " hidden"}>${esc(c.erro || "")}</p>
     <div class="botoes"><button type="button" class="btn-sec" data-dir-conf="voltar"${DIR.aplicando ? " disabled" : ""}>Voltar</button><button type="button" class="btn" data-dir-conf="ok"${DIR.aplicando ? " disabled" : ""}>${DIR.aplicando ? DIR.aplicando : c.tipo === "usar" ? "Usar no dash" : "Confirmar e aplicar"}</button></div>
-  </div>`;
-  el.scrollIntoView({ block: "nearest" });
-  if (pedeSenha) $("dirSenha")?.focus({ preventScroll: true });
+  </div></div>`;
+  // não rola a página: a janela abre no meio da tela, onde a pessoa está
+  if (pedeSenha) $("dirSenha")?.focus({ preventScroll: true }); else el.querySelector('[data-dir-conf="ok"]')?.focus({ preventScroll: true });
 }
 async function executarConfDir() {
   const c = DIR.conf; if (!c || DIR.aplicando) return;
@@ -2045,6 +2049,7 @@ $("telaDiretoria").addEventListener("click", (e) => {
 });
 $("telaDiretoria").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && e.target.id === "dirSenha") executarConfDir();
+  if (e.key === "Escape" && DIR.conf && !DIR.aplicando) { DIR.conf = null; desenharConfDir(); }
   if (e.key === "Enter" && e.target.matches?.("[data-dir-ap-v]")) { e.preventDefault(); dirLancarAporte(e.target.dataset.dirApV); }
 });
 const dirApLimpaErro = (el) => { DIR.apForm.erro = ""; el.closest(".dir-ap-form")?.querySelector(".dir-ap-erro")?.remove(); };
