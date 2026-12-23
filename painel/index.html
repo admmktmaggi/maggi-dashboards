@@ -178,7 +178,6 @@
   .dir-par .v { width: 108px; } .dir-par .p { width: 58px; text-align: right; }
   .dir-par > small { color: var(--cinza); font-size: 12px; }
   .dir-par .campo.invalido { border-color: var(--ruim); }
-  .dir-row.alerta .dir-par .campo { border-color: #F0B5B1; }
   .dir-ok { font-size: 12.5px; font-weight: 700; color: var(--bom); } .dir-ok.ruim { color: var(--ruim); }
   .dir-soma { display: grid; gap: 5px; padding-top: 2px; }
   @media (max-width: 760px) {
@@ -200,6 +199,16 @@
   .pend-previa { margin-top: 6px; padding: 8px 12px; border-radius: 10px; font-size: 12.5px; line-height: 1.4; background: #EAF2FE; color: #0B4FA8; font-weight: 600; }
   .sino-item .sino-previa { display: block; margin-top: 4px; font-size: 12.5px; line-height: 1.35; color: #0B5BC2; font-weight: 600; }
   .dir-par .v { width: 100px; } .dir-par .p { width: 66px; } /* % com 2 casas cabe inteiro (ex.: 36,84) */
+  /* Preenchido em verde, pendente em vermelho e linha entre as cidades (23/12, 11h14) */
+  .dir-par.cor-ok .campo, .dir-campo .campo.cor-ok { background: #EAF7EF; border-color: #A8D9BA; color: #0E4D2C; }
+  .dir-par.cor-pend .campo, .dir-campo .campo.cor-pend { background: #FDEFEE; border-color: #F2B8B3; }
+  .dir-par.cor-pend .campo::placeholder, .dir-campo .campo.cor-pend::placeholder { color: #C0645C; }
+  .dir-par.cor-pend .campo.invalido { border-color: var(--ruim); }
+  .dir-campo .campo.cor-ok.mudou, .dir-campo .campo.cor-pend.mudou { border-color: var(--acento); }
+  .dir-tab { gap: 0; }
+  .dir-row + .dir-row:not(.tot) { border-top: 1px solid #E6EAF0; }
+  .dir-row.tot { margin-top: 4px; }
+  @media (min-width: 761px) { .dir-row { padding: 8px 0; } .dir-row.cab { padding-top: 0; } }
   /* % padrão dos segmentos no cadastro (23/12) */
   .tipo-op { display: inline-flex; align-items: center; gap: 8px; }
   .tipo-pct { display: inline-flex; align-items: center; gap: 4px; }
@@ -1508,6 +1517,10 @@ function dirArvore(m, p) {
   }
   arv.temDiv = !!(arv.cid || arv.seg);
   arv.fecha = arv.cid ? arv.cid.fecha && (!comSeg || arv.cid.itens.every((c) => c.seg.fecha)) : arv.seg ? arv.seg.fecha : true;
+  // cor de cada campo: verde preenchido; vermelho pendente (cidade sem valor, ou segmento vazio numa cidade que não fecha); neutro no resto
+  const estado = (x, cidade, fechou) => (!Number.isFinite(x.valor) || x.valor < 0 ? "cor-pend" : x.valor > 0 ? "cor-ok" : cidade || !fechou ? "cor-pend" : "");
+  if (arv.cid) for (const c of arv.cid.itens) { c.est = estado(c, true); if (c.seg) for (const g of c.seg.itens) g.est = estado(g, false, c.seg.fecha); }
+  if (arv.seg) for (const g of arv.seg.itens) g.est = estado(g, false, arv.seg.fecha);
   return arv;
 }
 const dirIgualZ = (a, b) => Math.abs(pos0(a) - pos0(b)) < 0.005;
@@ -1560,7 +1573,7 @@ function dirMudancas(soMarca) {
   return L;
 }
 // ---------- desenho ----------
-const dirParHTML = (k, c, s, it, rot, nomeAria) => `<span class="dir-par" data-rot="${esc(rot)}"><input class="campo v${Number.isFinite(it.valor) && it.valor >= 0 ? "" : " invalido"}" inputmode="decimal" autocomplete="off" data-dir-in="v" data-k="${esc(k)}" data-c="${esc(c)}" data-s="${s}" value="${esc(it.txtV)}" placeholder="0,00" aria-label="${esc(nomeAria)} em R$"><input class="campo p" inputmode="decimal" autocomplete="off" data-dir-in="p" data-k="${esc(k)}" data-c="${esc(c)}" data-s="${s}" value="${esc(it.txtP)}" placeholder="—" aria-label="${esc(nomeAria)} em %"><small>%</small></span>`;
+const dirParHTML = (k, c, s, it, rot, nomeAria) => `<span class="dir-par${it.est ? ` ${it.est}` : ""}" data-rot="${esc(rot)}"><input class="campo v${Number.isFinite(it.valor) && it.valor >= 0 ? "" : " invalido"}" inputmode="decimal" autocomplete="off" data-dir-in="v" data-k="${esc(k)}" data-c="${esc(c)}" data-s="${s}" value="${esc(it.txtV)}" placeholder="0,00" aria-label="${esc(nomeAria)} em R$"><input class="campo p" inputmode="decimal" autocomplete="off" data-dir-in="p" data-k="${esc(k)}" data-c="${esc(c)}" data-s="${s}" value="${esc(it.txtP)}" placeholder="—" aria-label="${esc(nomeAria)} em %"><small>%</small></span>`;
 function dirSomaHTML(m, p, arv) {
   const k = arv.k;
   const refNome = arv.fonte === "ant" ? `de ${MESES[+arv.mesAnt.slice(5, 7) - 1]}` : "do cadastro", temRef = arv.fonte === "ant" || temPct(m, p) || temSegPadrao(m, p);
@@ -1606,7 +1619,7 @@ function dirPlatHTML(m, p) {
   const arv = d && !d.erro ? dirArvore(m, p) : null, ids = segsDe(m, p);
   const um = ids.length === 1 ? `<small class="dir-st">Segmento: ${SEG_NOME[ids[0]]} · ${SEG_DESC[ids[0]]} (100%)</small>` : "";
   return `<div class="dir-plat${arv?.comSeg && arv.temDiv ? " cheio" : ""}${arv?.temDiv && arv.total && !arv.fecha ? " alerta" : ""}" data-dir-plat="${esc(k)}">
-    <div class="dir-plat-topo"><b>${plat} Ads</b><div class="dir-campo"><span>R$</span><input class="campo${arv?.sobe && arv.total > 0 ? " derivado" : ""}" inputmode="decimal" autocomplete="off" data-dir-k="${esc(k)}" value="${esc(dirValor(k))}" placeholder="${arv?.sobe && arv.total > 0 ? fmtValor(arv.total) : "0,00"}" aria-label="Verba aprovada ${plat} · ${esc(m.nome)}"></div><small class="dir-deriv" data-dir-deriv="${esc(k)}">${arv?.sobe && arv.total > 0 ? `= soma ${arv.cid ? "das cidades" : "dos segmentos"}` : ""}</small><small class="dir-imp" data-dir-imp="${esc(k)}">${dirImpHTML(p, arv?.total)}</small>${st}${um}</div>
+    <div class="dir-plat-topo"><b>${plat} Ads</b><div class="dir-campo"><span>R$</span><input class="campo${arv?.sobe && arv.total > 0 ? " derivado" : ""}${arv ? (arv.total > 0 ? " cor-ok" : " cor-pend") : ""}" inputmode="decimal" autocomplete="off" data-dir-k="${esc(k)}" value="${esc(dirValor(k))}" placeholder="${arv?.sobe && arv.total > 0 ? fmtValor(arv.total) : "0,00"}" aria-label="Verba aprovada ${plat} · ${esc(m.nome)}"></div><small class="dir-deriv" data-dir-deriv="${esc(k)}">${arv?.sobe && arv.total > 0 ? `= soma ${arv.cid ? "das cidades" : "dos segmentos"}` : ""}</small><small class="dir-imp" data-dir-imp="${esc(k)}">${dirImpHTML(p, arv?.total)}</small>${st}${um}</div>
     ${arv?.temDiv ? `<div class="dir-div" data-dir-div="${esc(k)}">${dirTabelaHTML(m, p, arv)}</div>` : ""}
   </div>`;
 }
@@ -1625,7 +1638,7 @@ function atualizarDivDir(k) {
   const { m, p } = marcaDaChave(k); if (!m) return;
   const arv = dirArvore(m, p), ae = document.activeElement, sel = CSS.escape(k);
   const ti = document.querySelector(`[data-dir-k="${sel}"]`), deriv = arv.sobe && arv.total > 0;
-  if (ti) { ti.placeholder = deriv ? fmtValor(arv.total) : "0,00"; ti.classList.toggle("derivado", deriv); }
+  if (ti) { ti.placeholder = deriv ? fmtValor(arv.total) : "0,00"; ti.classList.toggle("derivado", deriv); ti.classList.toggle("cor-ok", arv.total > 0); ti.classList.toggle("cor-pend", !(arv.total > 0)); }
   const dv = document.querySelector(`[data-dir-deriv="${sel}"]`); if (dv) dv.textContent = deriv ? `= soma ${arv.cid ? "das cidades" : "dos segmentos"}` : "";
   trocaHTML(document.querySelector(`[data-dir-imp="${sel}"]`), dirImpHTML(p, arv.total));
   const box = document.querySelector(`[data-dir-div="${sel}"]`); if (!box) return;
@@ -1635,6 +1648,7 @@ function atualizarDivDir(k) {
     const v = i.dataset.dirIn === "v" ? it.txtV : it.txtP;
     if (i !== ae && i.value !== v) i.value = v;
     if (i.dataset.dirIn === "v") { const ok = Number.isFinite(it.valor) && it.valor >= 0; if (i.classList.contains("invalido") === ok) i.classList.toggle("invalido", !ok); }
+    const par = i.parentElement; if (par) { par.classList.toggle("cor-ok", it.est === "cor-ok"); par.classList.toggle("cor-pend", it.est === "cor-pend"); }
   }
   for (const r of box.querySelectorAll("[data-row]")) {
     const n = arv.cid ? arv.cid.itens.find((x) => x.id === r.dataset.row)?.seg : arv.seg; if (!n) continue;
