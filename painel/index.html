@@ -67,6 +67,11 @@
   .sino { position: relative; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--linha); background: var(--sup); color: var(--texto); cursor: pointer; }
   .sino:hover, .sino[aria-expanded="true"] { border-color: var(--acento); color: var(--acento); }
   .sino svg { width: 20px; height: 20px; }
+  /* Com notificação: campo amarelo e o sino balançando, para não passar despercebido (23/12) */
+  .sino.tem { background: #FFE38A; border-color: #F2A900; color: #5C3D00; }
+  .sino.tem:hover, .sino.tem[aria-expanded="true"] { background: #FFD95A; border-color: #D18F00; color: #3A2A00; }
+  .sino.tem svg { transform-origin: 50% 2px; animation: sinoBalanca 1.6s ease-in-out infinite; }
+  @keyframes sinoBalanca { 0%, 90%, 100% { transform: rotate(0); } 15% { transform: rotate(16deg); } 30% { transform: rotate(-14deg); } 45% { transform: rotate(10deg); } 60% { transform: rotate(-7deg); } 75% { transform: rotate(3deg); } }
   .sino-n { position: absolute; top: -7px; right: -7px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #D93025; color: #fff; font-size: 11.5px; font-weight: 800; display: grid; place-items: center; border: 2px solid var(--sup); }
   .sino-n.at { background: #F2A900; color: #3a2a00; }
   .sino-lista { position: absolute; right: 0; top: calc(100% + 8px); width: min(380px, calc(100vw - 24px)); background: var(--sup); border: 1px solid var(--linha); border-radius: 14px; box-shadow: 0 16px 40px rgba(16,24,40,.18); padding: 8px; z-index: 40; }
@@ -1493,6 +1498,7 @@ function desenharSino() {
   SINO = geral ? ativas().flatMap(daMarca).sort((a, b) => (a.nivel === b.nivel ? 0 : a.nivel === "er" ? -1 : 1)) : daMarca(atual);
   const n = $("sinoN"), er = SINO.some((a) => a.nivel === "er");
   n.hidden = !SINO.length; n.textContent = SINO.length > 99 ? "99+" : String(SINO.length); n.classList.toggle("at", !er);
+  $("sino").classList.toggle("tem", SINO.length > 0); // amarelo e balançando enquanto houver notificação
   const quem = geral ? "de todas as marcas" : "da marca";
   $("sino").setAttribute("aria-label", SINO.length ? `${SINO.length} notificaç${SINO.length === 1 ? "ão" : "ões"} ${quem}` : `Notificações ${quem}: nenhuma`);
   const buscando = (geral ? ativas() : [atual]).some((m) => ["meta", "google"].some((p) => m[p] && !GEST[`${m.id}:${p}`]));
