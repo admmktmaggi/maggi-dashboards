@@ -545,6 +545,12 @@
   .vb-dir.ok { background: #EAF7EF; color: #11663A; }
   .vb-dir.dif { background: #FFF6DB; color: #7A4500; }
   .vb-dir.sem { background: #F3F5F8; color: var(--cinza); }
+  /* atalhos para a Verba da diretoria (23/12, 16h52) */
+  p.vb-dir { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+  .vb-dir-atalhos { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
+  .vb-dir-ir { font-weight: 700; color: #1473E6; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+  .vb-dir-ir:hover { color: #0F5FC2; }
+  .g-dica.vb-dir { display: block; }
   .vb-cartao.alerta { background: rgba(217,48,37,.045); }
   @media (max-width: 720px) { .vb-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (prefers-reduced-motion: reduce) { .vb-cartao.alerta { animation: none; } }
@@ -2195,6 +2201,15 @@ const fVb = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" 
 const MESES_VB = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const nomeMesVb = (iso) => MESES_VB[+String(iso).slice(5, 7) - 1] || "";
 const diaMesVb = (ts) => { try { return new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" }).format(new Date(ts)); } catch { return ""; } };
+// Atalhos para a Verba da diretoria do painel (Murilo, 23/12 16h52)
+const PAINEL_URL = (() => { const p = location.pathname, i = p.indexOf("/maggi-dashboards/"); return i >= 0 ? p.slice(0, i) + "/maggi-dashboards/painel/" : new URL(/\/dash\/(google|meta)\//.test(p) ? "../../painel/" : "../painel/", location.href).pathname; })();
+const vbPlat = () => (/dash-meta/.test(CONFIG.api || "") ? "meta" : "google");
+const vbDirLink = (txt, aporte) => { const q = new URLSearchParams({ c: CONFIG.cliente, p: vbPlat(), ...(aporte > 0 ? { aporte: aporte.toFixed(2) } : {}) }); return `<a class="vb-dir-ir" href="${PAINEL_URL}#diretoria?${q}" target="_blank" rel="noopener" data-vb-dir-ir="${aporte > 0 ? aporte.toFixed(2) : ""}">${txt}</a>`; };
+document.addEventListener("click", (e) => {
+  const a = e.target.closest?.("[data-vb-dir-ir]"); if (!a || window.parent === window) return;
+  // dentro do painel: o painel troca de tela sozinho (sem recarregar e sem pedir a senha de novo)
+  e.preventDefault(); parent.postMessage({ tipo: "painel-ir-diretoria", cliente: CONFIG.cliente, plat: vbPlat(), aporte: +a.dataset.vbDirIr || 0 }, location.origin);
+});
 function desenharVerba(d) {
   const el = $("blocoVerba"), box = $("vbCartao");
   if (!el || !box) return;
@@ -2204,9 +2219,11 @@ function desenharVerba(d) {
   // Verba aprovada pela diretoria (Murilo, 23/12 16h28): sempre à vista para bater com a do dash
   const dirH = (() => {
     if (d?.dir === undefined) return "";
-    if (d.dir == null) return `<p class="vb-dir sem">A diretoria ainda não aprovou a verba de ${mes} desta plataforma.</p>`;
+    const abrir = vbDirLink("Abrir na Verba da diretoria →");
+    if (d.dir == null) return `<p class="vb-dir sem"><span>A diretoria ainda não aprovou a verba de ${mes} desta plataforma.</span><span class="vb-dir-atalhos">${abrir}</span></p>`;
     const v = vb?.v ?? info.valor ?? null, igual = v != null && Math.abs(v - d.dir) < 0.005;
-    return `<p class="vb-dir ${igual ? "ok" : "dif"}">Aprovado pela diretoria em ${mes}: <b>${fVb.format(d.dir)}</b> · ${igual ? "✓ igual à verba do dash" : v != null ? `diferença: ${fVb.format(Math.abs(v - d.dir))} a ${v > d.dir ? "mais" : "menos"} no dash` : "o dash ainda não tem verba"}</p>`;
+    const aporte = v != null && v - d.dir >= 0.01 ? vbDirLink("Lançar a diferença como aporte →", Math.round((v - d.dir) * 100) / 100) : "";
+    return `<p class="vb-dir ${igual ? "ok" : "dif"}"><span>Aprovado pela diretoria em ${mes}: <b>${fVb.format(d.dir)}</b> · ${igual ? "✓ igual à verba do dash" : v != null ? `diferença: ${fVb.format(Math.abs(v - d.dir))} a ${v > d.dir ? "mais" : "menos"} no dash` : "o dash ainda não tem verba"}</span><span class="vb-dir-atalhos">${aporte}${abrir}</span></p>`;
   })();
   box.classList.toggle("alerta", !!(vb?.alerta || vb?.passou));
   box.classList.toggle("pedir", !d?.definida);
