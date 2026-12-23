@@ -1155,7 +1155,7 @@ function pendencias(m, ps = platsDe(m)) {
     const g = GEST[`${m.id}:${p}`];
     if (!g?.ok) continue;
     for (const a of g.dados.alertas || []) {
-      const acao = a.id === "verba_diretoria" ? "diretoria" : a.id === "verba_definir" ? "verba" : a.id.startsWith("saldo") ? (g.dados.saldo?.manual ? "saldo" : "pagar") : "abrir";
+      const acao = a.id === "verba_diretoria" ? "dashverba" : a.id === "verba_definir" ? "verba" : a.id.startsWith("saldo") ? (g.dados.saldo?.manual ? "saldo" : "pagar") : "abrir";
       L.push({ ...a, p, acao, rotulo: `${pagas.length > 1 ? `${p === "google" ? "Google" : "Meta"}: ` : ""}${a.texto}`, previa: a.id.startsWith("saldo") ? previaSaldo(p, g) : "" });
     }
   }
@@ -1202,6 +1202,7 @@ function acaoGestao(el) {
   if (el.dataset.acao === "abrir") return abrirMarca(m.id, p);
   if (el.dataset.acao === "pagar") { if (g?.dados?.saldo?.cobranca) window.open(g.dados.saldo.cobranca, "_blank", "noopener"); return; }
   if (el.dataset.acao === "diretoria") return irDiretoria(m.id, p);
+  if (el.dataset.acao === "dashverba") { abrirMarca(m.id, p); return irParaAlerta({ id: "verba_diretoria", p }); } // divergência com a diretoria: abre o dash no bloco da verba
   if (el.dataset.acao === "verba") return janelaVerba(m, p, g?.dados);
   if (el.dataset.acao === "saldo") return janelaSaldo(m, p, g?.dados);
 }
@@ -2167,7 +2168,6 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("sinoL
 $("sinoLista").addEventListener("click", (e) => {
   const b = e.target.closest("[data-sino]"); if (!b) return;
   e.stopPropagation(); const a = SINO[+b.dataset.sino]; fecharSino(); if (!a) return;
-  if (a.id === "verba_diretoria") return irDiretoria(a.m.id, a.p); // divergência com a diretoria: abre a seção da diretoria na marca
   if (tela !== "marca" || atual !== a.m) abrirMarca(a.m.id, a.p); // Visão geral: abre a marca na plataforma do aviso
   irParaAlerta(a);
 });
@@ -2182,7 +2182,7 @@ async function irParaAlerta(a) {
   for (let i = 0; i < 120 && atual === m && platAtual === a.p; i++) {
     let doc = null; try { doc = $("dash")?.contentDocument; } catch { doc = null; }
     const el = doc && mesmoDash(doc) ? doc.querySelector(alvo) : null;
-    const pronto = el && !el.hidden && el.getBoundingClientRect().height > 0 && (alvo !== "#blocoVerba" || doc.querySelector("#vbCartao")?.childElementCount);
+    const pronto = el && !el.hidden && el.getBoundingClientRect().height > 0 && (alvo !== "#blocoVerba" || doc.querySelector("#vbCartao")?.childElementCount) && (a.id !== "verba_diretoria" || doc.querySelector("#vbCartao .vb-dir") || i >= 40);
     if (pronto) {
       const rolar = () => { const fr = $("dash").getBoundingClientRect(), r = el.getBoundingClientRect(), topo = document.querySelector(".topo")?.offsetHeight || 0; window.scrollTo({ top: Math.max(0, scrollY + fr.top + r.top - topo - 16), behavior: "smooth" }); };
       rolar(); setTimeout(rolar, 900); // de novo depois que o dash termina de crescer
