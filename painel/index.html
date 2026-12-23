@@ -1436,6 +1436,8 @@ function mostrar(t) {
 /* ---------- Verba da diretoria (23/12) ----------
    A diretoria preenche a verba aprovada de cada marca ativa (Meta e Google), por mês, e aplica.
    Dash sem verba recebe o valor; dash com outro valor mantém o dele e fica o aviso de divergência (aqui e na Visão geral). */
+// muda a cada abertura do painel: o dash de dentro vem sempre na versão mais nova (o GitHub Pages guarda a página por 10 min)
+const DASH_VER = Date.now().toString(36);
 const DIR = { mes: null, dados: {}, rascunho: {}, arv: {}, foco: null, conf: null, aplicando: false, abertas: new Set(), aporte: {}, apForm: null };
 const mesAtualISO = () => hojeISO().slice(0, 7);
 const somaMes = (mes, n) => { const [a, m] = mes.split("-").map(Number); return new Date(Date.UTC(a, m - 1 + n, 1)).toISOString().slice(0, 7); };
@@ -2098,7 +2100,7 @@ function abrirDash() {
   if (!cfg.url) { $("moldura").innerHTML = `<div class="vazio">Esse dash foi cadastrado sem o link. Em <b>Marcas</b>, edite a marca e cole o link do dash.</div>`; $("novaAba").hidden = true; return; }
   if (!$("dash")) $("moldura").innerHTML = `<iframe id="dash" title="Dash da marca"></iframe>`;
   $("dash").style.height = "";
-  $("dash").src = `${cfg.url}${cfg.url.includes("?") ? "&" : "?"}painel=1`;
+  $("dash").src = `${cfg.url}${cfg.url.includes("?") ? "&" : "?"}painel=1&v=${DASH_VER}`;
   $("novaAba").hidden = false; $("novaAba").href = cfg.url;
 }
 $("abas").addEventListener("click", (e) => { const b = e.target.closest("[data-plat]"); if (b) { platAtual = b.dataset.plat; abrirDash(); } });
