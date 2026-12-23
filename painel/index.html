@@ -215,6 +215,22 @@
   .dir-row + .dir-row:not(.tot) { border-top: 1px solid #E6EAF0; }
   .dir-row.tot { margin-top: 4px; }
   @media (min-width: 761px) { .dir-row { padding: 8px 10px; } .dir-row.cab { padding-top: 0; } }
+  /* Aporte a mais na verba da diretoria (23/12, 13h55) */
+  .dir-ap { display: grid; gap: 6px; margin-top: 10px; }
+  .dir-ap-btn { justify-self: start; font: inherit; font-size: 13px; font-weight: 700; color: var(--acento); background: #EEF5FF; border: 1px dashed #9CC2F5; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  .dir-ap-btn:hover { background: #E1EDFF; }
+  .dir-ap-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 14px; border: 1px solid #CFE0F8; background: #F6FAFF; border-radius: 10px; }
+  .dir-ap-val { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .dir-ap-segs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 13px; }
+  .dir-ap-segs > span { color: var(--cinza); font-weight: 600; }
+  .dir-ap-segs label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; }
+  .dir-ap-segs input { width: 17px; height: 17px; accent-color: var(--acento); margin: 0; }
+  .dir-ap-bot { display: inline-flex; gap: 8px; }
+  .dir-ap-dica { flex-basis: 100%; font-size: 12px; color: var(--cinza); }
+  .dir-ap-erro { flex-basis: 100%; font-size: 12.5px; color: var(--ruim); font-weight: 700; }
+  .dir-ap-pend { font-size: 12.5px; color: #0B5BC2; line-height: 1.5; } .dir-ap-pend b { font-weight: 800; }
+  .dir-ap-pend button { font: inherit; font-weight: 700; color: var(--acento); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+  .dir-ap-lista { font-size: 12.5px; color: var(--cinza); line-height: 1.5; } .dir-ap-lista b { color: #1D2433; } .dir-ap-lista span { white-space: nowrap; }
   /* % padrão dos segmentos no cadastro (23/12) */
   .tipo-op { display: inline-flex; align-items: center; gap: 8px; }
   .tipo-pct { display: inline-flex; align-items: center; gap: 4px; }
@@ -1396,7 +1412,7 @@ function mostrar(t) {
 /* ---------- Verba da diretoria (23/12) ----------
    A diretoria preenche a verba aprovada de cada marca ativa (Meta e Google), por mês, e aplica.
    Dash sem verba recebe o valor; dash com outro valor mantém o dele e fica o aviso de divergência (aqui e na Visão geral). */
-const DIR = { mes: null, dados: {}, rascunho: {}, arv: {}, foco: null, conf: null, aplicando: false, abertas: new Set() };
+const DIR = { mes: null, dados: {}, rascunho: {}, arv: {}, foco: null, conf: null, aplicando: false, abertas: new Set(), aporte: {}, apForm: null };
 const mesAtualISO = () => hojeISO().slice(0, 7);
 const somaMes = (mes, n) => { const [a, m] = mes.split("-").map(Number); return new Date(Date.UTC(a, m - 1 + n, 1)).toISOString().slice(0, 7); };
 const nomeMesAno = (mes) => { const n = MESES[+mes.slice(5, 7) - 1]; return `${n[0].toUpperCase()}${n.slice(1)} de ${mes.slice(0, 4)}`; };
@@ -1581,8 +1597,9 @@ function dirMudancas(soMarca) {
       const dash = d.dash, efeito = !totMudou ? "só a divisão (o dash não muda)" : !v ? "tira a aprovação (o dash fica como está)" : !dash ? "preenche o dash"
         : dirIgual(dash, v) ? "já é igual ao dash" : dirIgual(dash, salvo) ? `atualiza o dash (era ${fBRL.format(dash)})` : `o dash mantém ${fBRL.format(dash)} e fica o aviso de divergência`;
       const resumo = arv?.cid ? `${arv.cid.itens.length} cidade${arv.cid.itens.length > 1 ? "s" : ""}${arv.comSeg ? ` × ${arv.segIds.length} segmentos` : ""}` : arv?.seg ? `${arv.segIds.length} segmentos` : "";
-      L.push({ m, p, k, v, efeito, resumo, diverge: !!(totMudou && v && dash && !dirIgual(dash, v) && !dirIgual(dash, salvo)),
-        corpo: arv?.temDiv ? dirCorpoDiv(arv) : {}, fecha: !arv || arv.fecha, problemas: arv ? dirProblemas(arv) : [] });
+      const ap = DIR.aporte[DIR.mes]?.[k] || null;
+      L.push({ m, p, k, v, efeito, resumo, aporte: ap, diverge: !!(totMudou && v && dash && !dirIgual(dash, v) && !dirIgual(dash, salvo)),
+        corpo: { ...(arv?.temDiv ? dirCorpoDiv(arv) : {}), ...(ap ? { aporte: { valor: ap.valor, segmentos: ap.segs } } : {}) }, fecha: !arv || arv.fecha, problemas: arv ? dirProblemas(arv) : [] });
     }
   }
   return L;
@@ -1624,6 +1641,69 @@ function dirTabelaHTML(m, p, arv) {
   const tot = arv.cid ? `<div class="dir-row tot">${dirTotInner(arv)}</div>` : "";
   return `<div class="dir-tab" style="--cols:${cols}">${cab}${linhas}${tot}</div><div class="dir-soma">${dirSomaHTML(m, p, arv)}</div>`;
 }
+// ---------- Aporte a mais (23/12, 13h55, decisões do Murilo) ----------
+// Valor + segmentos marcados; divide pelo que cada cidade já tem em cada segmento marcado (centavos para as maiores sobras).
+// Lançar preenche a tabela (fica como alterado); vai junto no Aplicar e o worker guarda a lista de aportes do mês.
+const dirSegsNomes = (L) => (L?.length ? ` (${L.map((id) => SEG_NOME[id]).join(", ")})` : "");
+const dirDataCurta = (iso) => { try { return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" }); } catch { return ""; } };
+const dirApSegs = (arv) => (arv && (arv.comSeg || (!arv.cid && arv.seg)) ? arv.segIds : []);
+function dirApHTML(m, p, k, d, arv) {
+  if (!d || d.erro || !(d.diretoria?.valor > 0)) return "";
+  const ids = dirApSegs(arv), pend = DIR.aporte[DIR.mes]?.[k], F = DIR.apForm?.k === k ? DIR.apForm : null, salvos = d.diretoria.aportes || [];
+  const somaAp = salvos.reduce((a, x) => a + (+x.valor || 0), 0);
+  const lista = salvos.length ? `<small class="dir-ap-lista">Inicial <b>${fBRL.format(d.diretoria.valor - somaAp)}</b> · ${salvos.map((a) => `<span>+${fBRL.format(a.valor)} em ${dirDataCurta(a.em)}${dirSegsNomes(a.segmentos)}</span>`).join(" · ")}</small>` : "";
+  const pendH = pend ? `<small class="dir-ap-pend">Aporte a aplicar: <b>+${fBRL.format(pend.valor)}</b>${dirSegsNomes(pend.segs)} · confira a tabela e clique em Aplicar · <button type="button" data-dir-ap-desfazer="${esc(k)}">Desfazer</button></small>` : "";
+  const btn = !F && !pend ? `<button type="button" class="dir-ap-btn" data-dir-aporte="${esc(k)}">+ Aporte a mais</button>` : "";
+  const form = F ? `<div class="dir-ap-form">
+      <label class="dir-ap-val">Aporte a mais <span class="dir-campo"><span>R$</span><input class="campo" inputmode="numeric" autocomplete="off" data-dir-ap-v="${esc(k)}" value="${esc(F.txt || "")}" placeholder="0,00" aria-label="Valor do aporte · ${esc(m.nome)} ${nomePlat(p)}"></span></label>
+      ${ids.length ? `<span class="dir-ap-segs"><span>para</span>${ids.map((id) => `<label><input type="checkbox" data-dir-ap-seg="${id}"${F.segs.includes(id) ? " checked" : ""}> ${SEG_NOME[id]} · ${SEG_DESC[id]}</label>`).join("")}</span>` : ""}
+      <span class="dir-ap-bot"><button type="button" class="btn" data-dir-ap-lancar="${esc(k)}">Lançar aporte</button><button type="button" class="btn-sec" data-dir-ap-cancelar="${esc(k)}">Cancelar</button></span>
+      <small class="dir-ap-dica">${arv?.cid ? `Divide entre as cidades pelo que cada uma já tem${ids.length ? " nos segmentos marcados" : ""}.` : ids.length ? "Divide entre os segmentos marcados pelo que cada um já tem." : "Soma no total."} Depois confira a tabela e clique em Aplicar.</small>
+      ${F.erro ? `<small class="dir-ap-erro" role="alert">${esc(F.erro)}</small>` : ""}
+    </div>` : "";
+  return btn || pendH || form || lista ? `<div class="dir-ap" data-dir-ap="${esc(k)}">${btn}${pendH}${form}${lista}</div>` : "";
+}
+function dirLancarAporte(k) {
+  const F = DIR.apForm, { m, p } = marcaDaChave(k); if (!F || F.k !== k || !m) return;
+  const mes = DIR.mes, arv = dirArvore(m, p), ids = dirApSegs(arv), valor = lerValor(F.txt || "");
+  const erro = (t) => { F.erro = t; desenharDiretoria(); document.querySelector(`[data-dir-ap-v="${CSS.escape(k)}"]`)?.focus({ preventScroll: true }); };
+  if (!(valor > 0)) return erro("Digite o valor do aporte.");
+  const segs = ids.filter((id) => F.segs.includes(id));
+  if (ids.length && !segs.length) return erro("Marque para quais segmentos vai o aporte.");
+  if (!(arv.total > 0) || !arv.fecha) return erro("Feche a divisão do mês antes de lançar o aporte.");
+  // quem recebe e o peso de cada um (o que já tem)
+  const cel = [];
+  if (arv.cid) for (const c of arv.cid.itens) { if (arv.comSeg) for (const id of segs) cel.push({ c, g: c.seg.itens.find((x) => x.id === id) }); else cel.push({ c }); }
+  else if (arv.seg) for (const id of segs) cel.push({ g: arv.seg.itens.find((x) => x.id === id) });
+  let pesos = cel.map((x) => Math.max(0, (x.g || x.c).valor || 0));
+  if (cel.length && !pesos.some((w) => w > 0)) pesos = cel.map((x) => (x.c && x.g ? Math.max(0, x.c.valor || 0) : 0)); // segmentos marcados zerados: pelo valor da cidade
+  if (cel.length && !pesos.some((w) => w > 0)) pesos = cel.map(() => 1);
+  const cents = Math.round(valor * 100), W = pesos.reduce((a, b) => a + b, 0), cru = pesos.map((w) => (W ? (cents * w) / W : 0)), base = cru.map(Math.floor);
+  let resto = cents - base.reduce((a, b) => a + b, 0);
+  for (const i of cru.map((x, i) => [x - Math.floor(x), i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map((x) => x[1])) { if (resto <= 0) break; base[i]++; resto--; }
+  const add = new Map(); cel.forEach((x, i) => add.set(x.g || x.c, base[i] / 100));
+  // guarda o antes (Desfazer) e passa tudo para R$ digitado, já com o aporte
+  const R = (DIR.rascunho[mes] = DIR.rascunho[mes] || {}), AM = (DIR.arv[mes] = DIR.arv[mes] || {});
+  const antes = { temR: k in R, r: R[k], a: AM[k] ? JSON.parse(JSON.stringify(AM[k])) : null };
+  const r2 = (v) => Math.round(v * 100) / 100, novo = (x) => r2((x.valor || 0) + (add.get(x) || 0));
+  R[k] = fmtValor(r2(arv.total + valor));
+  const A = { c: {}, s: {} };
+  if (arv.cid) for (const c of arv.cid.itens) {
+    const s = {}; let somaSeg = 0;
+    if (arv.comSeg) for (const g of c.seg.itens) { const v = novo(g); somaSeg += v; s[g.id] = { m: "rs", v: fmtValor(v) }; }
+    A.c[c.id] = { m: "rs", v: fmtValor(arv.comSeg ? r2(somaSeg) : novo(c)), s };
+  } else if (arv.seg) for (const g of arv.seg.itens) A.s[g.id] = { m: "rs", v: fmtValor(novo(g)) };
+  AM[k] = A;
+  (DIR.aporte[mes] = DIR.aporte[mes] || {})[k] = { valor: r2(valor), segs, antes };
+  DIR.apForm = null; desenharDiretoria(); agendarBotoesDir();
+}
+function dirDesfazerAporte(k) {
+  const mes = DIR.mes, ap = DIR.aporte[mes]?.[k]; if (!ap) return;
+  const R = (DIR.rascunho[mes] = DIR.rascunho[mes] || {}), AM = (DIR.arv[mes] = DIR.arv[mes] || {});
+  if (ap.antes.temR) R[k] = ap.antes.r; else delete R[k];
+  if (ap.antes.a) AM[k] = ap.antes.a; else delete AM[k];
+  delete DIR.aporte[mes][k]; desenharDiretoria(); agendarBotoesDir();
+}
 function dirPlatHTML(m, p) {
   const plat = nomePlat(p);
   if (!m[p]) return `<div class="dir-plat vazio"><div class="dir-plat-topo"><b>${plat} Ads</b><span class="dir-sem">Não ligado nesta marca</span></div></div>`;
@@ -1639,6 +1719,7 @@ function dirPlatHTML(m, p) {
   const um = ids.length === 1 ? `<small class="dir-st">Segmento: ${SEG_NOME[ids[0]]} · ${SEG_DESC[ids[0]]} (100%)</small>` : "";
   return `<div class="dir-plat${arv?.comSeg && arv.temDiv ? " cheio" : ""}${arv?.temDiv && arv.total && !arv.fecha ? " alerta" : ""}" data-dir-plat="${esc(k)}">
     <div class="dir-plat-topo"><b>${plat} Ads</b><div class="dir-campo"><span>R$</span><input class="campo${arv?.sobe && arv.total > 0 ? " derivado" : ""}${arv?.total > 0 ? " cor-ok" : ""}" inputmode="numeric" autocomplete="off" data-dir-k="${esc(k)}" value="${esc(dirValor(k))}" placeholder="${arv?.sobe && arv.total > 0 ? fmtValor(arv.total) : "0,00"}" aria-label="Verba aprovada ${plat} · ${esc(m.nome)}"></div><small class="dir-deriv" data-dir-deriv="${esc(k)}">${arv?.sobe && arv.total > 0 ? `= soma ${arv.cid ? "das cidades" : "dos segmentos"}` : ""}</small><small class="dir-imp" data-dir-imp="${esc(k)}">${dirImpHTML(p, arv?.total)}</small>${st}${um}</div>
+    ${dirApHTML(m, p, k, d, arv)}
     ${arv?.temDiv ? `<div class="dir-div" data-dir-div="${esc(k)}">${dirTabelaHTML(m, p, arv)}</div>` : ""}
   </div>`;
 }
@@ -1742,7 +1823,7 @@ function desenharConfDir() {
   const pedeSenha = !senhaEquipe.ler();
   el.innerHTML = `<div class="dir-conf" role="dialog" aria-label="Confirmar">
     <h3>${c.tipo === "usar" ? "Usar a verba aprovada no dash" : `Validar e aplicar · ${nomeMesAno(DIR.mes)}`}</h3>
-    <ul>${c.itens.map((x) => `<li class="${x.diverge ? "diverge" : ""}"><b>${esc(x.m.nome)} · ${nomePlat(x.p)}</b>: ${c.tipo === "usar" ? `o dash passa a usar ${fBRL.format(x.v)}` : `${x.v ? fBRL.format(x.v) : "sem valor"} → ${x.efeito}${x.v && x.resumo ? ` · dividido em ${x.resumo}` : ""}${x.v && x.p === "meta" ? ` · pedir ${fBRL.format(comImposto(x.v))} ao financeiro` : ""}`}</li>`).join("")}</ul>
+    <ul>${c.itens.map((x) => `<li class="${x.diverge ? "diverge" : ""}"><b>${esc(x.m.nome)} · ${nomePlat(x.p)}</b>: ${c.tipo === "usar" ? `o dash passa a usar ${fBRL.format(x.v)}` : `${x.v ? fBRL.format(x.v) : "sem valor"} → ${x.efeito}${x.v && x.aporte ? ` · aporte +${fBRL.format(x.aporte.valor)}${dirSegsNomes(x.aporte.segs)}` : ""}${x.v && x.resumo ? ` · dividido em ${x.resumo}` : ""}${x.v && x.p === "meta" ? ` · pedir ${fBRL.format(comImposto(x.v))} ao financeiro` : ""}`}</li>`).join("")}</ul>
     ${pedeSenha ? `<label class="rot">Senha da equipe (pedida só na primeira vez neste navegador)<span class="linha-senha"><input class="campo" type="password" id="dirSenha" autocomplete="off"></span></label>` : ""}
     <p class="erro" id="dirErro"${c.erro ? "" : " hidden"}>${esc(c.erro || "")}</p>
     <div class="botoes"><button type="button" class="btn-sec" data-dir-conf="voltar"${DIR.aplicando ? " disabled" : ""}>Voltar</button><button type="button" class="btn" data-dir-conf="ok"${DIR.aplicando ? " disabled" : ""}>${DIR.aplicando ? DIR.aplicando : c.tipo === "usar" ? "Usar no dash" : "Confirmar e aplicar"}</button></div>
@@ -1763,6 +1844,7 @@ async function executarConfDir() {
       feitos.push(x); cont[j.resultado] = (cont[j.resultado] || 0) + 1;
       if (DIR.rascunho[mes]) delete DIR.rascunho[mes][x.k];
       if (DIR.arv[mes]) delete DIR.arv[mes][x.k];
+      if (DIR.aporte[mes]) delete DIR.aporte[mes][x.k];
     }
     DIR.conf = null;
     const partes = [["preenchido", "preenchido no dash"], ["atualizado", "atualizado no dash"], ["igual", "já igual no dash"], ["diverge", "com divergência"], ["usado", "dash corrigido"], ["removido", "aprovação retirada"]].filter(([k]) => cont[k]).map(([k, t]) => `${cont[k]} ${t}`);
@@ -1819,7 +1901,7 @@ const mascaraRS = (txt, apagando) => {
   return NF2.format(Number(d) / 100);
 };
 $("telaDiretoria").addEventListener("input", (e) => {
-  const i = e.target; if (e.isComposing || !i.matches?.("[data-dir-k], [data-dir-in='v']")) return;
+  const i = e.target; if (e.isComposing || !i.matches?.("[data-dir-k], [data-dir-in='v'], [data-dir-ap-v]")) return;
   const v = mascaraRS(i.value, String(e.inputType || "").startsWith("delete"));
   if (i.value !== v) i.value = v; // trocar o valor já leva o cursor para o fim
 }, true); // antes do tratamento normal do campo, que já lê o valor formatado
@@ -1837,7 +1919,11 @@ $("telaDiretoria").addEventListener("input", (e) => {
 });
 $("telaDiretoria").addEventListener("click", (e) => {
   const t = e.target.closest("button"); if (!t) return;
-  if (t.dataset.dirMes != null) { const n = +t.dataset.dirMes; DIR.mes = n ? somaMes(DIR.mes, n) : mesAtualISO(); DIR.conf = null; desenharDiretoria(); carregarDiretoria(); return; }
+  if (t.dataset.dirMes != null) { const n = +t.dataset.dirMes; DIR.mes = n ? somaMes(DIR.mes, n) : mesAtualISO(); DIR.conf = null; DIR.apForm = null; desenharDiretoria(); carregarDiretoria(); return; }
+  if (t.dataset.dirAporte) { const k = t.dataset.dirAporte; DIR.apForm = { k, txt: "", segs: [], erro: "" }; desenharDiretoria(); document.querySelector(`[data-dir-ap-v="${CSS.escape(k)}"]`)?.focus({ preventScroll: true }); return; }
+  if (t.dataset.dirApCancelar) { DIR.apForm = null; desenharDiretoria(); return; }
+  if (t.dataset.dirApLancar) { dirLancarAporte(t.dataset.dirApLancar); return; }
+  if (t.dataset.dirApDesfazer) { dirDesfazerAporte(t.dataset.dirApDesfazer); return; }
   if (t.dataset.dirIr) { const [m, p] = t.dataset.dirIr.split(":"); DIR.abertas.add(m); DIR.foco = { m, p }; desenharDiretoria(); DIR.foco = null; return; }
   if (t.dataset.dirAbrir) {
     const id = t.dataset.dirAbrir, abrir = !DIR.abertas.has(id);
@@ -1876,7 +1962,16 @@ $("telaDiretoria").addEventListener("click", (e) => {
   if (t.dataset.dirConf === "voltar") { DIR.conf = null; desenharConfDir(); return; }
   if (t.dataset.dirConf === "ok") executarConfDir();
 });
-$("telaDiretoria").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "dirSenha") executarConfDir(); });
+$("telaDiretoria").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && e.target.id === "dirSenha") executarConfDir();
+  if (e.key === "Enter" && e.target.matches?.("[data-dir-ap-v]")) { e.preventDefault(); dirLancarAporte(e.target.dataset.dirApV); }
+});
+const dirApLimpaErro = (el) => { DIR.apForm.erro = ""; el.closest(".dir-ap-form")?.querySelector(".dir-ap-erro")?.remove(); };
+$("telaDiretoria").addEventListener("input", (e) => { if (DIR.apForm && e.target.matches?.("[data-dir-ap-v]")) { DIR.apForm.txt = e.target.value; dirApLimpaErro(e.target); } });
+$("telaDiretoria").addEventListener("change", (e) => {
+  const i = e.target; if (!DIR.apForm || !i.matches?.("[data-dir-ap-seg]")) return;
+  const id = i.dataset.dirApSeg, L = DIR.apForm.segs.filter((x) => x !== id); DIR.apForm.segs = i.checked ? [...L, id] : L; dirApLimpaErro(i);
+});
 $("telaDiretoria").addEventListener("change", (e) => { if (e.target.closest("[data-dir-k], [data-dir-in]")) atualizarBotoesDir(); }); // saiu do campo: acerta na hora
 
 function irInicio() {
