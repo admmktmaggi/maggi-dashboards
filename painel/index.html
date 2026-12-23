@@ -1453,6 +1453,22 @@ const fmtPctTxt = (v) => (Number.isFinite(v) ? NFP.format(Math.round(v * 100) / 
 const IMPOSTO_META = 0.1215;
 const comImposto = (v) => Math.ceil((v / (1 - IMPOSTO_META)) * 100 - 1e-6) / 100;
 const dirImpHTML = (p, v) => (p === "meta" && v > 0 ? `Pedir ao financeiro: <b>${fBRL.format(comImposto(v))}</b> (com os impostos do Meta)` : "");
+// Atalho do dash (Murilo, 23/12 16h52): abre a Verba da diretoria na marca do dash; com aporte, já abre o "+ Aporte a mais" preenchido
+function irDiretoriaCodigo(cod, plat, aporte) {
+  const m = marcas.find((x) => ["meta", "google"].some((p) => x[p]?.codigo === cod));
+  if (!m) return irDiretoria();
+  const p = m[plat]?.codigo === cod ? plat : ["meta", "google"].find((q) => m[q]?.codigo === cod), k = `${m.id}:${p}`, v = Math.round((+aporte || 0) * 100) / 100;
+  DIR.apForm = v > 0 ? { k, txt: fmtValor(v), segs: [], erro: "" } : null;
+  irDiretoria(m.id, p);
+  if (!DIR.apForm) return;
+  let n = 0; const t = setInterval(() => {
+    const i = document.querySelector(`[data-dir-ap-v="${CSS.escape(k)}"]`);
+    if (i || ++n > 75 || tela !== "diretoria") { clearInterval(t); if (i) { i.closest(".dir-ap")?.scrollIntoView({ block: "center" }); i.focus({ preventScroll: true }); } }
+  }, 200);
+}
+function irDiretoriaHash(h) { const q = new URLSearchParams(h.split("?")[1] || ""); return q.get("c") ? irDiretoriaCodigo(q.get("c"), q.get("p"), q.get("aporte")) : irDiretoria(); }
+window.addEventListener("message", (e) => { if (e.origin === location.origin && e.data?.tipo === "painel-ir-diretoria" && marcas.length) irDiretoriaCodigo(String(e.data.cliente || ""), e.data.plat, e.data.aporte); });
+window.addEventListener("hashchange", () => { const h = decodeURIComponent(location.hash.slice(1)); if (h.startsWith("diretoria?") && !$("app").hidden && marcas.length) irDiretoriaHash(h); });
 function irDiretoria(focoMarca, focoPlat) {
   mostrar("diretoria"); $("titulo").textContent = "Verba da diretoria"; $("subtitulo").textContent = "Verba aprovada de cada marca, por mês";
   history.replaceState(null, "", "#diretoria");
@@ -1724,7 +1740,7 @@ function dirLancarAporte(k) {
   if (!(valor > 0)) return erro("Digite o valor do aporte.");
   const segs = ids.filter((id) => F.segs.includes(id));
   if (ids.length && !segs.length) return erro("Marque para quais segmentos vai o aporte.");
-  if (!(arv.total > 0) || !arv.fecha) return erro("Feche a divisão do mês antes de lançar o aporte.");
+  if (!(arv.total > 0)) return erro("Aprove a verba do mês antes de lançar o aporte."); // divisão aberta pode (Murilo, 23/12 15h41)
   // quem recebe e o peso de cada um (o que já tem)
   const cel = [];
   if (arv.cid) for (const c of arv.cid.itens) { if (arv.comSeg) for (const id of segs) cel.push({ c, g: c.seg.itens.find((x) => x.id === id) }); else cel.push({ c }); }
@@ -1741,12 +1757,15 @@ function dirLancarAporte(k) {
   const antes = { temR: k in R, r: R[k], a: AM[k] ? JSON.parse(JSON.stringify(AM[k])) : null };
   const r2 = (v) => Math.round(v * 100) / 100, novo = (x) => r2((x.valor || 0) + (add.get(x) || 0));
   R[k] = fmtValor(r2(arv.total + valor));
+  // cada item: o que já tinha + o aporte dele; vazio que não recebeu aporte continua vazio (pendente)
+  const cheio = (x) => String(x.txtV ?? "").trim() !== "", txt = (x, a) => (a || cheio(x) ? fmtValor(r2((x.valor || 0) + a)) : "");
   const A = { c: {}, s: {} };
   if (arv.cid) for (const c of arv.cid.itens) {
-    const s = {}; let somaSeg = 0;
-    if (arv.comSeg) for (const g of c.seg.itens) { const v = novo(g); somaSeg += v; s[g.id] = { m: "rs", v: fmtValor(v) }; }
-    A.c[c.id] = { m: "rs", v: fmtValor(arv.comSeg ? r2(somaSeg) : novo(c)), s };
-  } else if (arv.seg) for (const g of arv.seg.itens) A.s[g.id] = { m: "rs", v: fmtValor(novo(g)) };
+    const s = {}; let addCid = 0;
+    if (arv.comSeg) for (const g of c.seg.itens) { const a = add.get(g) || 0; s[g.id] = { m: "rs", v: txt(g, a) }; addCid += a; }
+    else addCid = add.get(c) || 0;
+    A.c[c.id] = { m: "rs", v: txt(c, r2(addCid)), s };
+  } else if (arv.seg) for (const g of arv.seg.itens) A.s[g.id] = { m: "rs", v: txt(g, add.get(g) || 0) };
   AM[k] = A;
   (DIR.aporte[mes] = DIR.aporte[mes] || {})[k] = { valor: r2(valor), segs, antes };
   DIR.apForm = null; desenharDiretoria(); agendarBotoesDir();
@@ -2741,6 +2760,7 @@ async function iniciar() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (h === "marcas") return irMarcas();
   if (h === "diretoria") return irDiretoria();
+  if (h.startsWith("diretoria?")) return irDiretoriaHash(h);
   if (h.startsWith("marca/")) { const [, id, p] = h.split("/"); return abrirMarca(id, p); }
   irInicio();
 }
