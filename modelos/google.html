@@ -539,6 +539,12 @@
   .vb-pedir-linha .vb-fim input { flex: 0 0 84px; width: 84px; max-width: 84px; }
   .vb-erro { color: var(--ruim); font-size: 13px; margin: 0; }
   .vb-meta { font-size: 13px; color: var(--cinza); margin: -4px 0 10px; }
+  /* verba aprovada pela diretoria (23/12, 16h28) */
+  .vb-dir { font-size: 13px; margin: -2px 0 12px; padding: 8px 12px; border-radius: 10px; background: #EEF5FF; color: #0B4FA8; line-height: 1.45; }
+  .vb-dir b { font-weight: 800; }
+  .vb-dir.ok { background: #EAF7EF; color: #11663A; }
+  .vb-dir.dif { background: #FFF6DB; color: #7A4500; }
+  .vb-dir.sem { background: #F3F5F8; color: var(--cinza); }
   .vb-cartao.alerta { background: rgba(217,48,37,.045); }
   @media (max-width: 720px) { .vb-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (prefers-reduced-motion: reduce) { .vb-cartao.alerta { animation: none; } }
@@ -2195,11 +2201,18 @@ function desenharVerba(d) {
   el.hidden = false;
   const vb = d?.verba, info = d?.info || {}, mes = nomeMesVb(info.mes || hojeISO());
   const cab = `<div class="vb-cab"><span><b>Verba do mês</b> <span class="selo-painel">gestão</span></span>${d?.definida ? `<a href="#" class="vb-editar" data-vb-editar>✏️ Ajustar verba de ${mes}</a>` : ""}</div>`;
+  // Verba aprovada pela diretoria (Murilo, 23/12 16h28): sempre à vista para bater com a do dash
+  const dirH = (() => {
+    if (d?.dir === undefined) return "";
+    if (d.dir == null) return `<p class="vb-dir sem">A diretoria ainda não aprovou a verba de ${mes} desta plataforma.</p>`;
+    const v = vb?.v ?? info.valor ?? null, igual = v != null && Math.abs(v - d.dir) < 0.005;
+    return `<p class="vb-dir ${igual ? "ok" : "dif"}">Aprovado pela diretoria em ${mes}: <b>${fVb.format(d.dir)}</b> · ${igual ? "✓ igual à verba do dash" : v != null ? `diferente da verba do dash (${fVb.format(v)})` : "o dash ainda não tem verba"}</p>`;
+  })();
   box.classList.toggle("alerta", !!(vb?.alerta || vb?.passou));
   box.classList.toggle("pedir", !d?.definida);
   // Mês sem verba: pergunta aqui mesmo, no topo do bloco (todo mês começa sem verba)
   if (!d?.definida) {
-    box.innerHTML = `${cab}<form class="vb-pedir" data-vb-form novalidate>
+    box.innerHTML = `${cab}${dirH}<form class="vb-pedir" data-vb-form novalidate>
       <label for="vbValor">Qual é a verba de <b>${mes}</b> nesta conta?</label>
       <div class="vb-pedir-linha"><span>R$</span><input id="vbValor" name="valor" type="text" inputmode="decimal" placeholder="ex.: 15.000,00" autocomplete="off"><label class="vb-fim">roda até o dia <input name="fim" type="number" inputmode="numeric" min="1" max="${diasDoMes(hojeISO())}" step="1" placeholder="${diasDoMes(hojeISO())}"></label><button type="submit">Salvar verba</button></div>
       <small>"Roda até o dia" é opcional: deixe vazio para contar o mês cheio. Todo mês o dash pede a verba de novo. Se ela mudar no meio do mês, é só ajustar: a projeção e o "para cravar" recalculam na hora.</small>
@@ -2208,7 +2221,7 @@ function desenharVerba(d) {
   }
   if (!vb) {
     const salva = info.valor ? `<p class="vb-meta">Verba de ${mes}: <b>${fVb.format(info.valor)}</b> (salva)</p>` : "";
-    box.innerHTML = `${cab}${salva}<p class="vb-txt" style="margin:0">${GASTO_FALHOU ? `⚠️ O gasto do mês não veio agora (${esc(GASTO_FALHOU.slice(0, 140))}). Tento de novo em 2 minutos; o ritmo e o "para cravar" aparecem quando a plataforma responder.` : "Calculando o ritmo…"}</p>`;
+    box.innerHTML = `${cab}${salva}${dirH}<p class="vb-txt" style="margin:0">${GASTO_FALHOU ? `⚠️ O gasto do mês não veio agora (${esc(GASTO_FALHOU.slice(0, 140))}). Tento de novo em 2 minutos; o ritmo e o "para cravar" aparecem quando a plataforma responder.` : "Calculando o ritmo…"}</p>`;
     return;
   }
   const ant = (info.historico || []).slice(-1)[0];
@@ -2222,7 +2235,7 @@ function desenharVerba(d) {
   const curto = st === "abaixo" ? (vb.dif < 0 ? `sobram ${fVb.format(-vb.dif)}` : "ritmo diário abaixo do necessário") : vb.dif >= 1 ? `passa ${fVb.format(vb.dif)}` : "bate a verba";
   const aviso = vb.passou ? `⚠️ Já passou a verba de ${mes} em ${fVb.format(vb.gasto - vb.v)}`
     : vb.alerta ? `⚠️ Falta${vb.restantes === 1 ? " 1 dia" : `m ${vb.restantes} dias`} e o ritmo não crava a verba: ${vb.dif < 0 ? "aumente" : "reduza"} para ~${fVb.format(vb.precisaDia)}/dia` : "";
-  box.innerHTML = `${cab}${meta}
+  box.innerHTML = `${cab}${meta}${dirH}
     ${aviso ? `<p class="vb-aviso">${aviso}</p>` : ""}
     <div class="vb-nums">
       <div><span>Gasto no mês</span><b>${fVb.format(vb.gasto)}</b><small>de ${fVb.format(vb.v)}</small></div>
@@ -2732,15 +2745,17 @@ async function carregarVerba() {
   if (!LOCAL) return;
   try {
     const hoje = hojeISO(), iniAnt = somaDias(hoje.slice(0, 8) + "01", -1).slice(0, 8) + "01";
+    // verba aprovada pela diretoria no mês (rota aberta, sem senha); undefined = não deu para ler
+    const dirP = gestaoGet("/gestao/diretoria", { mes: hoje.slice(0, 7) }).then((j) => (j?.diretoria?.valor > 0 ? +j.diretoria.valor : null)).catch(() => undefined);
     // Gasto do mês: sempre da conta toda (a verba é da conta, mesmo com campanha escolhida)
     const [v, plano, d] = await Promise.all([gestaoGet("/gestao/verba"), buscar({ de: hoje, ate: hoje }, "previsao", { conta: true }).then((x) => (x.erros?.previsao || !Array.isArray(x.previsao?.[0]?.itens) ? null : x.previsao[0].itens)).catch(() => null), buscar({ de: iniAnt, ate: hoje }, "diario", { conta: true }).then((x) => (x.erros?.diario ? { falhou: x.erros.diario } : x)).catch((e) => ({ falhou: String(e.message || e) }))]);
     const porDia = d.falhou ? null : new Map();
     for (const l of (porDia && d.diario) || []) porDia.set(l.date, (porDia.get(l.date) || 0) + (+l.spend || 0));
     if (d.falhou) { GASTO_FALHOU = d.falhou; clearTimeout(VERBA_TENTA); VERBA_TENTA = setTimeout(carregarVerba, 120e3); } else GASTO_FALHOU = "";
     if (DEMO && v.valor == null && porDia?.size) { const c = calcVerba(1, porDia); v.valor = demoGestao.verba = Math.max(50, Math.round((c.mesPassado || c.media7 * c.diasMes) / 50) * 50); }
-    VERBA = { valor: v.valor || null, porDia, erro: "", info: v, plano };
+    VERBA = { valor: v.valor || null, porDia, erro: "", info: v, plano, dir: await dirP };
   } catch (e) { VERBA = { valor: null, porDia: null, erro: e.message, info: null, plano: null }; }
-  desenharVerba({ definida: !!VERBA.valor, verba: VERBA.valor && VERBA.porDia ? calcVerba(VERBA.valor, VERBA.porDia, { fim: VERBA.info?.fim, plano: VERBA.plano }) : null, info: VERBA.info });
+  desenharVerba({ definida: !!VERBA.valor, verba: VERBA.valor && VERBA.porDia ? calcVerba(VERBA.valor, VERBA.porDia, { fim: VERBA.info?.fim, plano: VERBA.plano }) : null, info: VERBA.info, dir: VERBA.dir });
   if (VERBA.erro) $("vbCartao").insertAdjacentHTML("beforeend", `<p class="vb-txt">⚠️ Não consegui ler a verba agora: ${esc(VERBA.erro)}</p>`);
 }
 function editarVerba() {
@@ -2750,6 +2765,7 @@ function editarVerba() {
   abrirModal({
     titulo: `Verba de ${mes}`,
     corpo: `<label class="g-campo">Verba de ${mes} nesta conta (R$)<input type="text" inputmode="decimal" name="valor" value="${VERBA.valor ? fVb.format(VERBA.valor).replace(/^R\$\s?/, "") : ""}" placeholder="ex.: 15.000,00" autocomplete="off"></label>
+      ${VERBA.dir ? `<p class="g-dica vb-dir ${VERBA.valor && Math.abs(VERBA.valor - VERBA.dir) < 0.005 ? "ok" : "dif"}">Aprovado pela diretoria em ${mes}: <b>${fVb.format(VERBA.dir)}</b></p>` : ""}
       <p class="g-dica">Mudou a verba no meio do mês (ex.: a empresa pediu mais)? Digite o valor novo: a projeção e o "para cravar" recalculam com ele.</p>
       <label class="g-campo">Roda até o dia (opcional)<input type="number" name="fim" min="1" max="${diasMes}" step="1" inputmode="numeric" value="${VERBA.info?.fim || ""}" placeholder="${diasMes} (mês cheio)"></label>
       <p class="g-dica">Se a veiculação acaba antes do fim do mês (ex.: dia 28), coloque o dia: a projeção, o "para cravar" e o aviso contam só até ele. Vazio = mês cheio.</p>
