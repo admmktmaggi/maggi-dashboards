@@ -279,6 +279,7 @@
   .dir-conf h3 { margin: 0; font-size: 16px; }
   .dir-conf ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; max-height: 260px; overflow-y: auto; }
   .dir-conf li.diverge { color: #8A5A00; }
+  .dir-conf-aberta { display: block; margin-top: 2px; font-size: 13px; font-weight: 700; color: #8A5A00; }
   .dir-conf .linha-senha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .dir-conf .botoes { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
   @media (max-width: 760px) {
@@ -1904,7 +1905,7 @@ function desenharConfDir() {
   const pedeSenha = !senhaEquipe.ler();
   el.innerHTML = `<div class="dir-conf-fundo"><div class="dir-conf" role="dialog" aria-modal="true" aria-label="Confirmar">
     <h3>${c.tipo === "usar" ? "Usar a verba aprovada no dash" : `Validar e aplicar · ${nomeMesAno(DIR.mes)}`}</h3>
-    <ul>${c.itens.map((x) => `<li class="${x.diverge ? "diverge" : ""}"><b>${esc(x.m.nome)} · ${nomePlat(x.p)}</b>: ${c.tipo === "usar" ? `o dash passa a usar ${fBRL.format(x.v)}` : `${x.v ? fBRL.format(x.v) : "sem valor"} → ${x.efeito}${x.v && x.aporte ? ` · aporte +${fBRL.format(x.aporte.valor)}${dirSegsNomes(x.aporte.segs)}` : ""}${x.v && x.resumo ? ` · dividido em ${x.resumo}` : ""}${x.v && x.p === "meta" ? ` · pedir ${fBRL.format(comImposto(x.v))} ao financeiro` : ""}`}</li>`).join("")}</ul>
+    <ul>${c.itens.map((x) => `<li class="${x.diverge ? "diverge" : ""}"><b>${esc(x.m.nome)} · ${nomePlat(x.p)}</b>: ${c.tipo === "usar" ? `o dash passa a usar ${fBRL.format(x.v)}` : `${x.v ? fBRL.format(x.v) : "sem valor"} → ${x.efeito}${x.v && x.aporte ? ` · aporte +${fBRL.format(x.aporte.valor)}${dirSegsNomes(x.aporte.segs)}` : ""}${x.v && x.resumo ? ` · dividido em ${x.resumo}` : ""}${x.v && x.p === "meta" ? ` · pedir ${fBRL.format(comImposto(x.v))} ao financeiro` : ""}${x.v && !x.fecha && x.problemas?.length ? `<span class="dir-conf-aberta">⚠ divisão aberta (salva assim mesmo): ${esc(x.problemas.join("; "))}</span>` : ""}`}</li>`).join("")}</ul>
     ${pedeSenha ? `<label class="rot">Senha da equipe (pedida só na primeira vez neste navegador)<span class="linha-senha"><input class="campo" type="password" id="dirSenha" autocomplete="off"></span></label>` : ""}
     <p class="erro" id="dirErro"${c.erro ? "" : " hidden"}>${esc(c.erro || "")}</p>
     <div class="botoes"><button type="button" class="btn-sec" data-dir-conf="voltar"${DIR.aplicando ? " disabled" : ""}>Voltar</button><button type="button" class="btn" data-dir-conf="ok"${DIR.aplicando ? " disabled" : ""}>${DIR.aplicando ? DIR.aplicando : c.tipo === "usar" ? "Usar no dash" : "Confirmar e aplicar"}</button></div>
@@ -2027,15 +2028,8 @@ $("telaDiretoria").addEventListener("click", (e) => {
     atualizarBotoesDir();
     const L = dirMudancas(t.dataset.dirAplicar || null);
     if (L.some((x) => x.invalido)) return aviso("Tem valor que não entendi. Use o formato 15.000,00.");
-    // Bloqueia até fechar (decisão do Murilo): cidades somam o total e os segmentos somam cada cidade
-    const abertas = L.filter((x) => !x.fecha);
-    if (abertas.length) {
-      aviso(`Feche a divisão antes de aplicar: ${abertas.map((x) => `${x.m.nome} · ${nomePlat(x.p)} (${x.problemas.join("; ")})`).join(" | ")}`);
-      if (abertas.some((x) => !DIR.abertas.has(x.m.id))) { abertas.forEach((x) => DIR.abertas.add(x.m.id)); desenharDiretoria(); }
-      const box = document.querySelector(`[data-dir-div="${CSS.escape(abertas[0].k)}"]`);
-      if (box) { box.scrollIntoView({ block: "center" }); (box.querySelector(".dir-row.alerta input, .campo.invalido") || box.querySelector("[data-dir-in]"))?.focus({ preventScroll: true }); }
-      return;
-    }
+    // Desde 23/12 15h41 (Murilo: "deixe sempre, em todas as circunstâncias"): salva mesmo com a divisão aberta;
+    // a confirmação só avisa o que não fecha
     if (L.length) { DIR.conf = { tipo: "aplicar", itens: L }; desenharConfDir(); }
     return;
   }
