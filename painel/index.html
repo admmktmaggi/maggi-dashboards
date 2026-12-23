@@ -141,6 +141,10 @@
   .dir-plat { contain: layout style; }
   .dir-marcab:first-child { border-top: 0; }
   .dir-marcab.diverge { background: #FFFBF0; }
+  /* cor da marca (23/12, 14h33): verde em ordem, amarelo algo a ver, normal nada preenchido */
+  .dir-marcab.sit-ok { background: #EEF9F2; box-shadow: inset 5px 0 0 #2E9E5B; }
+  .dir-marcab.sit-at { background: #FFF6DB; box-shadow: inset 5px 0 0 #F2A900; }
+  .dir-marcab.sit-ok .dir-chip.ok, .dir-marcab.sit-at .dir-chip.at { background: #fff; box-shadow: inset 0 0 0 1px currentColor; }
   .dir-marcab.foco { animation: dirFoco 2.6s ease-in-out; }
   .dir-mtopo { display: flex; align-items: center; gap: 12px; }
   /* Marca recolhida (23/12): linha com resumo; clicar abre */
@@ -1771,6 +1775,23 @@ function atualizarDivDir(k) {
   box.closest(".dir-plat")?.classList.toggle("alerta", !!(arv.total && !arv.fecha));
 }
 // Resumo da marca recolhida: verba de cada plataforma e a situação
+// Cor da marca (Murilo, 23/12 14h33): "ok" = todas as plataformas ligadas aprovadas, divididas, sem divergência e sem pendência;
+// "at" = algo a ver (divergência, alteração não aplicada, divisão aberta ou uma plataforma ainda sem verba); "" = nada preenchido
+function dirSituacaoMarca(m, MUD) {
+  const D = DIR.dados[DIR.mes] || {}, mud = new Set((MUD || []).map((x) => x.k)), plats = ["meta", "google"].filter((p) => m[p]);
+  if (!plats.length || plats.some((p) => !D[`${m.id}:${p}`])) return ""; // ainda lendo
+  let algo = false, tudo = true;
+  for (const p of plats) {
+    const k = `${m.id}:${p}`, d = D[k];
+    if (d.erro) { tudo = false; continue; }
+    const salvo = d.diretoria?.valor > 0, alterado = mud.has(k);
+    if (salvo || alterado) algo = true;
+    if (!salvo || alterado || d.diverge) { tudo = false; continue; }
+    const arv = dirArvore(m, p); if (arv.temDiv && !arv.fecha) tudo = false;
+  }
+  return !algo ? "" : tudo ? "ok" : "at";
+}
+const dirSitClasse = (s) => (s ? ` sit-${s}` : "");
 function dirResumoMarca(m, MUD) {
   const D = DIR.dados[DIR.mes] || {}, mud = new Set((MUD || []).map((x) => x.k));
   const chips = ["meta", "google"].filter((p) => m[p]).map((p) => {
@@ -1804,7 +1825,7 @@ function desenharDiretoria() {
       ${lista.length ? lista.map((m) => {
         const dv = ["meta", "google"].some((p) => m[p] && D[`${m.id}:${p}`]?.diverge);
         const aberta = DIR.abertas.has(m.id);
-        return `<div class="dir-marcab${dv ? " diverge" : ""}${aberta ? "" : " fechada"}" role="listitem" data-dir-marca="${esc(m.id)}">
+        return `<div class="dir-marcab${dv ? " diverge" : ""}${dirSitClasse(dirSituacaoMarca(m, MUD))}${aberta ? "" : " fechada"}" role="listitem" data-dir-marca="${esc(m.id)}">
           <div class="dir-mtopo"><button type="button" class="dir-abrir" data-dir-abrir="${esc(m.id)}" aria-expanded="${aberta}" title="${aberta ? "Recolher" : "Abrir para editar"}"><span class="dir-gira" aria-hidden="true">▸</span><span class="dir-marca">${quadroLogo(m)}<b>${esc(m.nome)}</b></span><span class="dir-resumo" data-dir-resumo="${esc(m.id)}">${dirResumoMarca(m, MUD)}</span></button><button type="button" class="dir-aplicar" data-dir-aplicar="${esc(m.id)}"${comMud.has(m.id) ? "" : " disabled"}><span class="ic" aria-hidden="true">✓</span>Aplicar</button></div>
           ${aberta ? `<div class="dir-plats">${dirPlatHTML(m, "meta")}${dirPlatHTML(m, "google")}</div>` : ""}
         </div>`;
@@ -1879,6 +1900,10 @@ function atualizarResumosDir(L) {
   if (dirApertando) { dirResumoPend = true; return; }
   dirResumoPend = false; L = L || dirMudancas();
   document.querySelectorAll("[data-dir-resumo]").forEach((el) => { const m = marcas.find((x) => x.id === el.dataset.dirResumo); if (m) trocaHTML(el, dirResumoMarca(m, L)); });
+  document.querySelectorAll("[data-dir-marca]").forEach((el) => {
+    const m = marcas.find((x) => x.id === el.dataset.dirMarca); if (!m) return;
+    const s = dirSituacaoMarca(m, L); el.classList.toggle("sit-ok", s === "ok"); el.classList.toggle("sit-at", s === "at");
+  });
 }
 $("telaDiretoria").addEventListener("pointerdown", () => { dirApertando = true; }, true);
 const soltouDir = () => { if (!dirApertando) return; dirApertando = false; if (dirResumoPend) setTimeout(() => atualizarResumosDir(), 0); };
