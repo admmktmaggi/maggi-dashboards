@@ -1592,15 +1592,15 @@ const dirStTxt = (n) => (n.invalida ? "valor inválido" : !(n.pai > 0) && !n.som
 function dirTotInner(arv) {
   const segs = arv.comSeg ? arv.segIds : [], somaSeg = (id) => centavos(arv.cid.itens.reduce((t, c) => t + pos0(c.seg?.itens.find((x) => x.id === id)?.valor), 0));
   const pctT = (v) => (arv.total > 0 ? ` · ${fmtPctTxt((v / arv.total) * 100)}%` : "");
-  return `<span>Total</span><span class="dir-totv" data-rot="Cidades">${fBRL.format(arv.cid.soma)}${pctT(arv.cid.soma)}</span>${segs.map((id) => `<span class="dir-totv" data-rot="${SEG_NOME[id]} · ${SEG_DESC[id]}">${fBRL.format(somaSeg(id))}${pctT(somaSeg(id))}</span>`).join("")}${segs.length ? "<span></span>" : ""}`;
+  return `<span>Total</span>${segs.map((id) => `<span class="dir-totv" data-rot="${SEG_NOME[id]} · ${SEG_DESC[id]}">${fBRL.format(somaSeg(id))}${pctT(somaSeg(id))}</span>`).join("")}<span class="dir-totv" data-rot="Cidades">${fBRL.format(arv.cid.soma)}${pctT(arv.cid.soma)}</span>${segs.length ? "<span></span>" : ""}`;
 }
 function dirTabelaHTML(m, p, arv) {
   const k = arv.k, segs = arv.comSeg ? arv.segIds : [];
-  const cols = ["minmax(110px, 1fr)", ...(arv.cid ? ["190px"] : []), ...segs.map(() => "190px"), ...(segs.length ? ["112px"] : [])].join(" ");
+  const cols = ["minmax(110px, 1fr)", ...segs.map(() => "190px"), ...(arv.cid ? ["190px"] : []), ...(segs.length ? ["112px"] : [])].join(" ");
   const st = (n) => `<span class="dir-ok${n.fecha ? "" : " ruim"}">${dirStTxt(n)}</span>`;
-  const cab = `<div class="dir-row cab"><span>${arv.cid ? "Cidade" : ""}</span>${arv.cid ? "<span>Valor da cidade</span>" : ""}${segs.map((id) => `<span>${SEG_NOME[id]} · ${SEG_DESC[id]}</span>`).join("")}${segs.length ? "<span>Segmentos</span>" : ""}</div>`;
+  const cab = `<div class="dir-row cab"><span>${arv.cid ? "Cidade" : ""}</span>${segs.map((id) => `<span>${SEG_NOME[id]} · ${SEG_DESC[id]}</span>`).join("")}${arv.cid ? "<span>Valor da cidade</span>" : ""}${segs.length ? "<span>Segmentos</span>" : ""}</div>`;
   const linhas = arv.cid
-    ? arv.cid.itens.map((c) => `<div class="dir-row${arv.comSeg && arv.total && !c.seg.fecha ? " alerta" : ""}" data-row="${esc(c.id)}"><span class="dir-nome">${esc(c.id)}</span>${dirParHTML(k, c.id, "", c, "Valor da cidade", c.id)}${segs.map((id) => dirParHTML(k, c.id, id, c.seg.itens.find((x) => x.id === id), `${SEG_NOME[id]} · ${SEG_DESC[id]}`, `${c.id} · ${SEG_NOME[id]}`)).join("")}${segs.length ? st(c.seg) : ""}</div>`).join("")
+    ? arv.cid.itens.map((c) => `<div class="dir-row${arv.comSeg && arv.total && !c.seg.fecha ? " alerta" : ""}" data-row="${esc(c.id)}"><span class="dir-nome">${esc(c.id)}</span>${segs.map((id) => dirParHTML(k, c.id, id, c.seg.itens.find((x) => x.id === id), `${SEG_NOME[id]} · ${SEG_DESC[id]}`, `${c.id} · ${SEG_NOME[id]}`)).join("")}${dirParHTML(k, c.id, "", c, "Valor da cidade", c.id)}${segs.length ? st(c.seg) : ""}</div>`).join("")
     : `<div class="dir-row${arv.total && !arv.seg.fecha ? " alerta" : ""}" data-row=""><span class="dir-nome">Verba total</span>${segs.map((id) => dirParHTML(k, "", id, arv.seg.itens.find((x) => x.id === id), `${SEG_NOME[id]} · ${SEG_DESC[id]}`, `Total · ${SEG_NOME[id]}`)).join("")}${st(arv.seg)}</div>`;
   const tot = arv.cid ? `<div class="dir-row tot">${dirTotInner(arv)}</div>` : "";
   return `<div class="dir-tab" style="--cols:${cols}">${cab}${linhas}${tot}</div><div class="dir-soma">${dirSomaHTML(m, p, arv)}</div>`;
