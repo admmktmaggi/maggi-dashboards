@@ -200,15 +200,21 @@
   .sino-item .sino-previa { display: block; margin-top: 4px; font-size: 12.5px; line-height: 1.35; color: #0B5BC2; font-weight: 600; }
   .dir-par .v { width: 100px; } .dir-par .p { width: 66px; } /* % com 2 casas cabe inteiro (ex.: 36,84) */
   /* Preenchido em verde, pendente em vermelho e linha entre as cidades (23/12, 11h14) */
-  .dir-par.cor-ok .campo, .dir-campo .campo.cor-ok { background: #EAF7EF; border-color: #A8D9BA; color: #0E4D2C; }
-  .dir-par.cor-pend .campo, .dir-campo .campo.cor-pend { background: #FDEFEE; border-color: #F2B8B3; }
-  .dir-par.cor-pend .campo::placeholder, .dir-campo .campo.cor-pend::placeholder { color: #C0645C; }
+  .dir-par.cor-ok .campo, .dir-campo .campo.cor-ok { background: #CDEFD9; border-color: #3AA56A; color: #0B4A27; font-weight: 600; }
+  .dir-par.cor-pend .campo { background: #FCDDDA; border-color: #E2675C; }
+  .dir-par.cor-pend .campo::placeholder { color: #B93A30; }
   .dir-par.cor-pend .campo.invalido { border-color: var(--ruim); }
-  .dir-campo .campo.cor-ok.mudou, .dir-campo .campo.cor-pend.mudou { border-color: var(--acento); }
+  .dir-campo .campo.cor-ok.mudou { border-color: var(--acento); }
+  /* linha da cidade: começada = vermelha; completa = verde (23/12, 11h30) */
+  .dir-row { border-radius: 10px; padding-left: 10px; padding-right: 10px; }
+  .dir-row.lin-pend { background: #FFF1EF; box-shadow: inset 4px 0 0 #E2554A; }
+  .dir-row.lin-ok { background: #EEF9F2; box-shadow: inset 4px 0 0 #2E9E5B; }
+  .dir-row.lin-pend .dir-par:not(.cor-pend) .campo { background: #fff; }
+  @media (max-width: 760px) { .dir-row { padding: 12px 10px; } }
   .dir-tab { gap: 0; }
   .dir-row + .dir-row:not(.tot) { border-top: 1px solid #E6EAF0; }
   .dir-row.tot { margin-top: 4px; }
-  @media (min-width: 761px) { .dir-row { padding: 8px 0; } .dir-row.cab { padding-top: 0; } }
+  @media (min-width: 761px) { .dir-row { padding: 8px 10px; } .dir-row.cab { padding-top: 0; } }
   /* % padrão dos segmentos no cadastro (23/12) */
   .tipo-op { display: inline-flex; align-items: center; gap: 8px; }
   .tipo-pct { display: inline-flex; align-items: center; gap: 4px; }
@@ -1517,10 +1523,19 @@ function dirArvore(m, p) {
   }
   arv.temDiv = !!(arv.cid || arv.seg);
   arv.fecha = arv.cid ? arv.cid.fecha && (!comSeg || arv.cid.itens.every((c) => c.seg.fecha)) : arv.seg ? arv.seg.fecha : true;
-  // cor de cada campo: verde preenchido; vermelho pendente (cidade sem valor, ou segmento vazio numa cidade que não fecha); neutro no resto
-  const estado = (x, cidade, fechou) => (!Number.isFinite(x.valor) || x.valor < 0 ? "cor-pend" : x.valor > 0 ? "cor-ok" : cidade || !fechou ? "cor-pend" : "");
-  if (arv.cid) for (const c of arv.cid.itens) { c.est = estado(c, true); if (c.seg) for (const g of c.seg.itens) g.est = estado(g, false, c.seg.fecha); }
-  if (arv.seg) for (const g of arv.seg.itens) g.est = estado(g, false, arv.seg.fecha);
+  // cor por linha (Murilo, 23/12 11h30): nada preenchido = cinza; começada = linha vermelha e campos vazios em vermelho;
+  // todos preenchidos (0 digitado conta) e a conta fechando = linha e campos verdes
+  const cheio = (x) => Number.isFinite(x.valor) && x.valor >= 0 && String(x.txtV ?? "").trim() !== "";
+  const ruim = (x) => !Number.isFinite(x.valor) || x.valor < 0;
+  const linha = (campos, fecha, seg) => {
+    let lin = "";
+    if (campos.some((x) => cheio(x) || ruim(x))) lin = campos.every(cheio) && fecha ? "lin-ok" : "lin-pend";
+    for (const x of campos) x.est = ruim(x) ? "cor-pend" : lin === "lin-ok" ? "cor-ok" : lin === "lin-pend" && !cheio(x) ? "cor-pend" : "";
+    if (seg) { seg.lin = lin; seg.faltam = lin === "lin-pend" ? seg.itens.filter((g) => !cheio(g)).map((g) => g.id) : []; }
+    return lin;
+  };
+  if (arv.cid) for (const c of arv.cid.itens) c.lin = c.seg ? linha([...c.seg.itens, c], c.seg.fecha && !c.seg.invalida, c.seg) : linha([c], true, null);
+  if (arv.seg) linha(arv.seg.itens, arv.seg.fecha && !arv.seg.invalida, arv.seg);
   return arv;
 }
 const dirIgualZ = (a, b) => Math.abs(pos0(a) - pos0(b)) < 0.005;
@@ -1582,13 +1597,17 @@ function dirSomaHTML(m, p, arv) {
   if (arv.cid) L.push(arv.cid.invalida ? `<small class="dir-st falta">Tem valor de cidade que não entendi (use 1.500,00 ou 25)</small>` : arv.cid.fecha ? `<small class="dir-st ok">✓ Cidades: 100% distribuído entre ${arv.cid.itens.length}</small>` : `<small class="dir-st falta">Cidades: distribuído ${fBRL.format(arv.cid.soma)} de ${fBRL.format(arv.total)} · ${dirFx(arv.cid.dif)}</small>`);
   if (arv.comSeg) {
     const abertos = arv.cid ? arv.cid.itens.filter((c) => !c.seg.fecha) : arv.seg.fecha ? [] : [{ id: "Total", seg: arv.seg }];
-    L.push(abertos.length ? `<small class="dir-st falta">Segmentos sem fechar: ${abertos.map((c) => `${esc(c.id)} (${c.seg.invalida ? "valor inválido" : dirFx(c.seg.dif)})`).join(" · ")}</small>` : `<small class="dir-st ok">✓ Segmentos fechados${arv.cid ? " em todas as cidades" : ""}</small>`);
+    const incompl = (arv.cid ? arv.cid.itens.map((c) => [c.id, c.seg]) : [["Total", arv.seg]]).filter(([, n]) => n.fecha && n.faltam?.length);
+    if (abertos.length) L.push(`<small class="dir-st falta">Segmentos sem fechar: ${abertos.map((c) => `${esc(c.id)} (${c.seg.invalida ? "valor inválido" : dirFx(c.seg.dif)})`).join(" · ")}</small>`);
+    if (incompl.length) L.push(`<small class="dir-st falta">Falta preencher: ${incompl.map(([id, n]) => `${esc(id)} (${n.faltam.map((s) => SEG_NOME[s]).join(", ")})`).join(" · ")}</small>`);
+    if (!abertos.length && !incompl.length) L.push(`<small class="dir-st ok">✓ Segmentos fechados${arv.cid ? " em todas as cidades" : ""}</small>`);
   }
   if (arv.fonte === "ant" && arv.usaRef) L.push(`<small class="dir-ref">Divisão sugerida pelos % aprovados ${refNome}.</small>`);
   if (temRef && (mao || arv.temSalvo)) L.push(`<small class="dir-st"><button type="button" data-dir-dividir="${esc(k)}">Dividir pelo % ${refNome}</button></small>`);
   return L.join("");
 }
-const dirStTxt = (n) => (n.invalida ? "valor inválido" : !(n.pai > 0) && !n.soma ? "—" : n.fecha ? "✓ fechado" : dirFx(n.dif));
+const dirStTxt = (n) => (n.invalida ? "valor inválido" : n.fecha && n.faltam?.length ? `falta ${n.faltam.map((id) => SEG_NOME[id]).join(", ")}` : !(n.pai > 0) && !n.soma ? "—" : n.fecha ? "✓ fechado" : dirFx(n.dif));
+const dirStRuim = (n) => !n.fecha || n.lin === "lin-pend";
 function dirTotInner(arv) {
   const segs = arv.comSeg ? arv.segIds : [], somaSeg = (id) => centavos(arv.cid.itens.reduce((t, c) => t + pos0(c.seg?.itens.find((x) => x.id === id)?.valor), 0));
   const pctT = (v) => (arv.total > 0 ? ` · ${fmtPctTxt((v / arv.total) * 100)}%` : "");
@@ -1597,11 +1616,11 @@ function dirTotInner(arv) {
 function dirTabelaHTML(m, p, arv) {
   const k = arv.k, segs = arv.comSeg ? arv.segIds : [];
   const cols = ["minmax(110px, 1fr)", ...segs.map(() => "190px"), ...(arv.cid ? ["190px"] : []), ...(segs.length ? ["112px"] : [])].join(" ");
-  const st = (n) => `<span class="dir-ok${n.fecha ? "" : " ruim"}">${dirStTxt(n)}</span>`;
+  const st = (n) => `<span class="dir-ok${dirStRuim(n) ? " ruim" : ""}">${dirStTxt(n)}</span>`;
   const cab = `<div class="dir-row cab"><span>${arv.cid ? "Cidade" : ""}</span>${segs.map((id) => `<span>${SEG_NOME[id]} · ${SEG_DESC[id]}</span>`).join("")}${arv.cid ? "<span>Valor da cidade</span>" : ""}${segs.length ? "<span>Segmentos</span>" : ""}</div>`;
   const linhas = arv.cid
-    ? arv.cid.itens.map((c) => `<div class="dir-row${arv.comSeg && arv.total && !c.seg.fecha ? " alerta" : ""}" data-row="${esc(c.id)}"><span class="dir-nome">${esc(c.id)}</span>${segs.map((id) => dirParHTML(k, c.id, id, c.seg.itens.find((x) => x.id === id), `${SEG_NOME[id]} · ${SEG_DESC[id]}`, `${c.id} · ${SEG_NOME[id]}`)).join("")}${dirParHTML(k, c.id, "", c, "Valor da cidade", c.id)}${segs.length ? st(c.seg) : ""}</div>`).join("")
-    : `<div class="dir-row${arv.total && !arv.seg.fecha ? " alerta" : ""}" data-row=""><span class="dir-nome">Verba total</span>${segs.map((id) => dirParHTML(k, "", id, arv.seg.itens.find((x) => x.id === id), `${SEG_NOME[id]} · ${SEG_DESC[id]}`, `Total · ${SEG_NOME[id]}`)).join("")}${st(arv.seg)}</div>`;
+    ? arv.cid.itens.map((c) => `<div class="dir-row${arv.comSeg && arv.total && !c.seg.fecha ? " alerta" : ""}${c.lin ? ` ${c.lin}` : ""}" data-row="${esc(c.id)}"><span class="dir-nome">${esc(c.id)}</span>${segs.map((id) => dirParHTML(k, c.id, id, c.seg.itens.find((x) => x.id === id), `${SEG_NOME[id]} · ${SEG_DESC[id]}`, `${c.id} · ${SEG_NOME[id]}`)).join("")}${dirParHTML(k, c.id, "", c, "Valor da cidade", c.id)}${segs.length ? st(c.seg) : ""}</div>`).join("")
+    : `<div class="dir-row${arv.total && !arv.seg.fecha ? " alerta" : ""}${arv.seg.lin ? ` ${arv.seg.lin}` : ""}" data-row=""><span class="dir-nome">Verba total</span>${segs.map((id) => dirParHTML(k, "", id, arv.seg.itens.find((x) => x.id === id), `${SEG_NOME[id]} · ${SEG_DESC[id]}`, `Total · ${SEG_NOME[id]}`)).join("")}${st(arv.seg)}</div>`;
   const tot = arv.cid ? `<div class="dir-row tot">${dirTotInner(arv)}</div>` : "";
   return `<div class="dir-tab" style="--cols:${cols}">${cab}${linhas}${tot}</div><div class="dir-soma">${dirSomaHTML(m, p, arv)}</div>`;
 }
@@ -1619,7 +1638,7 @@ function dirPlatHTML(m, p) {
   const arv = d && !d.erro ? dirArvore(m, p) : null, ids = segsDe(m, p);
   const um = ids.length === 1 ? `<small class="dir-st">Segmento: ${SEG_NOME[ids[0]]} · ${SEG_DESC[ids[0]]} (100%)</small>` : "";
   return `<div class="dir-plat${arv?.comSeg && arv.temDiv ? " cheio" : ""}${arv?.temDiv && arv.total && !arv.fecha ? " alerta" : ""}" data-dir-plat="${esc(k)}">
-    <div class="dir-plat-topo"><b>${plat} Ads</b><div class="dir-campo"><span>R$</span><input class="campo${arv?.sobe && arv.total > 0 ? " derivado" : ""}${arv ? (arv.total > 0 ? " cor-ok" : " cor-pend") : ""}" inputmode="decimal" autocomplete="off" data-dir-k="${esc(k)}" value="${esc(dirValor(k))}" placeholder="${arv?.sobe && arv.total > 0 ? fmtValor(arv.total) : "0,00"}" aria-label="Verba aprovada ${plat} · ${esc(m.nome)}"></div><small class="dir-deriv" data-dir-deriv="${esc(k)}">${arv?.sobe && arv.total > 0 ? `= soma ${arv.cid ? "das cidades" : "dos segmentos"}` : ""}</small><small class="dir-imp" data-dir-imp="${esc(k)}">${dirImpHTML(p, arv?.total)}</small>${st}${um}</div>
+    <div class="dir-plat-topo"><b>${plat} Ads</b><div class="dir-campo"><span>R$</span><input class="campo${arv?.sobe && arv.total > 0 ? " derivado" : ""}${arv?.total > 0 ? " cor-ok" : ""}" inputmode="decimal" autocomplete="off" data-dir-k="${esc(k)}" value="${esc(dirValor(k))}" placeholder="${arv?.sobe && arv.total > 0 ? fmtValor(arv.total) : "0,00"}" aria-label="Verba aprovada ${plat} · ${esc(m.nome)}"></div><small class="dir-deriv" data-dir-deriv="${esc(k)}">${arv?.sobe && arv.total > 0 ? `= soma ${arv.cid ? "das cidades" : "dos segmentos"}` : ""}</small><small class="dir-imp" data-dir-imp="${esc(k)}">${dirImpHTML(p, arv?.total)}</small>${st}${um}</div>
     ${arv?.temDiv ? `<div class="dir-div" data-dir-div="${esc(k)}">${dirTabelaHTML(m, p, arv)}</div>` : ""}
   </div>`;
 }
@@ -1638,7 +1657,7 @@ function atualizarDivDir(k) {
   const { m, p } = marcaDaChave(k); if (!m) return;
   const arv = dirArvore(m, p), ae = document.activeElement, sel = CSS.escape(k);
   const ti = document.querySelector(`[data-dir-k="${sel}"]`), deriv = arv.sobe && arv.total > 0;
-  if (ti) { ti.placeholder = deriv ? fmtValor(arv.total) : "0,00"; ti.classList.toggle("derivado", deriv); ti.classList.toggle("cor-ok", arv.total > 0); ti.classList.toggle("cor-pend", !(arv.total > 0)); }
+  if (ti) { ti.placeholder = deriv ? fmtValor(arv.total) : "0,00"; ti.classList.toggle("derivado", deriv); ti.classList.toggle("cor-ok", arv.total > 0); }
   const dv = document.querySelector(`[data-dir-deriv="${sel}"]`); if (dv) dv.textContent = deriv ? `= soma ${arv.cid ? "das cidades" : "dos segmentos"}` : "";
   trocaHTML(document.querySelector(`[data-dir-imp="${sel}"]`), dirImpHTML(p, arv.total));
   const box = document.querySelector(`[data-dir-div="${sel}"]`); if (!box) return;
@@ -1651,9 +1670,11 @@ function atualizarDivDir(k) {
     const par = i.parentElement; if (par) { par.classList.toggle("cor-ok", it.est === "cor-ok"); par.classList.toggle("cor-pend", it.est === "cor-pend"); }
   }
   for (const r of box.querySelectorAll("[data-row]")) {
-    const n = arv.cid ? arv.cid.itens.find((x) => x.id === r.dataset.row)?.seg : arv.seg; if (!n) continue;
+    const c = arv.cid ? arv.cid.itens.find((x) => x.id === r.dataset.row) : null, lin = c ? c.lin : arv.seg?.lin;
+    r.classList.toggle("lin-ok", lin === "lin-ok"); r.classList.toggle("lin-pend", lin === "lin-pend");
+    const n = arv.cid ? c?.seg : arv.seg; if (!n) continue;
     r.classList.toggle("alerta", !!(arv.total && !n.fecha));
-    const st = r.querySelector(".dir-ok"); if (st) { const t = dirStTxt(n); if (st.textContent !== t) st.textContent = t; st.classList.toggle("ruim", !n.fecha); }
+    const st = r.querySelector(".dir-ok"); if (st) { const t = dirStTxt(n); if (st.textContent !== t) st.textContent = t; st.classList.toggle("ruim", dirStRuim(n)); }
   }
   if (arv.cid) trocaHTML(box.querySelector(".dir-row.tot"), dirTotInner(arv));
   trocaHTML(box.querySelector(".dir-soma"), dirSomaHTML(m, p, arv));
