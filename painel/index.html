@@ -260,6 +260,11 @@
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--sup2); color: var(--cinza); white-space: nowrap; }
   .chip.on { color: var(--texto); }
+  /* Cidades da marca na lista de Gerenciar marcas (23/12) */
+  .m-cidades { flex: 2 1 280px; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .m-cidades > small { color: var(--cinza); font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin-right: 2px; }
+  .cid-chip { font-size: 12.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #EAF2FE; color: #0B5BC2; white-space: nowrap; }
+  .m-cid-vazio { color: var(--cinza); font-size: 12.5px; font-style: italic; }
   .chave { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--cinza); cursor: pointer; }
   .chave input { width: 18px; height: 18px; accent-color: var(--acento); }
 
@@ -1701,6 +1706,7 @@ function desenharMarcas() {
   $("listaMarcas").innerHTML = marcas.map((m) => `<div class="linha-marca" style="${estiloCor(m)}">
       ${quadroLogo(m)}
       <div class="m-nome"><b>${esc(m.nome)}</b>${m.grupo ? `<small>${esc(m.grupo)}</small>` : ""}</div>
+      <div class="m-cidades" aria-label="Cidades que ${esc(m.nome)} atende">${cidadesDe(m).length ? `<small>Cidades</small>${cidadesDe(m).map((c) => `<span class="cid-chip">${esc(c.nome)}</span>`).join("")}` : `<span class="m-cid-vazio">Nenhuma cidade cadastrada</span>`}</div>
       <div class="chips">${PLATS.filter((p) => platsLigadas.includes(p) || m[p]).map((p) => `<span class="chip${m[p] ? " on" : ""}">${m[p] ? "✓" : "—"} ${NOME_PLAT[p]}</span>`).join("")}</div>
       <label class="chave"><input type="checkbox" data-ativa="${esc(m.id)}"${m.ativa ? " checked" : ""}> No painel</label>
       <button class="btn-sec" type="button" data-editar="${esc(m.id)}">Editar</button>
