@@ -514,11 +514,11 @@
         <label class="rot">Período
           <select id="fPeriodo" class="campo">
             <option value="0">Hoje (parcial)</option>
-            <option value="1" selected>Ontem</option>
+            <option value="1">Ontem</option>
             <option value="7">Últimos 7 dias</option>
             <option value="15">Últimos 15 dias</option>
             <option value="30">Últimos 30 dias</option>
-            <option value="mes">Este mês</option>
+            <option value="mes" selected>Este mês</option>
             <option value="mesant">Mês passado</option>
           </select>
         </label>
@@ -669,7 +669,8 @@ function janelas(n) {
 }
 
 /* ---------- Estado ---------- */
-let marcas = [], platsLigadas = [], periodo = 1, filtroPlat = "todas", busca = "";
+// A Visão geral abre sempre em "Este mês" (23/12)
+let marcas = [], platsLigadas = [], periodo = "mes", filtroPlat = "todas", busca = "";
 const cache = {}; // periodo -> { "marca:plat": resultado }
 let fresco = false, ultimaBusca = 0;
 const ativas = () => marcas.filter((m) => m.ativa);
