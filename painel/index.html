@@ -1299,6 +1299,11 @@ function destacarNoDash(doc, el) {
 }
 // O dash avisa a altura dele (só funciona quando o painel e os dashes estão no mesmo endereço do GitHub Pages)
 window.addEventListener("message", (e) => { if (e.origin === location.origin && ["mm-altura", "painel-altura"].includes(e.data?.tipo) && e.data.altura && $("dash")) $("dash").style.height = `${Math.max(480, e.data.altura)}px`; });
+// O dash avisa quando salvou algo (verba, saldo…): relê na hora os avisos daquela marca e plataforma (23/12)
+window.addEventListener("message", (e) => {
+  if (e.origin !== location.origin || e.data?.tipo !== "gestao-salvou" || tela !== "marca" || !atual) return;
+  if (platAtual === "google" || platAtual === "meta") buscarGestao(atual, platAtual);
+});
 $("voltar").addEventListener("click", irInicio);
 document.querySelectorAll("[data-ir]").forEach((b) => b.addEventListener("click", () => (b.dataset.ir === "marcas" ? irMarcas() : irInicio())));
 
