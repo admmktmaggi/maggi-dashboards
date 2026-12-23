@@ -2206,7 +2206,7 @@ function desenharVerba(d) {
     if (d?.dir === undefined) return "";
     if (d.dir == null) return `<p class="vb-dir sem">A diretoria ainda não aprovou a verba de ${mes} desta plataforma.</p>`;
     const v = vb?.v ?? info.valor ?? null, igual = v != null && Math.abs(v - d.dir) < 0.005;
-    return `<p class="vb-dir ${igual ? "ok" : "dif"}">Aprovado pela diretoria em ${mes}: <b>${fVb.format(d.dir)}</b> · ${igual ? "✓ igual à verba do dash" : v != null ? `diferente da verba do dash (${fVb.format(v)})` : "o dash ainda não tem verba"}</p>`;
+    return `<p class="vb-dir ${igual ? "ok" : "dif"}">Aprovado pela diretoria em ${mes}: <b>${fVb.format(d.dir)}</b> · ${igual ? "✓ igual à verba do dash" : v != null ? `diferença: ${fVb.format(Math.abs(v - d.dir))} a ${v > d.dir ? "mais" : "menos"} no dash` : "o dash ainda não tem verba"}</p>`;
   })();
   box.classList.toggle("alerta", !!(vb?.alerta || vb?.passou));
   box.classList.toggle("pedir", !d?.definida);
