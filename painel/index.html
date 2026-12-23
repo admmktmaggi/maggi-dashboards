@@ -632,6 +632,21 @@
   .ld-gr .ld-cp-nome { display: block; padding-left: 38px; color: var(--texto); }
   .ld-mais { align-items: center; gap: 12px; }
 
+
+  /* Campanhas no ar no cabeçalho da marca (23/12): mesma informação do quadrinho do card, em linha */
+  .tcamp { flex: none; display: flex; align-items: stretch; padding: 6px 0; border: 1px solid var(--linha); border-radius: 12px; background: #FAFBFD; font-size: 13px; line-height: 1.2; color: var(--cinza); }
+  .tcamp-col { display: grid; gap: 4px; align-content: center; padding: 0 16px; }
+  .tcamp-col + .tcamp-col { border-left: 1px solid var(--linha); }
+  .tcamp-tit { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .tcamp-itens { display: flex; gap: 16px; }
+  .tcamp .camp-l { justify-content: flex-start; gap: 6px; color: var(--texto); cursor: default; }
+  @media (max-width: 760px) {
+    .topo { flex-wrap: wrap; row-gap: 8px; }
+    .tcamp { order: 10; flex: 1 1 100%; padding: 5px 0; }
+    .tcamp-col { flex: 1 1 0; padding: 0 12px; }
+    .tcamp-itens { gap: 12px; }
+  }
+
   /* ===== Celular: tudo cabe na largura da tela, sem rolagem para o lado ===== */
   @media (max-width: 900px) {
     .topo { padding: 10px 14px; }
@@ -716,6 +731,7 @@
     <button id="voltar" class="ico" type="button" aria-label="Voltar para a visão geral" hidden>←</button>
     <span class="topo-marca" id="topoMarca" hidden></span>
     <div class="topo-tit"><b id="titulo">Visão geral</b><small id="subtitulo"></small></div>
+    <div class="tcamp" id="topoCamp" role="group" aria-label="Campanhas no ar por tipo" hidden></div>
     <div class="sino-box" id="sinoBox" hidden>
       <button id="sino" class="sino" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="sinoLista" aria-label="Notificações da marca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="sino-n" id="sinoN" hidden></span></button>
       <div class="sino-lista" id="sinoLista" role="menu" hidden></div>
@@ -1109,6 +1125,7 @@ async function buscarCampanhas(m, p, fresco = false) {
     CAMP[k] = { ok: true, nomes: (j.campanhas || []).map((c) => String(c.nome || c.name || "")).filter(Boolean) };
   } catch (e) { CAMP[k] = { ok: false, erro: String(e.message || e) }; }
   if (tela === "inicio") desenharInicio();
+  else if (tela === "marca" && atual?.id === m.id) desenharCampTopo();
 }
 // Tipos que a marca tem (cadastro). Marca sem o campo = os três.
 // Por plataforma (22/12): campanhas = { meta: [...], google: [...] }. Lista única (formato antigo) vale para as duas.
@@ -1116,6 +1133,26 @@ const tiposDe = (m, p) => {
   const c = m?.campanhas, l = Array.isArray(c) ? c : c && typeof c === "object" ? c[p] : null;
   return Array.isArray(l) ? TIPOS_CAMP.filter((t) => l.includes(t.id)) : TIPOS_CAMP;
 };
+// Cabeçalho da marca (23/12): Meta | Google, cada um com VJ · VD · Pós e a bolinha (verde no ar, vermelha não, cinza sem leitura)
+function campInfo(m, p, t) {
+  const c = CAMP[`${m.id}:${p}`], plat = p === "meta" ? "Meta" : "Google";
+  if (!c) return { cls: "", dica: `${t.rot} no ${plat}: lendo as campanhas…` };
+  if (!c.ok) return { cls: "", dica: `${t.rot} no ${plat}: não consegui ler as campanhas (${c.erro})` };
+  const achou = c.nomes.filter((n) => t.re.test(n));
+  return achou.length ? { cls: "sim", dica: `${t.rot} no ${plat}:\n${achou.join("\n")}` } : { cls: "nao", dica: `${t.rot} no ${plat}: nenhuma campanha ativa com ${t.nome} no nome` };
+}
+function desenharCampTopo() {
+  const el = $("topoCamp"); if (!el) return;
+  const m = tela === "marca" ? atual : null;
+  const cols = m ? ["meta", "google"].filter((p) => m[p] && tiposDe(m, p).length) : [];
+  if (!cols.length) { el.hidden = true; el.innerHTML = ""; el._h = ""; return; }
+  const html = cols.map((p) => `<div class="tcamp-col"><span class="tcamp-tit">${p === "meta" ? "Meta" : "Google"}</span><span class="tcamp-itens">${tiposDe(m, p).map((t) => {
+    const i = campInfo(m, p, t);
+    return `<span class="camp-l" title="${esc(i.dica)}">${t.rot}<span class="camp-pt${i.cls ? ` ${i.cls}` : ""}"></span></span>`;
+  }).join("")}</span></div>`).join("");
+  if (el._h !== html) { el.innerHTML = html; el._h = html; }
+  el.hidden = false;
+}
 function quadroCamp(m) {
   const cols = ["meta", "google"].filter((p) => m[p] && tiposDe(m, p).length);
   if (!cols.length) return "";
@@ -1431,7 +1468,7 @@ function mostrar(t) {
   document.querySelectorAll("[data-ir]").forEach((b) => b.toggleAttribute("aria-current", b.dataset.ir === t));
   document.querySelectorAll("[data-ir]").forEach((b) => b.dataset.ir === t && b.setAttribute("aria-current", "page"));
   if (t !== "marca") { if ($("dash")) $("dash").src = "about:blank"; atual = null; $("topoMarca").hidden = true; }
-  desenharSino();
+  desenharSino(); desenharCampTopo();
   window.scrollTo(0, 0);
 }
 /* ---------- Verba da diretoria (23/12) ----------
@@ -2102,6 +2139,7 @@ function abrirMarca(id, plat) {
   platAtual = ps.includes(plat) || plat === "leads" ? plat : ps[0];
   for (const p of ["meta", "google"]) if (m[p] && !GEST[`${m.id}:${p}`]) buscarGestao(m, p);
   desenharSino();
+  desenharCampTopo(); for (const p of ["meta", "google"]) if (m[p] && tiposDe(m, p).length) buscarCampanhas(m, p);
   $("abas").innerHTML = ps.map((p) => `<button type="button" data-plat="${p}" aria-pressed="${p === platAtual}">${NOME_PLAT[p]}</button>`).join("") + `<span class="abas-sep" aria-hidden="true"></span><button type="button" class="aba-leads" data-plat="leads" aria-pressed="${platAtual === "leads"}" title="Leads de tráfego pago que chegaram na Duotalk">Leads</button>` + `<a class="btn-sec" id="novaAba" target="_blank" rel="noopener">Abrir em nova aba ↗</a>`;
   abrirDash();
 }
