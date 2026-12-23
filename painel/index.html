@@ -61,6 +61,25 @@
   /* Topo */
   .topo { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 12px 22px; background: rgba(255,255,255,.94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--linha); border-top: 3px solid var(--acento); }
   .topo-tit { flex: 1; min-width: 0; display: grid; }
+  /* Sininho de notificações da marca (23/12) */
+  .sino-box { position: relative; flex: none; }
+  .sino { position: relative; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--linha); background: var(--sup); color: var(--texto); cursor: pointer; }
+  .sino:hover, .sino[aria-expanded="true"] { border-color: var(--acento); color: var(--acento); }
+  .sino svg { width: 20px; height: 20px; }
+  .sino-n { position: absolute; top: -7px; right: -7px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #D93025; color: #fff; font-size: 11.5px; font-weight: 800; display: grid; place-items: center; border: 2px solid var(--sup); }
+  .sino-n.at { background: #F2A900; color: #3a2a00; }
+  .sino-lista { position: absolute; right: 0; top: calc(100% + 8px); width: min(380px, calc(100vw - 24px)); background: var(--sup); border: 1px solid var(--linha); border-radius: 14px; box-shadow: 0 16px 40px rgba(16,24,40,.18); padding: 8px; z-index: 40; }
+  .sino-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 8px 10px 10px; border-bottom: 1px solid var(--linha); margin-bottom: 6px; }
+  .sino-cab b { font-size: 14px; } .sino-cab small { color: var(--cinza); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sino-item { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; width: 100%; text-align: left; padding: 10px; border: 0; border-radius: 10px; background: transparent; cursor: pointer; font: inherit; color: inherit; }
+  .sino-item:hover, .sino-item:focus-visible { background: rgba(20,115,230,.07); outline: none; }
+  .sino-item i { width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; background: #F2A900; }
+  .sino-item.er i { background: #D93025; }
+  .sino-item span { font-size: 13.5px; line-height: 1.35; }
+  .sino-item span small { display: block; color: var(--cinza); font-size: 11px; font-weight: 700; margin-bottom: 2px; text-transform: uppercase; letter-spacing: .03em; }
+  .sino-item em { font-style: normal; color: var(--acento); font-size: 12.5px; font-weight: 700; white-space: nowrap; margin-top: 2px; }
+  .sino-vazio { padding: 18px 12px; color: var(--cinza); font-size: 13.5px; text-align: center; }
+  @media (max-width: 560px) { .sino-lista { position: fixed; left: 12px; right: 12px; top: 64px; width: auto; } }
   .topo-tit b { font-size: 18px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .topo-tit small { color: var(--cinza); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .topo-nav { display: flex; gap: 4px; }
@@ -481,6 +500,10 @@
     <button id="voltar" class="ico" type="button" aria-label="Voltar para a visão geral" hidden>←</button>
     <span class="topo-marca" id="topoMarca" hidden></span>
     <div class="topo-tit"><b id="titulo">Visão geral</b><small id="subtitulo"></small></div>
+    <div class="sino-box" id="sinoBox" hidden>
+      <button id="sino" class="sino" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="sinoLista" aria-label="Notificações da marca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="sino-n" id="sinoN" hidden></span></button>
+      <div class="sino-lista" id="sinoLista" role="menu" hidden></div>
+    </div>
   </header>
 
   <main class="conteudo">
@@ -833,6 +856,7 @@ async function buscarGestao(m, p, fresco = false) {
     GEST[k] = r.status === 404 ? { ok: false, semGestao: true, erro: j.erro } : !r.ok || j.erro ? { ok: false, erro: j.erro || `Erro ${r.status}` } : { ok: true, dados: j };
   } catch (e) { GEST[k] = { ok: false, erro: String(e.message || e) }; }
   if (tela === "inicio") desenharInicio(); else desenharLateral();
+  if (tela === "marca") desenharSino();
 }
 async function carregarGestao(fresco = false) {
   gestEm = Date.now();
@@ -1162,6 +1186,7 @@ function mostrar(t) {
   document.querySelectorAll("[data-ir]").forEach((b) => b.toggleAttribute("aria-current", b.dataset.ir === t));
   document.querySelectorAll("[data-ir]").forEach((b) => b.dataset.ir === t && b.setAttribute("aria-current", "page"));
   if (t !== "marca") { if ($("dash")) $("dash").src = "about:blank"; atual = null; $("topoMarca").hidden = true; }
+  desenharSino();
   window.scrollTo(0, 0);
 }
 function irInicio() {
@@ -1184,6 +1209,8 @@ function abrirMarca(id, plat) {
   $("topoMarca").innerHTML = logoSrc(m.logo) ? quadroLogo(m) : ""; $("topoMarca").hidden = !logoSrc(m.logo);
   const ps = platsDe(m);
   platAtual = ps.includes(plat) || plat === "leads" ? plat : ps[0];
+  for (const p of ["meta", "google"]) if (m[p] && !GEST[`${m.id}:${p}`]) buscarGestao(m, p);
+  desenharSino();
   $("abas").innerHTML = ps.map((p) => `<button type="button" data-plat="${p}" aria-pressed="${p === platAtual}">${NOME_PLAT[p]}</button>`).join("") + `<span class="abas-sep" aria-hidden="true"></span><button type="button" class="aba-leads" data-plat="leads" aria-pressed="${platAtual === "leads"}" title="Leads de tráfego pago que chegaram na Duotalk">Leads</button>` + `<a class="btn-sec" id="novaAba" target="_blank" rel="noopener">Abrir em nova aba ↗</a>`;
   abrirDash();
 }
@@ -1206,6 +1233,69 @@ function abrirDash() {
   $("novaAba").hidden = false; $("novaAba").href = cfg.url;
 }
 $("abas").addEventListener("click", (e) => { const b = e.target.closest("[data-plat]"); if (b) { platAtual = b.dataset.plat; abrirDash(); } });
+/* ---------- Sininho de notificações da marca (23/12) ----------
+   No topo da tela da marca: quantas pendências ela tem (as mesmas do "Pendente" do card da Visão geral).
+   Clicar num aviso abre a plataforma certa e rola o dash até o bloco (verba ou saldo). */
+var SINO = [];
+function desenharSino() {
+  const box = $("sinoBox");
+  if (tela !== "marca" || !atual) { box.hidden = true; fecharSino(); return; }
+  box.hidden = false;
+  SINO = pendencias(atual, ["meta", "google"].filter((p) => atual[p]));
+  const n = $("sinoN"), er = SINO.some((a) => a.nivel === "er");
+  n.hidden = !SINO.length; n.textContent = SINO.length > 9 ? "9+" : String(SINO.length); n.classList.toggle("at", !er);
+  $("sino").setAttribute("aria-label", SINO.length ? `${SINO.length} notificaç${SINO.length === 1 ? "ão" : "ões"} da marca` : "Notificações da marca: nenhuma");
+  const buscando = ["meta", "google"].some((p) => atual[p] && !GEST[`${atual.id}:${p}`]);
+  $("sinoLista").innerHTML = `<div class="sino-cab"><b>Notificações</b><small>${esc(atual.nome)}</small></div>` + (SINO.length
+    ? SINO.map((a, i) => `<button type="button" class="sino-item ${a.nivel === "er" ? "er" : "at"}" role="menuitem" data-sino="${i}"><i aria-hidden="true"></i><span><small>${a.p === "meta" ? "Meta Ads" : "Google Ads"}</small>${esc(a.texto)}</span><em>Ver →</em></button>`).join("")
+    : `<div class="sino-vazio">${buscando ? "Buscando as notificações…" : "Tudo certo: nenhuma pendência nesta marca."}</div>`);
+}
+function fecharSino() { if ($("sinoLista")) { $("sinoLista").hidden = true; $("sino").setAttribute("aria-expanded", "false"); } }
+function relerSino() {
+  const m = atual; if (!m) return;
+  // Relê as pendências da marca (ex.: a verba foi definida dentro do dash) e redesenha
+  Promise.all(["meta", "google"].filter((p) => m[p]).map((p) => buscarGestao(m, p))).then(() => { if (atual === m) desenharSino(); });
+}
+$("sino").addEventListener("click", (e) => {
+  e.stopPropagation();
+  const abrir = $("sinoLista").hidden;
+  desenharSino();
+  $("sinoLista").hidden = !abrir; $("sino").setAttribute("aria-expanded", String(abrir));
+  if (abrir) { relerSino(); $("sinoLista").querySelector(".sino-item")?.focus(); }
+});
+document.addEventListener("click", (e) => { if (!e.target.closest("#sinoBox")) fecharSino(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("sinoLista") && !$("sinoLista").hidden) { fecharSino(); $("sino").focus(); } });
+$("sinoLista").addEventListener("click", (e) => { const b = e.target.closest("[data-sino]"); if (b) { e.stopPropagation(); const a = SINO[+b.dataset.sino]; fecharSino(); irParaAlerta(a); } });
+
+// Leva até o bloco do dash: troca para a plataforma do aviso, espera o dash carregar e rola até a verba ou o saldo
+async function irParaAlerta(a) {
+  if (!a || !atual) return;
+  const m = atual, cfg = m[a.p]; if (!cfg?.url) return;
+  if (platAtual !== a.p) { platAtual = a.p; abrirDash(); }
+  const alvo = a.id.startsWith("saldo") ? "#cSaldo" : "#blocoVerba";
+  const mesmoDash = (doc) => { try { const u1 = new URL(cfg.url, location.href), u2 = new URL(doc.URL); return u1.pathname === u2.pathname && (u1.searchParams.get("c") || "") === (u2.searchParams.get("c") || ""); } catch { return false; } };
+  for (let i = 0; i < 120 && atual === m && platAtual === a.p; i++) {
+    let doc = null; try { doc = $("dash")?.contentDocument; } catch { doc = null; }
+    const el = doc && mesmoDash(doc) ? doc.querySelector(alvo) : null;
+    const pronto = el && !el.hidden && el.getBoundingClientRect().height > 0 && (alvo !== "#blocoVerba" || doc.querySelector("#vbCartao")?.childElementCount);
+    if (pronto) {
+      const rolar = () => { const fr = $("dash").getBoundingClientRect(), r = el.getBoundingClientRect(), topo = document.querySelector(".topo")?.offsetHeight || 0; window.scrollTo({ top: Math.max(0, scrollY + fr.top + r.top - topo - 16), behavior: "smooth" }); };
+      rolar(); setTimeout(rolar, 900); // de novo depois que o dash termina de crescer
+      destacarNoDash(doc, alvo === "#blocoVerba" ? doc.querySelector("#vbCartao") || el : el);
+      if (a.id === "verba_definir") setTimeout(() => doc.querySelector("#vbValor")?.focus({ preventScroll: true }), 1200);
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+}
+function destacarNoDash(doc, el) {
+  if (!doc.getElementById("sinoDestaque")) {
+    const s = doc.createElement("style"); s.id = "sinoDestaque";
+    s.textContent = "@keyframes sinoPulso{0%,100%{box-shadow:0 0 0 0 rgba(20,115,230,0)}20%,70%{box-shadow:0 0 0 5px rgba(20,115,230,.45)}}.sino-alvo{animation:sinoPulso 2.6s ease-in-out}";
+    doc.head.appendChild(s);
+  }
+  el.classList.remove("sino-alvo"); void el.offsetWidth; el.classList.add("sino-alvo"); setTimeout(() => el.classList.remove("sino-alvo"), 2800);
+}
 // O dash avisa a altura dele (só funciona quando o painel e os dashes estão no mesmo endereço do GitHub Pages)
 window.addEventListener("message", (e) => { if (e.origin === location.origin && ["mm-altura", "painel-altura"].includes(e.data?.tipo) && e.data.altura && $("dash")) $("dash").style.height = `${Math.max(480, e.data.altura)}px`; });
 $("voltar").addEventListener("click", irInicio);
