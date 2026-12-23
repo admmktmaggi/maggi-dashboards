@@ -143,6 +143,20 @@
   .dir-marcab.diverge { background: #FFFBF0; }
   .dir-marcab.foco { animation: dirFoco 2.6s ease-in-out; }
   .dir-mtopo { display: flex; align-items: center; gap: 12px; }
+  /* Marca recolhida (23/12): linha com resumo; clicar abre */
+  .dir-abrir { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; border: 0; background: none; padding: 4px 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+  .dir-abrir:focus-visible { outline: 2px solid var(--acento); outline-offset: 4px; border-radius: 8px; }
+  .dir-abrir .dir-marca { flex: 0 0 auto; min-width: 180px; }
+  .dir-gira { flex: none; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 6px; color: var(--cinza); transition: transform .15s ease; }
+  .dir-abrir[aria-expanded="true"] .dir-gira { transform: rotate(90deg); color: var(--acento); }
+  .dir-resumo { flex: 1 1 300px; display: flex; flex-wrap: wrap; gap: 6px 8px; min-width: 0; }
+  .dir-chip { font-size: 12.5px; padding: 4px 10px; border-radius: 999px; background: var(--sup2); color: var(--cinza); white-space: nowrap; }
+  .dir-chip b { color: var(--texto); }
+  .dir-chip.ok { background: #E8F6EE; color: #11663A; } .dir-chip.ok b { color: #0B4D2B; }
+  .dir-chip.mud { background: #EAF2FE; color: #0B4FA8; }
+  .dir-chip.ruim { background: #FDECEC; color: #A61B12; }
+  .dir-chip.at { background: #FFF6E0; color: #7A4500; }
+  .dir-marcab.fechada { padding-top: 10px; padding-bottom: 10px; gap: 0; }
   .dir-mtopo .dir-marca { flex: 1; min-width: 0; }
   .dir-mtopo .btn-sec:disabled, .dir-mtopo .btn-sec:disabled:hover { opacity: .45; cursor: default; border-color: var(--linha); color: var(--cinza); }
   .dir-plats { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -1367,7 +1381,7 @@ function mostrar(t) {
 /* ---------- Verba da diretoria (23/12) ----------
    A diretoria preenche a verba aprovada de cada marca ativa (Meta e Google), por mês, e aplica.
    Dash sem verba recebe o valor; dash com outro valor mantém o dele e fica o aviso de divergência (aqui e na Visão geral). */
-const DIR = { mes: null, dados: {}, rascunho: {}, arv: {}, foco: null, conf: null, aplicando: false };
+const DIR = { mes: null, dados: {}, rascunho: {}, arv: {}, foco: null, conf: null, aplicando: false, abertas: new Set() };
 const mesAtualISO = () => hojeISO().slice(0, 7);
 const somaMes = (mes, n) => { const [a, m] = mes.split("-").map(Number); return new Date(Date.UTC(a, m - 1 + n, 1)).toISOString().slice(0, 7); };
 const nomeMesAno = (mes) => { const n = MESES[+mes.slice(5, 7) - 1]; return `${n[0].toUpperCase()}${n.slice(1)} de ${mes.slice(0, 4)}`; };
@@ -1387,6 +1401,7 @@ function irDiretoria(focoMarca, focoPlat) {
   history.replaceState(null, "", "#diretoria");
   if (focoMarca) DIR.mes = mesAtualISO(); // o aviso de divergência é do mês atual
   DIR.mes = DIR.mes || mesAtualISO(); DIR.foco = focoMarca ? { m: focoMarca, p: focoPlat } : null; DIR.conf = null;
+  DIR.abertas = new Set(focoMarca ? [focoMarca] : []); // sempre começa com todas recolhidas (pedido do Murilo)
   desenharDiretoria(); carregarDiretoria().then(() => { DIR.foco = null; });
 }
 async function lerDiretoria(m, p, mes) {
@@ -1605,13 +1620,14 @@ function redesenharDivDir(k) {
   if (foco) { const i = box.querySelector(`[data-dir-in="${foco.i}"][data-c="${CSS.escape(foco.c)}"][data-s="${foco.s}"]`); if (i) { i.focus({ preventScroll: true }); try { i.setSelectionRange(foco.ini, foco.fim); } catch {} } }
 }
 // Enquanto a pessoa digita: atualiza no lugar os números e textos da divisão (recriar os campos a cada letra deixava a digitação lenta)
+const trocaHTML = (el, h) => { if (el && el.__h !== h) { el.innerHTML = h; el.__h = h; } };
 function atualizarDivDir(k) {
   const { m, p } = marcaDaChave(k); if (!m) return;
   const arv = dirArvore(m, p), ae = document.activeElement, sel = CSS.escape(k);
   const ti = document.querySelector(`[data-dir-k="${sel}"]`), deriv = arv.sobe && arv.total > 0;
   if (ti) { ti.placeholder = deriv ? fmtValor(arv.total) : "0,00"; ti.classList.toggle("derivado", deriv); }
   const dv = document.querySelector(`[data-dir-deriv="${sel}"]`); if (dv) dv.textContent = deriv ? `= soma ${arv.cid ? "das cidades" : "dos segmentos"}` : "";
-  const im = document.querySelector(`[data-dir-imp="${sel}"]`); if (im) { const h = dirImpHTML(p, arv.total); if (im.innerHTML !== h) im.innerHTML = h; }
+  trocaHTML(document.querySelector(`[data-dir-imp="${sel}"]`), dirImpHTML(p, arv.total));
   const box = document.querySelector(`[data-dir-div="${sel}"]`); if (!box) return;
   const item = (c, s) => (c ? (s ? arv.cid?.itens.find((x) => x.id === c)?.seg?.itens.find((x) => x.id === s) : arv.cid?.itens.find((x) => x.id === c)) : arv.seg?.itens.find((x) => x.id === s));
   for (const i of box.querySelectorAll("[data-dir-in]")) {
@@ -1625,9 +1641,26 @@ function atualizarDivDir(k) {
     r.classList.toggle("alerta", !!(arv.total && !n.fecha));
     const st = r.querySelector(".dir-ok"); if (st) { const t = dirStTxt(n); if (st.textContent !== t) st.textContent = t; st.classList.toggle("ruim", !n.fecha); }
   }
-  const tot = box.querySelector(".dir-row.tot"); if (tot && arv.cid) { const h = dirTotInner(arv); if (tot.innerHTML !== h) tot.innerHTML = h; }
-  const soma = box.querySelector(".dir-soma"), sh = dirSomaHTML(m, p, arv); if (soma && soma.innerHTML !== sh) soma.innerHTML = sh;
+  if (arv.cid) trocaHTML(box.querySelector(".dir-row.tot"), dirTotInner(arv));
+  trocaHTML(box.querySelector(".dir-soma"), dirSomaHTML(m, p, arv));
   box.closest(".dir-plat")?.classList.toggle("alerta", !!(arv.total && !arv.fecha));
+}
+// Resumo da marca recolhida: verba de cada plataforma e a situação
+function dirResumoMarca(m, MUD) {
+  const D = DIR.dados[DIR.mes] || {}, mud = new Set((MUD || []).map((x) => x.k));
+  const chips = ["meta", "google"].filter((p) => m[p]).map((p) => {
+    const k = `${m.id}:${p}`, d = D[k], plat = nomePlat(p);
+    if (!d) return `<span class="dir-chip">${plat}: lendo…</span>`;
+    if (d.erro) return `<span class="dir-chip ruim" title="${esc(d.erro)}">${plat}: não consegui ler</span>`;
+    const arv = dirArvore(m, p), v = arv.total, L = [];
+    L.push(`<span class="dir-chip${v ? "" : ""}">${plat} <b>${v ? fBRL.format(v) : "sem verba"}</b>${p === "meta" && v ? ` · pedir ${fBRL.format(comImposto(v))}` : ""}</span>`);
+    if (mud.has(k)) L.push(`<span class="dir-chip mud">${plat}: alterado, falta aplicar</span>`);
+    if (v && arv.temDiv && !arv.fecha) L.push(`<span class="dir-chip ruim">${plat}: divisão aberta</span>`);
+    else if (v && arv.temDiv && !mud.has(k)) L.push(`<span class="dir-chip ok">${plat}: ✓ dividido</span>`);
+    if (d.diverge) L.push(`<span class="dir-chip at">${plat}: diferente do dash</span>`);
+    return L.join("");
+  });
+  return chips.join("") || `<span class="dir-chip">Sem Meta e Google ligados</span>`;
 }
 function desenharDiretoria() {
   const box = $("telaDiretoria"); if (!box || tela !== "diretoria") return;
@@ -1645,9 +1678,10 @@ function desenharDiretoria() {
     <div class="dir-tabela" role="list" aria-label="Verba aprovada por marca">
       ${lista.length ? lista.map((m) => {
         const dv = ["meta", "google"].some((p) => m[p] && D[`${m.id}:${p}`]?.diverge);
-        return `<div class="dir-marcab${dv ? " diverge" : ""}" role="listitem" data-dir-marca="${esc(m.id)}">
-          <div class="dir-mtopo"><div class="dir-marca">${quadroLogo(m)}<b>${esc(m.nome)}</b></div><button type="button" class="btn-sec" data-dir-aplicar="${esc(m.id)}"${comMud.has(m.id) ? "" : " disabled"}>Aplicar</button></div>
-          <div class="dir-plats">${dirPlatHTML(m, "meta")}${dirPlatHTML(m, "google")}</div>
+        const aberta = DIR.abertas.has(m.id);
+        return `<div class="dir-marcab${dv ? " diverge" : ""}${aberta ? "" : " fechada"}" role="listitem" data-dir-marca="${esc(m.id)}">
+          <div class="dir-mtopo"><button type="button" class="dir-abrir" data-dir-abrir="${esc(m.id)}" aria-expanded="${aberta}" title="${aberta ? "Recolher" : "Abrir para editar"}"><span class="dir-gira" aria-hidden="true">▸</span><span class="dir-marca">${quadroLogo(m)}<b>${esc(m.nome)}</b></span><span class="dir-resumo" data-dir-resumo="${esc(m.id)}">${dirResumoMarca(m, MUD)}</span></button><button type="button" class="btn-sec" data-dir-aplicar="${esc(m.id)}"${comMud.has(m.id) ? "" : " disabled"}>Aplicar</button></div>
+          ${aberta ? `<div class="dir-plats">${dirPlatHTML(m, "meta")}${dirPlatHTML(m, "google")}</div>` : ""}
         </div>`;
       }).join("") : `<div class="vazio">Nenhuma marca ativa no painel.</div>`}
     </div>
@@ -1714,11 +1748,21 @@ async function executarConfDir() {
 }
 let botoesDirT = 0; // botões e destaques se acertam logo depois da pausa na digitação (a conta da divisão segue na hora)
 const agendarBotoesDir = () => { clearTimeout(botoesDirT); botoesDirT = setTimeout(atualizarBotoesDir, 150); };
+let dirApertando = false, dirResumoPend = false;
+function atualizarResumosDir(L) {
+  if (dirApertando) { dirResumoPend = true; return; }
+  dirResumoPend = false; L = L || dirMudancas();
+  document.querySelectorAll("[data-dir-resumo]").forEach((el) => { const m = marcas.find((x) => x.id === el.dataset.dirResumo); if (m) trocaHTML(el, dirResumoMarca(m, L)); });
+}
+$("telaDiretoria").addEventListener("pointerdown", () => { dirApertando = true; }, true);
+const soltouDir = () => { if (!dirApertando) return; dirApertando = false; if (dirResumoPend) setTimeout(() => atualizarResumosDir(), 0); };
+document.addEventListener("pointerup", soltouDir, true); document.addEventListener("pointercancel", soltouDir, true);
 function atualizarBotoesDir() {
   clearTimeout(botoesDirT);
   const L = dirMudancas(), n = L.length, b = $("dirAplicarTudo"), comMud = new Set(L.map((x) => x.m.id));
   if (b) { b.disabled = !n; b.textContent = `Validar e aplicar o mês${n ? ` (${n})` : ""}`; }
   document.querySelectorAll("[data-dir-aplicar]").forEach((x) => (x.disabled = !comMud.has(x.dataset.dirAplicar)));
+  atualizarResumosDir(L);
   document.querySelectorAll("[data-dir-k]").forEach((i) => {
     const R = DIR.rascunho[DIR.mes] || {}, k = i.dataset.dirK, d = (DIR.dados[DIR.mes] || {})[k], txt = k in R ? String(R[k]).trim() : null;
     const v = txt ? lerValor(txt) : 0;
@@ -1748,7 +1792,15 @@ $("telaDiretoria").addEventListener("input", (e) => {
 $("telaDiretoria").addEventListener("click", (e) => {
   const t = e.target.closest("button"); if (!t) return;
   if (t.dataset.dirMes != null) { const n = +t.dataset.dirMes; DIR.mes = n ? somaMes(DIR.mes, n) : mesAtualISO(); DIR.conf = null; desenharDiretoria(); carregarDiretoria(); return; }
-  if (t.dataset.dirIr) { const [m, p] = t.dataset.dirIr.split(":"); DIR.foco = { m, p }; desenharDiretoria(); DIR.foco = null; return; }
+  if (t.dataset.dirIr) { const [m, p] = t.dataset.dirIr.split(":"); DIR.abertas.add(m); DIR.foco = { m, p }; desenharDiretoria(); DIR.foco = null; return; }
+  if (t.dataset.dirAbrir) {
+    const id = t.dataset.dirAbrir, abrir = !DIR.abertas.has(id);
+    if (abrir) DIR.abertas.add(id); else DIR.abertas.delete(id);
+    desenharDiretoria();
+    const b = document.querySelector(`[data-dir-abrir="${CSS.escape(id)}"]`); b?.focus({ preventScroll: true });
+    if (abrir) document.querySelector(`[data-dir-marca="${CSS.escape(id)}"] [data-dir-k]`)?.focus({ preventScroll: true });
+    return;
+  }
   if (t.dataset.dirDividir) {
     const k = t.dataset.dirDividir, { m, p } = marcaDaChave(k);
     if (m) { dirTudoAuto(m, p); atualizarDivDir(k); atualizarBotoesDir(); }
@@ -1762,6 +1814,7 @@ $("telaDiretoria").addEventListener("click", (e) => {
     const abertas = L.filter((x) => !x.fecha);
     if (abertas.length) {
       aviso(`Feche a divisão antes de aplicar: ${abertas.map((x) => `${x.m.nome} · ${nomePlat(x.p)} (${x.problemas.join("; ")})`).join(" | ")}`);
+      if (abertas.some((x) => !DIR.abertas.has(x.m.id))) { abertas.forEach((x) => DIR.abertas.add(x.m.id)); desenharDiretoria(); }
       const box = document.querySelector(`[data-dir-div="${CSS.escape(abertas[0].k)}"]`);
       if (box) { box.scrollIntoView({ block: "center" }); (box.querySelector(".dir-row.alerta input, .campo.invalido") || box.querySelector("[data-dir-in]"))?.focus({ preventScroll: true }); }
       return;
