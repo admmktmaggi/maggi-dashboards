@@ -80,6 +80,13 @@
   .sino-item span small { display: block; color: var(--cinza); font-size: 11px; font-weight: 700; margin-bottom: 2px; text-transform: uppercase; letter-spacing: .03em; }
   .sino-item em { font-style: normal; color: var(--acento); font-size: 12.5px; font-weight: 700; white-space: nowrap; margin-top: 2px; }
   .sino-vazio { padding: 18px 12px; color: var(--cinza); font-size: 13.5px; text-align: center; }
+  .sino-itens { max-height: min(62vh, 520px); overflow-y: auto; }
+  .sino-item.com-marca { grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; }
+  .sino-logo { display: grid; place-items: center; }
+  .sino-logo .m-logo { width: 48px; height: 30px; padding: 4px 6px; border-radius: 8px; }
+  .sino-logo .m-sigla { width: 30px; height: 30px; font-size: 13px; border-radius: 8px; }
+  .sino-item small i { display: inline-block; width: 8px; height: 8px; margin: 0 6px 1px 0; vertical-align: middle; }
+  .sino-item small b { color: var(--texto); }
   @media (max-width: 560px) { .sino-lista { position: fixed; left: 12px; right: 12px; top: 64px; width: auto; } }
   .topo-tit b { font-size: 18px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .topo-tit small { color: var(--cinza); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -858,7 +865,7 @@ async function buscarGestao(m, p, fresco = false) {
     GEST[k] = r.status === 404 ? { ok: false, semGestao: true, erro: j.erro } : !r.ok || j.erro ? { ok: false, erro: j.erro || `Erro ${r.status}` } : { ok: true, dados: j };
   } catch (e) { GEST[k] = { ok: false, erro: String(e.message || e) }; }
   if (tela === "inicio") desenharInicio(); else desenharLateral();
-  if (tela === "marca") desenharSino();
+  if (tela === "marca" || tela === "inicio") desenharSino();
 }
 async function carregarGestao(fresco = false) {
   gestEm = Date.now();
@@ -1241,20 +1248,28 @@ $("abas").addEventListener("click", (e) => { const b = e.target.closest("[data-p
 var SINO = [];
 function desenharSino() {
   const box = $("sinoBox");
-  if (tela !== "marca" || !atual) { box.hidden = true; fecharSino(); return; }
+  const geral = tela === "inicio", naMarca = tela === "marca" && !!atual;
+  if (!geral && !naMarca) { box.hidden = true; fecharSino(); return; }
   box.hidden = false;
-  SINO = pendencias(atual, ["meta", "google"].filter((p) => atual[p]));
+  const daMarca = (m) => pendencias(m, ["meta", "google"].filter((p) => m[p])).map((a) => ({ ...a, m }));
+  // Visão geral (23/12): os avisos de todas as marcas, urgentes primeiro. Tela da marca: só os dela.
+  SINO = geral ? ativas().flatMap(daMarca).sort((a, b) => (a.nivel === b.nivel ? 0 : a.nivel === "er" ? -1 : 1)) : daMarca(atual);
   const n = $("sinoN"), er = SINO.some((a) => a.nivel === "er");
-  n.hidden = !SINO.length; n.textContent = SINO.length > 9 ? "9+" : String(SINO.length); n.classList.toggle("at", !er);
-  $("sino").setAttribute("aria-label", SINO.length ? `${SINO.length} notificaç${SINO.length === 1 ? "ão" : "ões"} da marca` : "Notificações da marca: nenhuma");
-  const buscando = ["meta", "google"].some((p) => atual[p] && !GEST[`${atual.id}:${p}`]);
-  $("sinoLista").innerHTML = `<div class="sino-cab"><b>Notificações</b><small>${esc(atual.nome)}</small></div>` + (SINO.length
-    ? SINO.map((a, i) => `<button type="button" class="sino-item ${a.nivel === "er" ? "er" : "at"}" role="menuitem" data-sino="${i}"><i aria-hidden="true"></i><span><small>${a.p === "meta" ? "Meta Ads" : "Google Ads"}</small>${esc(a.texto)}</span><em>Ver →</em></button>`).join("")
-    : `<div class="sino-vazio">${buscando ? "Buscando as notificações…" : "Tudo certo: nenhuma pendência nesta marca."}</div>`);
+  n.hidden = !SINO.length; n.textContent = SINO.length > 99 ? "99+" : String(SINO.length); n.classList.toggle("at", !er);
+  const quem = geral ? "de todas as marcas" : "da marca";
+  $("sino").setAttribute("aria-label", SINO.length ? `${SINO.length} notificaç${SINO.length === 1 ? "ão" : "ões"} ${quem}` : `Notificações ${quem}: nenhuma`);
+  const buscando = (geral ? ativas() : [atual]).some((m) => ["meta", "google"].some((p) => m[p] && !GEST[`${m.id}:${p}`]));
+  const plat = (p) => (p === "meta" ? "Meta Ads" : "Google Ads"), nMarcas = new Set(SINO.map((a) => a.m.id)).size;
+  const cab = geral ? (SINO.length ? `${nMarcas} marca${nMarcas === 1 ? "" : "s"}` : "Todas as marcas") : esc(atual.nome);
+  $("sinoLista").innerHTML = `<div class="sino-cab"><b>Notificações</b><small>${cab}</small></div>` + (SINO.length
+    ? `<div class="sino-itens">${SINO.map((a, i) => geral
+      ? `<button type="button" class="sino-item com-marca ${a.nivel === "er" ? "er" : "at"}" role="menuitem" data-sino="${i}"><span class="sino-logo" style="--cor:${esc(a.m.cor || "#4C5155")}">${quadroLogo(a.m)}</span><span><small><i aria-hidden="true"></i><b>${esc(a.m.nome)}</b> · ${plat(a.p)}</small>${esc(a.texto)}</span><em>Ver →</em></button>`
+      : `<button type="button" class="sino-item ${a.nivel === "er" ? "er" : "at"}" role="menuitem" data-sino="${i}"><i aria-hidden="true"></i><span><small>${plat(a.p)}</small>${esc(a.texto)}</span><em>Ver →</em></button>`).join("")}</div>`
+    : `<div class="sino-vazio">${buscando ? "Buscando as notificações…" : geral ? "Tudo certo: nenhuma pendência nas marcas." : "Tudo certo: nenhuma pendência nesta marca."}</div>`);
 }
 function fecharSino() { if ($("sinoLista")) { $("sinoLista").hidden = true; $("sino").setAttribute("aria-expanded", "false"); } }
 function relerSino() {
-  const m = atual; if (!m) return;
+  const m = atual; if (!m || tela !== "marca") return;
   // Relê as pendências da marca (ex.: a verba foi definida dentro do dash) e redesenha
   Promise.all(["meta", "google"].filter((p) => m[p]).map((p) => buscarGestao(m, p))).then(() => { if (atual === m) desenharSino(); });
 }
@@ -1267,7 +1282,12 @@ $("sino").addEventListener("click", (e) => {
 });
 document.addEventListener("click", (e) => { if (!e.target.closest("#sinoBox")) fecharSino(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("sinoLista") && !$("sinoLista").hidden) { fecharSino(); $("sino").focus(); } });
-$("sinoLista").addEventListener("click", (e) => { const b = e.target.closest("[data-sino]"); if (b) { e.stopPropagation(); const a = SINO[+b.dataset.sino]; fecharSino(); irParaAlerta(a); } });
+$("sinoLista").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-sino]"); if (!b) return;
+  e.stopPropagation(); const a = SINO[+b.dataset.sino]; fecharSino(); if (!a) return;
+  if (tela !== "marca" || atual !== a.m) abrirMarca(a.m.id, a.p); // Visão geral: abre a marca na plataforma do aviso
+  irParaAlerta(a);
+});
 
 // Leva até o bloco do dash: troca para a plataforma do aviso, espera o dash carregar e rola até a verba ou o saldo
 async function irParaAlerta(a) {
