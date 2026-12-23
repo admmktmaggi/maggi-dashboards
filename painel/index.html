@@ -62,7 +62,8 @@
   .topo { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 12px 22px; background: rgba(255,255,255,.94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--linha); border-top: 3px solid var(--acento); }
   .topo-tit { flex: 1; min-width: 0; display: grid; }
   /* Sininho de notificações da marca (23/12) */
-  .sino-box { position: relative; flex: none; }
+  /* alinhado com a borda direita do conteúdo (.conteudo: até 1400px, centralizado), não com a borda da tela */
+  .sino-box { position: relative; flex: none; margin-right: max(0px, calc((100% - 1356px) / 2)); }
   .sino { position: relative; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--linha); background: var(--sup); color: var(--texto); cursor: pointer; }
   .sino:hover, .sino[aria-expanded="true"] { border-color: var(--acento); color: var(--acento); }
   .sino svg { width: 20px; height: 20px; }
