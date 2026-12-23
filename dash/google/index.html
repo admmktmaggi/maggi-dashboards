@@ -2619,8 +2619,10 @@ async function gestaoGet(rota, params = {}) {
   if (!r.ok || j?.erro) throw new Error(j?.erro || `Erro ${r.status}`);
   return j;
 }
+// Dentro do painel: avisa que algo foi salvo, para o painel reler os avisos da marca na hora (23/12)
+function avisarPainelSalvou(rota) { try { if (window.parent !== window) parent.postMessage({ tipo: "gestao-salvou", rota }, location.origin); } catch {} }
 async function gestaoPost(rota, corpo, jaPediu = false) {
-  if (DEMO) return demoGestaoResp(rota, corpo);
+  if (DEMO) { const d = demoGestaoResp(rota, corpo); avisarPainelSalvou(rota); return d; }
   const r = await fetch(`${API_ORIGEM}${rota}?cliente=${encodeURIComponent(CONFIG.cliente)}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-gestao": encodeURIComponent(senhaGestao.ler()) },
@@ -2632,6 +2634,7 @@ async function gestaoPost(rota, corpo, jaPediu = false) {
     throw new Error("precisa da senha da equipe para editar");
   }
   if (!r.ok || j?.erro) throw new Error(j?.erro || `Erro ${r.status}`);
+  avisarPainelSalvou(rota);
   return j;
 }
 function pedirSenha(aviso = "") {
