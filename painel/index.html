@@ -1588,7 +1588,7 @@ function dirMudancas(soMarca) {
   return L;
 }
 // ---------- desenho ----------
-const dirParHTML = (k, c, s, it, rot, nomeAria) => `<span class="dir-par${it.est ? ` ${it.est}` : ""}" data-rot="${esc(rot)}"><input class="campo v${Number.isFinite(it.valor) && it.valor >= 0 ? "" : " invalido"}" inputmode="decimal" autocomplete="off" data-dir-in="v" data-k="${esc(k)}" data-c="${esc(c)}" data-s="${s}" value="${esc(it.txtV)}" placeholder="0,00" aria-label="${esc(nomeAria)} em R$"><input class="campo p" inputmode="decimal" autocomplete="off" data-dir-in="p" data-k="${esc(k)}" data-c="${esc(c)}" data-s="${s}" value="${esc(it.txtP)}" placeholder="—" aria-label="${esc(nomeAria)} em %"><small>%</small></span>`;
+const dirParHTML = (k, c, s, it, rot, nomeAria) => `<span class="dir-par${it.est ? ` ${it.est}` : ""}" data-rot="${esc(rot)}"><input class="campo v${Number.isFinite(it.valor) && it.valor >= 0 ? "" : " invalido"}" inputmode="numeric" autocomplete="off" data-dir-in="v" data-k="${esc(k)}" data-c="${esc(c)}" data-s="${s}" value="${esc(it.txtV)}" placeholder="0,00" aria-label="${esc(nomeAria)} em R$"><input class="campo p" inputmode="decimal" autocomplete="off" data-dir-in="p" data-k="${esc(k)}" data-c="${esc(c)}" data-s="${s}" value="${esc(it.txtP)}" placeholder="—" aria-label="${esc(nomeAria)} em %"><small>%</small></span>`;
 function dirSomaHTML(m, p, arv) {
   const k = arv.k;
   const refNome = arv.fonte === "ant" ? `de ${MESES[+arv.mesAnt.slice(5, 7) - 1]}` : "do cadastro", temRef = arv.fonte === "ant" || temPct(m, p) || temSegPadrao(m, p);
@@ -1638,7 +1638,7 @@ function dirPlatHTML(m, p) {
   const arv = d && !d.erro ? dirArvore(m, p) : null, ids = segsDe(m, p);
   const um = ids.length === 1 ? `<small class="dir-st">Segmento: ${SEG_NOME[ids[0]]} · ${SEG_DESC[ids[0]]} (100%)</small>` : "";
   return `<div class="dir-plat${arv?.comSeg && arv.temDiv ? " cheio" : ""}${arv?.temDiv && arv.total && !arv.fecha ? " alerta" : ""}" data-dir-plat="${esc(k)}">
-    <div class="dir-plat-topo"><b>${plat} Ads</b><div class="dir-campo"><span>R$</span><input class="campo${arv?.sobe && arv.total > 0 ? " derivado" : ""}${arv?.total > 0 ? " cor-ok" : ""}" inputmode="decimal" autocomplete="off" data-dir-k="${esc(k)}" value="${esc(dirValor(k))}" placeholder="${arv?.sobe && arv.total > 0 ? fmtValor(arv.total) : "0,00"}" aria-label="Verba aprovada ${plat} · ${esc(m.nome)}"></div><small class="dir-deriv" data-dir-deriv="${esc(k)}">${arv?.sobe && arv.total > 0 ? `= soma ${arv.cid ? "das cidades" : "dos segmentos"}` : ""}</small><small class="dir-imp" data-dir-imp="${esc(k)}">${dirImpHTML(p, arv?.total)}</small>${st}${um}</div>
+    <div class="dir-plat-topo"><b>${plat} Ads</b><div class="dir-campo"><span>R$</span><input class="campo${arv?.sobe && arv.total > 0 ? " derivado" : ""}${arv?.total > 0 ? " cor-ok" : ""}" inputmode="numeric" autocomplete="off" data-dir-k="${esc(k)}" value="${esc(dirValor(k))}" placeholder="${arv?.sobe && arv.total > 0 ? fmtValor(arv.total) : "0,00"}" aria-label="Verba aprovada ${plat} · ${esc(m.nome)}"></div><small class="dir-deriv" data-dir-deriv="${esc(k)}">${arv?.sobe && arv.total > 0 ? `= soma ${arv.cid ? "das cidades" : "dos segmentos"}` : ""}</small><small class="dir-imp" data-dir-imp="${esc(k)}">${dirImpHTML(p, arv?.total)}</small>${st}${um}</div>
     ${arv?.temDiv ? `<div class="dir-div" data-dir-div="${esc(k)}">${dirTabelaHTML(m, p, arv)}</div>` : ""}
   </div>`;
 }
@@ -1812,6 +1812,17 @@ function dirTudoAuto(m, p) {
   for (const n of dirNomesCid(m, p)) { A.c[n] = { m: "auto", ref: 1, s: {} }; for (const id of ids) A.c[n].s[id] = { m: "auto", ref: 1 }; }
   for (const id of ids) A.s[id] = { m: "auto", ref: 1 };
 }
+// R$ estilo app de banco (Murilo, 23/12 11h39): os números entram pela direita, sempre com 2 casas (1000 → 10,00)
+const mascaraRS = (txt, apagando) => {
+  const d = String(txt).replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 13);
+  if (!d || (apagando && !/[1-9]/.test(d))) return "";
+  return NF2.format(Number(d) / 100);
+};
+$("telaDiretoria").addEventListener("input", (e) => {
+  const i = e.target; if (e.isComposing || !i.matches?.("[data-dir-k], [data-dir-in='v']")) return;
+  const v = mascaraRS(i.value, String(e.inputType || "").startsWith("delete"));
+  if (i.value !== v) i.value = v; // trocar o valor já leva o cursor para o fim
+}, true); // antes do tratamento normal do campo, que já lê o valor formatado
 $("telaDiretoria").addEventListener("input", (e) => {
   const mes = DIR.mes, t = e.target.closest("[data-dir-k]");
   if (t) { const k = t.dataset.dirK; (DIR.rascunho[mes] = DIR.rascunho[mes] || {})[k] = t.value; atualizarDivDir(k); agendarBotoesDir(); return; }
