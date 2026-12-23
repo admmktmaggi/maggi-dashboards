@@ -124,6 +124,26 @@
   .dir-sem { color: var(--cinza); font-size: 13px; padding-top: 11px; }
   .dir-acao { display: flex; justify-content: flex-end; padding-top: 1px; }
   .dir-acao .btn-sec:disabled, .dir-acao .btn-sec:disabled:hover { opacity: .45; cursor: default; border-color: var(--linha); color: var(--cinza); }
+  /* Divisão por cidade (23/12) */
+  .dir-cids { display: grid; gap: 6px; margin-top: 4px; padding: 10px 12px; background: var(--sup2); border: 1px solid var(--linha); border-radius: 10px; }
+  .dir-cid { display: grid; grid-template-columns: minmax(0, 1fr) 128px 46px; align-items: center; gap: 8px; font-size: 13.5px; }
+  .dir-cid-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dir-cid .campo { min-height: 34px; padding: 4px 9px; font-size: 16px; }
+  .dir-cid .campo.invalido { border-color: var(--ruim); }
+  .dir-cid-pct { color: var(--cinza); font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+  .dir-soma { display: grid; gap: 3px; padding-top: 4px; border-top: 1px dashed var(--linha); }
+  .dir-st.falta { color: var(--ruim); font-weight: 600; }
+  .dir-cids.alerta { border-color: var(--ruim); }
+  /* Cidades no cadastro da marca (23/12) */
+  .cid-tab { display: grid; gap: 6px; }
+  .cid-lin { display: grid; grid-template-columns: minmax(0, 1fr) 92px 92px 40px; gap: 8px; align-items: center; }
+  .cid-lin.cid-cab { font-size: 12px; font-weight: 700; color: var(--cinza); }
+  .cid-lin .campo { font-size: 16px; }
+  .cid-tirar { width: 40px; padding: 0; font-size: 18px; }
+  .cid-add { display: flex; gap: 8px; flex-wrap: wrap; } .cid-add .campo { flex: 1 1 220px; font-size: 16px; }
+  .cid-soma { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; font-weight: 600; }
+  .cid-soma .bom { color: var(--bom); } .cid-soma .ruim { color: var(--ruim); } .cid-soma .neutro { color: var(--cinza); font-weight: 500; }
+  @media (max-width: 560px) { .cid-lin { grid-template-columns: minmax(0, 1fr) 70px 70px 40px; gap: 6px; } .dir-cid { grid-template-columns: minmax(0, 1fr) 118px 42px; } }
   .dir-rodape { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
   .dir-rodape small { color: var(--cinza); font-size: 13.5px; } .dir-rodape small b { color: var(--texto); }
   .dir-conf { margin-top: 14px; background: var(--sup); border: 1px solid var(--acento); border-radius: 16px; padding: 18px; display: grid; gap: 12px; box-shadow: 0 10px 30px rgba(16,24,40,.12); }
@@ -1261,12 +1281,14 @@ function mostrar(t) {
 /* ---------- Verba da diretoria (23/12) ----------
    A diretoria preenche a verba aprovada de cada marca ativa (Meta e Google), por mês, e aplica.
    Dash sem verba recebe o valor; dash com outro valor mantém o dele e fica o aviso de divergência (aqui e na Visão geral). */
-const DIR = { mes: null, dados: {}, rascunho: {}, foco: null, conf: null, aplicando: false };
+const DIR = { mes: null, dados: {}, rascunho: {}, cid: {}, foco: null, conf: null, aplicando: false };
 const mesAtualISO = () => hojeISO().slice(0, 7);
 const somaMes = (mes, n) => { const [a, m] = mes.split("-").map(Number); return new Date(Date.UTC(a, m - 1 + n, 1)).toISOString().slice(0, 7); };
 const nomeMesAno = (mes) => { const n = MESES[+mes.slice(5, 7) - 1]; return `${n[0].toUpperCase()}${n.slice(1)} de ${mes.slice(0, 4)}`; };
 const fmtValor = (v) => (v == null ? "" : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const dirIgual = (a, b) => a != null && b != null && Math.abs(a - b) < 0.005;
+const centavos = (v) => Math.round(v * 100) / 100;
+const nomePlat = (p) => (p === "meta" ? "Meta" : "Google");
 function irDiretoria(focoMarca, focoPlat) {
   mostrar("diretoria"); $("titulo").textContent = "Verba da diretoria"; $("subtitulo").textContent = "Verba aprovada de cada marca, por mês";
   history.replaceState(null, "", "#diretoria");
@@ -1292,25 +1314,95 @@ function dirValor(k) {
   const R = DIR.rascunho[DIR.mes] || {}, d = (DIR.dados[DIR.mes] || {})[k];
   return k in R ? R[k] : fmtValor(d?.diretoria?.valor);
 }
+function dirTotal(k) { const t = String(dirValor(k)).trim(), v = t ? lerValor(t) : 0; return v > 0 ? v : 0; }
+
+/* Divisão por cidade (23/12): a verba de cada plataforma é dividida entre as cidades do cadastro da marca.
+   Digitar o total divide pelo % do cadastro (se a divisão não foi mexida à mão). Mexer à mão vale só para o mês.
+   Só aplica quando a soma das cidades fecha o total. */
+const cidadesDe = (m) => (Array.isArray(m?.cidades) ? m.cidades : []);
+const temPct = (m, p) => cidadesDe(m).some((c) => typeof c[p] === "number" && c[p] > 0);
+function dividirPct(total, pcts) {
+  const vals = pcts.map((x) => centavos((total * x) / 100)), resto = centavos(total - vals.reduce((s, x) => s + x, 0));
+  if (resto && Math.abs(resto) < 1 && vals.length) { const i = pcts.indexOf(Math.max(...pcts)); vals[i] = centavos(vals[i] + resto); } // centavos do arredondamento
+  return vals;
+}
+// Cidades da célula no mês: as do cadastro + as que já estavam na divisão salva
+function dirNomesCid(m, p) {
+  const salvas = (DIR.dados[DIR.mes] || {})[`${m.id}:${p}`]?.diretoria?.cidades || [], cad = cidadesDe(m).map((c) => c.nome);
+  return [...cad, ...salvas.map((c) => c.nome).filter((n) => !cad.includes(n))];
+}
+function dirPeloPct(m, p, total) {
+  const nomes = dirNomesCid(m, p), cad = cidadesDe(m);
+  const vals = dividirPct(total, nomes.map((n) => { const c = cad.find((x) => x.nome === n); return typeof c?.[p] === "number" ? c[p] : 0; }));
+  return Object.fromEntries(nomes.map((n, i) => [n, fmtValor(vals[i])]));
+}
+function dirCidades(m, p) {
+  const k = `${m.id}:${p}`, nomes = dirNomesCid(m, p); if (!nomes.length) return null;
+  const salvas = (DIR.dados[DIR.mes] || {})[k]?.diretoria?.cidades || [], C = (DIR.cid[DIR.mes] || {})[k], total = dirTotal(k);
+  let txt;
+  if (C) txt = C.v;
+  else if (salvas.length) txt = Object.fromEntries(nomes.map((n) => [n, fmtValor(salvas.find((c) => c.nome === n)?.valor ?? 0)]));
+  else txt = total > 0 && temPct(m, p) ? dirPeloPct(m, p, total) : {};
+  const lista = nomes.map((nome) => { const t = String(txt[nome] ?? "").trim(); return { nome, txt: txt[nome] ?? "", valor: t ? lerValor(t) : 0 }; });
+  const invalida = lista.some((c) => !(c.valor >= 0)), soma = centavos(lista.reduce((s, c) => s + (c.valor > 0 ? c.valor : 0), 0)), dif = centavos(total - soma);
+  return { lista, total, soma, dif, invalida, fecha: !invalida && Math.abs(dif) < 0.01, manual: !!C?.manual };
+}
+const mesmaDivisao = (lista, salvas) => {
+  const S = Object.fromEntries((salvas || []).map((c) => [c.nome, c.valor]));
+  return lista.every((c) => Math.abs((c.valor > 0 ? c.valor : 0) - (S[c.nome] || 0)) < 0.005) && Object.keys(S).every((n) => lista.some((c) => c.nome === n));
+};
 function dirMudancas(soMarca) {
   const D = DIR.dados[DIR.mes] || {}, R = DIR.rascunho[DIR.mes] || {}, L = [];
   for (const m of ativas()) {
     if (soMarca && m.id !== soMarca) continue;
     for (const p of ["meta", "google"]) {
       const k = `${m.id}:${p}`, d = D[k];
-      if (!m[p] || !(k in R) || !d || d.erro) continue;
-      const txt = String(R[k]).trim(), v = txt ? lerValor(txt) : 0, salvo = d.diretoria?.valor ?? null;
-      if (txt && !(v > 0)) { L.push({ m, p, k, invalido: true }); continue; }
-      if (dirIgual(v, salvo) || (!v && !salvo)) continue;
-      const dash = d.dash, efeito = !v ? "tira a aprovação (o dash fica como está)" : !dash ? "preenche o dash"
+      if (!m[p] || !d || d.erro) continue;
+      const salvo = d.diretoria?.valor ?? null, temR = k in R, txt = temR ? String(R[k]).trim() : "";
+      const v = temR ? (txt ? lerValor(txt) : 0) : salvo || 0;
+      if (temR && txt && !(v > 0)) { L.push({ m, p, k, invalido: true }); continue; }
+      const cz = v > 0 ? dirCidades(m, p) : null;
+      const totMudou = !(dirIgual(v, salvo) || (!v && !salvo)), cidMudou = !!(cz && !mesmaDivisao(cz.lista, d.diretoria?.cidades));
+      if (!totMudou && !cidMudou) continue;
+      const dash = d.dash, efeito = !totMudou ? "só a divisão por cidade (o dash não muda)" : !v ? "tira a aprovação (o dash fica como está)" : !dash ? "preenche o dash"
         : dirIgual(dash, v) ? "já é igual ao dash" : dirIgual(dash, salvo) ? `atualiza o dash (era ${fBRL.format(dash)})` : `o dash mantém ${fBRL.format(dash)} e fica o aviso de divergência`;
-      L.push({ m, p, k, v, efeito, diverge: !!(v && dash && !dirIgual(dash, v) && !dirIgual(dash, salvo)) });
+      L.push({ m, p, k, v, efeito, diverge: !!(totMudou && v && dash && !dirIgual(dash, v) && !dirIgual(dash, salvo)),
+        cidades: cz ? cz.lista.map((c) => ({ nome: c.nome, valor: c.valor > 0 ? c.valor : 0 })) : undefined, fecha: !cz || cz.fecha, dif: cz?.dif || 0, cidInvalida: !!cz?.invalida });
     }
   }
   return L;
 }
+function dirSomaHTML(m, p, cz) {
+  const k = `${m.id}:${p}`, redo = temPct(m, p) && cz.total > 0 && cz.manual ? ` · <button type="button" data-dir-dividir="${esc(k)}">Dividir pelo % do cadastro</button>` : "";
+  if (cz.invalida) return `<small class="dir-st falta">Tem valor de cidade que não entendi (use 1.500,00)</small>`;
+  if (!cz.total && !cz.soma) return `<small class="dir-st">Digite a verba para dividir entre as ${cz.lista.length} cidades${temPct(m, p) ? "" : " (sem % no cadastro: divida à mão)"}</small>`;
+  if (cz.fecha) return `<small class="dir-st ok">✓ 100% distribuído entre ${cz.lista.length} cidades${redo}</small>`;
+  return `<small class="dir-st falta">Distribuído ${fBRL.format(cz.soma)} de ${fBRL.format(cz.total)} · ${cz.dif > 0 ? "faltam" : "sobram"} ${fBRL.format(Math.abs(cz.dif))}</small>${redo ? `<small class="dir-st">${redo.slice(3)}</small>` : ""}`;
+}
+const dirPctTxt = (valor, total) => (total > 0 && valor >= 0 ? `${((valor / total) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%` : "—");
+function dirCidadesHTML(m, p) {
+  const cz = dirCidades(m, p); if (!cz) return "";
+  const k = `${m.id}:${p}`;
+  return `<div class="dir-cids${cz.total && !cz.fecha ? " alerta" : ""}" data-dir-cids="${esc(k)}">
+    ${cz.lista.map((c) => `<label class="dir-cid"><span class="dir-cid-nome" title="${esc(c.nome)}">${esc(c.nome)}</span><input class="campo${c.valor >= 0 ? "" : " invalido"}" inputmode="decimal" autocomplete="off" data-dir-cid="${esc(k)}" data-nome="${esc(c.nome)}" value="${esc(c.txt)}" placeholder="0,00" aria-label="${esc(c.nome)} · ${nomePlat(p)} · ${esc(m.nome)}"><small class="dir-cid-pct">${dirPctTxt(c.valor > 0 ? c.valor : 0, cz.total)}</small></label>`).join("")}
+    <div class="dir-soma">${dirSomaHTML(m, p, cz)}</div>
+  </div>`;
+}
+// Atualiza só a caixa de cidades (sem redesenhar a tela, para não perder o cursor)
+function atualizarCidadesDir(k) {
+  const box = document.querySelector(`[data-dir-cids="${CSS.escape(k)}"]`); if (!box) return;
+  const [id, p] = k.split(":"), m = marcas.find((x) => x.id === id), cz = m && dirCidades(m, p); if (!cz) return;
+  for (const c of cz.lista) {
+    const i = box.querySelector(`[data-dir-cid][data-nome="${CSS.escape(c.nome)}"]`); if (!i) continue;
+    if (document.activeElement !== i && i.value !== String(c.txt)) i.value = c.txt;
+    i.classList.toggle("invalido", !(c.valor >= 0));
+    i.closest(".dir-cid").querySelector(".dir-cid-pct").textContent = dirPctTxt(c.valor > 0 ? c.valor : 0, cz.total);
+  }
+  box.classList.toggle("alerta", !!(cz.total && !cz.fecha));
+  box.querySelector(".dir-soma").innerHTML = dirSomaHTML(m, p, cz);
+}
 function dirCelula(m, p) {
-  const plat = p === "meta" ? "Meta" : "Google";
+  const plat = nomePlat(p);
   if (!m[p]) return `<div class="dir-cel" data-rot="${plat}"><div class="dir-sem">Não ligado nesta marca</div></div>`;
   const k = `${m.id}:${p}`, d = (DIR.dados[DIR.mes] || {})[k];
   let st;
@@ -1320,7 +1412,7 @@ function dirCelula(m, p) {
   else if (d.diretoria?.valor && d.dash) st = `<small class="dir-st ok">✓ Igual no dash</small>`;
   else if (d.dash) st = `<small class="dir-st">No dash: ${fBRL.format(d.dash)} · ainda sem aprovação</small>`;
   else st = `<small class="dir-st">Dash ainda sem verba</small>`;
-  return `<div class="dir-cel" data-rot="${plat}"><div class="dir-campo"><span>R$</span><input class="campo" inputmode="decimal" autocomplete="off" data-dir-k="${esc(k)}" value="${esc(dirValor(k))}" placeholder="0,00" aria-label="Verba aprovada ${plat} · ${esc(m.nome)}"></div>${st}</div>`;
+  return `<div class="dir-cel" data-rot="${plat}"><div class="dir-campo"><span>R$</span><input class="campo" inputmode="decimal" autocomplete="off" data-dir-k="${esc(k)}" value="${esc(dirValor(k))}" placeholder="0,00" aria-label="Verba aprovada ${plat} · ${esc(m.nome)}"></div>${st}${d && !d.erro ? dirCidadesHTML(m, p) : ""}</div>`;
 }
 function desenharDiretoria() {
   const box = $("telaDiretoria"); if (!box || tela !== "diretoria") return;
@@ -1328,13 +1420,13 @@ function desenharDiretoria() {
   const diverg = lista.flatMap((m) => ["meta", "google"].filter((p) => m[p] && D[`${m.id}:${p}`]?.diverge).map((p) => ({ m, p })));
   const total = (p) => lista.reduce((s, m) => s + (m[p] ? D[`${m.id}:${p}`]?.diretoria?.valor || 0 : 0), 0);
   const nMud = dirMudancas().length, ae = document.activeElement;
-  const ativo = ae?.dataset?.dirK && box.contains(ae) ? { k: ae.dataset.dirK, ini: ae.selectionStart, fim: ae.selectionEnd } : null;
+  const ativo = ae && box.contains(ae) && (ae.dataset?.dirK || ae.dataset?.dirCid) ? { sel: ae.dataset.dirK ? `[data-dir-k="${CSS.escape(ae.dataset.dirK)}"]` : `[data-dir-cid="${CSS.escape(ae.dataset.dirCid)}"][data-nome="${CSS.escape(ae.dataset.nome)}"]`, ini: ae.selectionStart, fim: ae.selectionEnd } : null;
   box.innerHTML = `
     <div class="dir-topo">
       <div class="dir-mes"><button type="button" class="btn-sec dir-seta" data-dir-mes="-1" aria-label="Mês anterior">‹</button><b>${nomeMesAno(mes)}</b><button type="button" class="btn-sec dir-seta" data-dir-mes="1" aria-label="Próximo mês">›</button>${atualM ? "" : `<button type="button" class="btn-sec dir-hoje" data-dir-mes="0">Mês atual</button>`}</div>
-      <p class="dica">Digite a verba aprovada de cada marca e aplique. Dash sem verba recebe o valor na hora; dash com outro valor mantém o dele e aparece o aviso de divergência aqui e na Visão geral.</p>
+      <p class="dica">Digite a verba aprovada de cada marca (o total da plataforma) e divida entre as cidades. Só aplica quando a divisão fecha o total. Dash sem verba recebe o total na hora; dash com outro valor mantém o dele e aparece o aviso de divergência aqui e na Visão geral.</p>
     </div>
-    ${diverg.length ? `<div class="dir-alerta" role="status">⚠️ <b>${diverg.length} divergência${diverg.length > 1 ? "s" : ""}</b> entre a verba aprovada e a do dash: ${diverg.map(({ m, p }) => `<button type="button" data-dir-ir="${esc(m.id)}:${p}">${esc(m.nome)} · ${p === "meta" ? "Meta" : "Google"}</button>`).join(" · ")}</div>` : ""}
+    ${diverg.length ? `<div class="dir-alerta" role="status">⚠️ <b>${diverg.length} divergência${diverg.length > 1 ? "s" : ""}</b> entre a verba aprovada e a do dash: ${diverg.map(({ m, p }) => `<button type="button" data-dir-ir="${esc(m.id)}:${p}">${esc(m.nome)} · ${nomePlat(p)}</button>`).join(" · ")}</div>` : ""}
     <div class="dir-tabela" role="table" aria-label="Verba aprovada por marca">
       <div class="dir-lin dir-cab" role="row"><span>Marca</span><span>Meta Ads</span><span>Google Ads</span><span></span></div>
       ${lista.length ? lista.map((m) => {
@@ -1357,7 +1449,7 @@ function desenharDiretoria() {
     if (lin) { lin.scrollIntoView({ block: "center" }); lin.classList.add("foco"); lin.querySelector(`[data-dir-k="${CSS.escape(`${DIR.foco.m}:${DIR.foco.p || "meta"}`)}"]`)?.focus({ preventScroll: true }); }
   } else if (ativo) {
     // redesenho no meio da digitação: devolve o cursor ao campo
-    const i = box.querySelector(`[data-dir-k="${CSS.escape(ativo.k)}"]`);
+    const i = box.querySelector(ativo.sel);
     if (i) { i.focus({ preventScroll: true }); try { i.setSelectionRange(ativo.ini, ativo.fim); } catch {} }
   }
 }
@@ -1368,7 +1460,7 @@ function desenharConfDir() {
   const pedeSenha = !senhaEquipe.ler();
   el.innerHTML = `<div class="dir-conf" role="dialog" aria-label="Confirmar">
     <h3>${c.tipo === "usar" ? "Usar a verba aprovada no dash" : `Validar e aplicar · ${nomeMesAno(DIR.mes)}`}</h3>
-    <ul>${c.itens.map((x) => `<li class="${x.diverge ? "diverge" : ""}"><b>${esc(x.m.nome)} · ${x.p === "meta" ? "Meta" : "Google"}</b>: ${c.tipo === "usar" ? `o dash passa a usar ${fBRL.format(x.v)}` : `${x.v ? fBRL.format(x.v) : "sem valor"} → ${x.efeito}`}</li>`).join("")}</ul>
+    <ul>${c.itens.map((x) => `<li class="${x.diverge ? "diverge" : ""}"><b>${esc(x.m.nome)} · ${nomePlat(x.p)}</b>: ${c.tipo === "usar" ? `o dash passa a usar ${fBRL.format(x.v)}` : `${x.v ? fBRL.format(x.v) : "sem valor"} → ${x.efeito}${x.v && x.cidades?.length ? ` · dividido em ${x.cidades.length} cidade${x.cidades.length > 1 ? "s" : ""}` : ""}`}</li>`).join("")}</ul>
     ${pedeSenha ? `<label class="rot">Senha da equipe (pedida só na primeira vez neste navegador)<span class="linha-senha"><input class="campo" type="password" id="dirSenha" autocomplete="off"></span></label>` : ""}
     <p class="erro" id="dirErro"${c.erro ? "" : " hidden"}>${esc(c.erro || "")}</p>
     <div class="botoes"><button type="button" class="btn-sec" data-dir-conf="voltar"${DIR.aplicando ? " disabled" : ""}>Voltar</button><button type="button" class="btn" data-dir-conf="ok"${DIR.aplicando ? " disabled" : ""}>${DIR.aplicando ? DIR.aplicando : c.tipo === "usar" ? "Usar no dash" : "Confirmar e aplicar"}</button></div>
@@ -1384,12 +1476,14 @@ async function executarConfDir() {
   try {
     for (const [i, x] of c.itens.entries()) {
       DIR.aplicando = `Aplicando ${i + 1} de ${c.itens.length}…`; desenharConfDir();
-      const j = await postGestao(x.m, x.p, "/gestao/diretoria", c.tipo === "usar" ? { mes, usar: true } : { mes, valor: x.v || 0 });
+      const corpo = c.tipo === "usar" ? { mes, usar: true } : { mes, valor: x.v || 0, ...(x.v && x.cidades ? { cidades: x.cidades } : {}) };
+      const j = await postGestao(x.m, x.p, "/gestao/diretoria", corpo);
       feitos.push(x); cont[j.resultado] = (cont[j.resultado] || 0) + 1;
       if (DIR.rascunho[mes]) delete DIR.rascunho[mes][x.k];
+      if (DIR.cid[mes]) delete DIR.cid[mes][x.k];
     }
     DIR.conf = null;
-    const partes = [["preenchido", "preenchido no dash"], ["atualizado", "atualizado no dash"], ["igual", "já igual"], ["diverge", "com divergência"], ["usado", "dash corrigido"], ["removido", "aprovação retirada"]].filter(([k]) => cont[k]).map(([k, t]) => `${cont[k]} ${t}`);
+    const partes = [["preenchido", "preenchido no dash"], ["atualizado", "atualizado no dash"], ["igual", "já igual no dash"], ["diverge", "com divergência"], ["usado", "dash corrigido"], ["removido", "aprovação retirada"]].filter(([k]) => cont[k]).map(([k, t]) => `${cont[k]} ${t}`);
     aviso(`Verba aplicada: ${partes.join(" · ")}`);
   } catch (er) {
     if (er.senha) senhaEquipe.gravar("");
@@ -1416,18 +1510,44 @@ function atualizarBotoesDir() {
     i.classList.toggle("mudou", txt !== null && !dirIgual(v, d?.diretoria?.valor ?? null) && !(!v && !d?.diretoria?.valor));
   });
 }
+const marcaDaChave = (k) => { const [id, p] = k.split(":"); return { m: marcas.find((x) => x.id === id), p }; };
 $("telaDiretoria").addEventListener("input", (e) => {
-  const i = e.target.closest("[data-dir-k]"); if (!i) return;
-  (DIR.rascunho[DIR.mes] = DIR.rascunho[DIR.mes] || {})[i.dataset.dirK] = i.value;
+  const i = e.target.closest("[data-dir-k], [data-dir-cid]"); if (!i) return;
+  const mes = DIR.mes, C = (DIR.cid[mes] = DIR.cid[mes] || {});
+  if (i.dataset.dirK) {
+    const k = i.dataset.dirK, { m, p } = marcaDaChave(k);
+    (DIR.rascunho[mes] = DIR.rascunho[mes] || {})[k] = i.value;
+    // Total mudou: divide de novo pelo % do cadastro, se a divisão não foi mexida à mão
+    if (m && dirNomesCid(m, p).length && !C[k]?.manual && temPct(m, p)) C[k] = { v: dirPeloPct(m, p, dirTotal(k)), manual: false };
+    atualizarCidadesDir(k);
+  } else {
+    const k = i.dataset.dirCid, { m, p } = marcaDaChave(k); if (!m) return;
+    if (!C[k]) C[k] = { v: Object.fromEntries(dirCidades(m, p).lista.map((c) => [c.nome, c.txt])) };
+    C[k].v[i.dataset.nome] = i.value; C[k].manual = true;
+    atualizarCidadesDir(k);
+  }
   atualizarBotoesDir();
 });
 $("telaDiretoria").addEventListener("click", (e) => {
   const t = e.target.closest("button"); if (!t) return;
   if (t.dataset.dirMes != null) { const n = +t.dataset.dirMes; DIR.mes = n ? somaMes(DIR.mes, n) : mesAtualISO(); DIR.conf = null; desenharDiretoria(); carregarDiretoria(); return; }
   if (t.dataset.dirIr) { const [m, p] = t.dataset.dirIr.split(":"); DIR.foco = { m, p }; desenharDiretoria(); DIR.foco = null; return; }
+  if (t.dataset.dirDividir) {
+    const k = t.dataset.dirDividir, { m, p } = marcaDaChave(k);
+    if (m) { (DIR.cid[DIR.mes] = DIR.cid[DIR.mes] || {})[k] = { v: dirPeloPct(m, p, dirTotal(k)), manual: false }; atualizarCidadesDir(k); atualizarBotoesDir(); }
+    return;
+  }
   if (t.id === "dirAplicarTudo" || t.dataset.dirAplicar) {
     const L = dirMudancas(t.dataset.dirAplicar || null);
     if (L.some((x) => x.invalido)) return aviso("Tem valor que não entendi. Use o formato 15.000,00.");
+    // Bloqueia até fechar (decisão do Murilo): a divisão por cidade tem que somar o total
+    const abertas = L.filter((x) => !x.fecha);
+    if (abertas.length) {
+      aviso(`Feche a divisão por cidade antes de aplicar: ${abertas.map((x) => `${x.m.nome} · ${nomePlat(x.p)} (${x.cidInvalida ? "valor inválido" : `${x.dif > 0 ? "faltam" : "sobram"} ${fBRL.format(Math.abs(x.dif))}`})`).join(", ")}`);
+      const box = document.querySelector(`[data-dir-cids="${CSS.escape(abertas[0].k)}"]`);
+      if (box) { box.scrollIntoView({ block: "center" }); box.querySelector("input")?.focus({ preventScroll: true }); }
+      return;
+    }
     if (L.length) { DIR.conf = { tipo: "aplicar", itens: L }; desenharConfDir(); }
     return;
   }
@@ -1602,7 +1722,7 @@ let form = null; // { id_antigo, excluir }
 function abrirForm(id) {
   const m = id ? marcas.find((x) => x.id === id) : null;
   const sug = !m?.logo && sugerirLogo(m?.nome || "");
-  form = { id_antigo: m?.id || null, excluir: false, logo: m?.logo || (sug ? `lib:${sug.arquivo}` : ""), logoManual: !!m?.logo, corAuto: !m?.cor, picker: null, contas: {} };
+  form = { id_antigo: m?.id || null, excluir: false, logo: m?.logo || (sug ? `lib:${sug.arquivo}` : ""), logoManual: !!m?.logo, corAuto: !m?.cor, picker: null, contas: {}, cidades: (m?.cidades || []).map((c) => ({ nome: c.nome, meta: fmtPct(c.meta), google: fmtPct(c.google) })) };
   for (const p of PLAT_CONTA) form.contas[p] = m?.[p] ? { codigo: m[p].codigo, url: m[p].url, ...(m[p].api ? { api: m[p].api } : {}), novo: false } : null;
   const plats = PLATS.filter((p) => platsLigadas.includes(p) || m?.[p]);
   $("formMarca").innerHTML = `
@@ -1630,6 +1750,10 @@ function abrirForm(id) {
       ${["meta", "google"].map((p) => `<div class="tipos-linha"><b>${p === "meta" ? "Meta" : "Google"}</b><div class="tipos-op">${TIPOS_CAMP.map((t) => `<label class="chave"><input type="checkbox" name="tipo_${p}_${t.id}"${tiposDe(m, p).includes(t) ? " checked" : ""}> ${t.rot} · ${t.desc}</label>`).join("")}</div></div>`).join("")}
       <span class="dica">Marque o que cada plataforma tem. O que ficar desmarcado não aparece no quadrinho do card.</span>
     </fieldset>
+    <fieldset><legend>Cidades que a marca atende</legend>
+      <div id="cidArea">${cidadesFormHTML()}</div>
+      <span class="dica">O % divide sozinho a verba da diretoria entre as cidades (em cada mês dá para mudar à mão). Os % de uma plataforma precisam somar 100%; deixe todos vazios para dividir sempre à mão.</span>
+    </fieldset>
     <label class="chave"><input type="checkbox" name="ativa"${!m || m.ativa ? " checked" : ""}> Mostrar no painel</label>
     <p class="erro" id="formErro" hidden></p>
     <div id="zonaExcluir"></div>
@@ -1651,6 +1775,72 @@ function abrirForm(id) {
   $("formMarca").querySelector("[name=nome]").focus();
 }
 function fecharForm() { $("modal").hidden = true; form = null; }
+/* Cidades que a marca atende (23/12): mesmas para Meta e Google, % separado por plataforma */
+const fmtPct = (v) => (v == null || v === "" ? "" : String(v).replace(".", ","));
+const lerPct = (s) => { const t = String(s ?? "").trim().replace("%", "").replace(",", "."); if (!t) return null; const n = Number(t); return Number.isFinite(n) ? n : NaN; };
+function cidSoma(p) {
+  const com = form.cidades.filter((c) => String(c.nome).trim()).map((c) => lerPct(c[p])).filter((v) => v !== null);
+  if (!com.length) return { vazio: true };
+  if (com.some((v) => !(v >= 0 && v <= 100))) return { invalido: true };
+  const soma = Math.round(com.reduce((a, b) => a + b, 0) * 100) / 100;
+  return { soma, ok: Math.abs(soma - 100) < 0.01 };
+}
+function cidSomaHTML() {
+  if (!form.cidades.length) return "";
+  return ["meta", "google"].map((p) => {
+    const r = cidSoma(p), n = p === "meta" ? "Meta" : "Google";
+    if (r.vazio) return `<span class="neutro">${n}: sem % (divide à mão)</span>`;
+    if (r.invalido) return `<span class="ruim">${n}: % inválido (use de 0 a 100)</span>`;
+    if (r.ok) return `<span class="bom">${n}: 100% ✓</span>`;
+    const d = Math.round((100 - r.soma) * 100) / 100;
+    return `<span class="ruim">${n}: ${fmtPct(r.soma)}% · ${d > 0 ? "faltam" : "sobram"} ${fmtPct(Math.abs(d))}%</span>`;
+  }).join("");
+}
+function cidadesFormHTML() {
+  const L = form.cidades;
+  return `${L.length ? `<div class="cid-tab"><div class="cid-lin cid-cab"><span>Cidade</span><span>% Meta</span><span>% Google</span><span></span></div>${L.map((c, i) => `<div class="cid-lin"><input class="campo" data-cid-nome="${i}" value="${esc(c.nome)}" maxlength="60" aria-label="Nome da cidade"><input class="campo" data-cid-pct="meta" data-i="${i}" inputmode="decimal" autocomplete="off" value="${esc(c.meta)}" placeholder="—" aria-label="% Meta · ${esc(c.nome)}"><input class="campo" data-cid-pct="google" data-i="${i}" inputmode="decimal" autocomplete="off" value="${esc(c.google)}" placeholder="—" aria-label="% Google · ${esc(c.nome)}"><button type="button" class="btn-sec cid-tirar" data-cid-tirar="${i}" aria-label="Tirar ${esc(c.nome)}" title="Tirar ${esc(c.nome)}">×</button></div>`).join("")}</div>` : `<span class="dica">Nenhuma cidade ainda.</span>`}
+    <div class="cid-add"><input class="campo" id="cidNova" maxlength="60" placeholder="Nome da cidade (ex.: Americana)" aria-label="Nova cidade"><button type="button" class="btn-sec" id="cidAdd">+ Adicionar cidade</button></div>
+    <div class="cid-soma" id="cidSoma">${cidSomaHTML()}</div>`;
+}
+function addCidade() {
+  const i = $("cidNova"), nome = i.value.trim().replace(/\s+/g, " ");
+  if (!nome) { i.focus(); return; }
+  if (form.cidades.some((c) => c.nome.trim().toLowerCase() === nome.toLowerCase())) { aviso(`${nome} já está na lista`); i.select(); return; }
+  form.cidades.push({ nome, meta: "", google: "" });
+  $("cidArea").innerHTML = cidadesFormHTML(); $("cidNova").focus();
+}
+// Lista para salvar: nomes únicos; % de cada plataforma vazio em todas ou somando 100% (vazios viram 0)
+function cidadesDoForm() {
+  const L = [], vistos = new Set();
+  for (const c of form.cidades) {
+    const nome = String(c.nome || "").trim().replace(/\s+/g, " ");
+    if (!nome) { if (!String(c.meta).trim() && !String(c.google).trim()) continue; throw new Error("Tem cidade sem nome na lista."); }
+    if (vistos.has(nome.toLowerCase())) throw new Error(`A cidade ${nome} está repetida.`);
+    vistos.add(nome.toLowerCase()); L.push({ nome, meta: lerPct(c.meta), google: lerPct(c.google) });
+  }
+  for (const p of ["meta", "google"]) {
+    const n = p === "meta" ? "Meta" : "Google", com = L.filter((c) => c[p] !== null);
+    if (!com.length) continue;
+    if (com.some((c) => !(c[p] >= 0 && c[p] <= 100))) throw new Error(`% do ${n} inválido: use números de 0 a 100.`);
+    const s = Math.round(com.reduce((a, c) => a + c[p], 0) * 100) / 100;
+    if (Math.abs(s - 100) >= 0.01) throw new Error(`Cidades: os % do ${n} somam ${fmtPct(s)}%. Precisam somar 100% (ou ficar todos vazios).`);
+    for (const c of L) c[p] = c[p] === null ? 0 : Math.round(c[p] * 100) / 100;
+  }
+  return L;
+}
+$("formMarca").addEventListener("click", (e) => {
+  if (!form) return;
+  if (e.target.id === "cidAdd") { addCidade(); return; }
+  const t = e.target.closest("[data-cid-tirar]");
+  if (t) { form.cidades.splice(+t.dataset.cidTirar, 1); $("cidArea").innerHTML = cidadesFormHTML(); $("cidNova").focus(); }
+});
+$("formMarca").addEventListener("input", (e) => {
+  if (!form) return;
+  const t = e.target;
+  if (t.dataset.cidNome != null) { form.cidades[+t.dataset.cidNome].nome = t.value; $("cidSoma").innerHTML = cidSomaHTML(); }
+  else if (t.dataset.cidPct) { form.cidades[+t.dataset.i][t.dataset.cidPct] = t.value; $("cidSoma").innerHTML = cidSomaHTML(); }
+});
+$("formMarca").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "cidNova") { e.preventDefault(); addCidade(); } });
 $("modal").addEventListener("click", (e) => { if (e.target === $("modal") || e.target.id === "cancelarForm") fecharForm(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("modal").hidden) fecharForm(); });
 function desenharLogoForm() {
@@ -1725,6 +1915,7 @@ $("formMarca").addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = e.target, erro = $("formErro");
   const m = { id: form.id_antigo || undefined, id_antigo: form.id_antigo || undefined, nome: f.nome.value.trim(), grupo: f.grupo.value.trim(), cor: f.cor.value.trim(), conversao: f.conversao.value.trim(), ativa: f.ativa.checked, logo: form.logo || "", logo_fundo: f.logoBranco.checked ? "branco" : "", campanhas: Object.fromEntries(["meta", "google"].map((p) => [p, TIPOS_CAMP.filter((t) => f[`tipo_${p}_${t.id}`]?.checked).map((t) => t.id)])) };
+  try { m.cidades = cidadesDoForm(); } catch (er) { erro.textContent = er.message; erro.hidden = false; $("cidArea")?.scrollIntoView({ block: "nearest" }); return; }
   const antigo = marcas.find((x) => x.id === form.id_antigo);
   $("salvarForm").disabled = true; erro.hidden = true;
   try {
