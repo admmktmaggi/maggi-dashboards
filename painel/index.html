@@ -87,6 +87,52 @@
   .sino-logo .m-sigla { width: 30px; height: 30px; font-size: 13px; border-radius: 8px; }
   .sino-item small i { display: inline-block; width: 8px; height: 8px; margin: 0 6px 1px 0; vertical-align: middle; }
   .sino-item small b { color: var(--texto); }
+  /* Verba da diretoria (23/12) */
+  .dir-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 14px; }
+  .dir-topo .dica { flex: 1 1 380px; margin: 0; }
+  .dir-mes { display: flex; align-items: center; gap: 10px; }
+  .dir-mes b { font-size: 18px; min-width: 190px; text-align: center; }
+  .dir-mes .btn-sec { width: 40px; padding: 0; font-size: 20px; }
+  .dir-alerta { background: #FFF6E0; border: 1px solid #F2C14E; color: #5C3D00; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 14px; }
+  .dir-alerta button { font: inherit; font-weight: 700; color: inherit; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+  .dir-tabela { background: var(--sup); border: 1px solid var(--linha); border-radius: 16px; overflow: hidden; }
+  .dir-lin { display: grid; grid-template-columns: minmax(170px, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) 110px; gap: 14px; align-items: start; padding: 14px 18px; border-top: 1px solid var(--linha); }
+  .dir-lin.dir-cab { border-top: 0; padding-top: 12px; padding-bottom: 12px; background: var(--sup2); font-size: 12px; font-weight: 700; color: var(--cinza); text-transform: uppercase; letter-spacing: .04em; }
+  .dir-lin.diverge { background: #FFFBF0; }
+  .dir-lin.foco { animation: dirFoco 2.6s ease-in-out; }
+  @keyframes dirFoco { 0%,100% { box-shadow: inset 0 0 0 0 rgba(20,115,230,0); } 20%,70% { box-shadow: inset 0 0 0 3px rgba(20,115,230,.55); } }
+  .dir-marca { display: flex; align-items: center; gap: 10px; min-height: 42px; }
+  .dir-marca .m-logo { width: 52px; height: 32px; padding: 4px 7px; border-radius: 8px; }
+  .dir-marca .m-sigla { width: 32px; height: 32px; font-size: 14px; border-radius: 8px; }
+  .dir-cel { display: grid; gap: 5px; min-width: 0; }
+  .dir-campo { display: flex; align-items: center; gap: 6px; }
+  .dir-campo span { color: var(--cinza); font-weight: 600; font-size: 14px; }
+  .dir-campo .campo { font-size: 16px; max-width: 190px; }
+  .dir-campo .campo.mudou { border-color: var(--acento); background: #EEF5FF; }
+  .dir-campo .campo.invalido { border-color: var(--ruim); }
+  .dir-st { font-size: 12.5px; color: var(--cinza); line-height: 1.35; }
+  .dir-st.ok { color: var(--bom); font-weight: 600; }
+  .dir-st.diverge { color: #8A5A00; }
+  .dir-st.erro { color: var(--ruim); }
+  .dir-st button { font: inherit; font-weight: 700; color: var(--acento); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+  .dir-sem { color: var(--cinza); font-size: 13px; padding-top: 11px; }
+  .dir-acao { display: flex; justify-content: flex-end; padding-top: 1px; }
+  .dir-acao .btn-sec:disabled, .dir-acao .btn-sec:disabled:hover { opacity: .45; cursor: default; border-color: var(--linha); color: var(--cinza); }
+  .dir-rodape { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+  .dir-rodape small { color: var(--cinza); font-size: 13.5px; } .dir-rodape small b { color: var(--texto); }
+  .dir-conf { margin-top: 14px; background: var(--sup); border: 1px solid var(--acento); border-radius: 16px; padding: 18px; display: grid; gap: 12px; box-shadow: 0 10px 30px rgba(16,24,40,.12); }
+  .dir-conf h3 { margin: 0; font-size: 16px; }
+  .dir-conf ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; max-height: 260px; overflow-y: auto; }
+  .dir-conf li.diverge { color: #8A5A00; }
+  .dir-conf .linha-senha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .dir-conf .botoes { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  @media (max-width: 760px) {
+    .dir-lin.dir-cab { display: none; }
+    .dir-lin { grid-template-columns: 1fr; gap: 10px; }
+    .dir-cel::before { content: attr(data-rot); font-size: 12px; font-weight: 700; color: var(--cinza); text-transform: uppercase; letter-spacing: .04em; }
+    .dir-acao { justify-content: stretch; } .dir-acao .btn-sec { width: 100%; }
+    .dir-mes b { min-width: 0; }
+  }
   @media (max-width: 560px) { .sino-lista { position: fixed; left: 12px; right: 12px; top: 64px; width: auto; } }
   .topo-tit b { font-size: 18px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .topo-tit small { color: var(--cinza); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -491,6 +537,7 @@
     <div class="lat-topo"><img class="lat-logo" src="logo.png" alt="Empresas Maggi" onerror="this.remove()"><span class="lat-sub nomePainel">Painel de Performance</span></div>
     <nav class="lat-nav" aria-label="Menu principal">
       <button type="button" class="lat-item" data-ir="inicio" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="lat-rot">Visão geral</span></button>
+      <button type="button" class="lat-item" data-ir="diretoria"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 10h18"/><path d="m8.5 15 2 2 4-4"/></svg><span class="lat-rot">Verba da diretoria</span><span class="lat-badge" id="latDirN" hidden></span></button>
       <button type="button" class="lat-item" id="latClientes" aria-expanded="true" aria-controls="latClientesBox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="lat-rot">Clientes</span><span class="lat-cont" id="latCont"></span><span class="lat-seta" aria-hidden="true"></span></button>
       <div class="lat-clientes" id="latClientesBox">
         <select class="lat-sel" id="latFiltro" aria-label="Quais clientes mostrar"><option value="ativas">Ativos</option><option value="todas">Todos</option><option value="fora">Fora do painel</option></select>
@@ -551,6 +598,9 @@
       <div class="dash-moldura" id="moldura"><iframe id="dash" title="Dash da marca" loading="lazy"></iframe></div>
       <div id="leads" hidden></div>
     </section>
+
+    <!-- Verba aprovada pela diretoria (23/12) -->
+    <section id="telaDiretoria" hidden></section>
 
     <!-- Cadastro das marcas -->
     <section id="telaMarcas" hidden>
@@ -924,7 +974,7 @@ function pendencias(m, ps = platsDe(m)) {
     const g = GEST[`${m.id}:${p}`];
     if (!g?.ok) continue;
     for (const a of g.dados.alertas || []) {
-      const acao = a.id === "verba_definir" ? "verba" : a.id.startsWith("saldo") ? (g.dados.saldo?.manual ? "saldo" : "pagar") : "abrir";
+      const acao = a.id === "verba_diretoria" ? "diretoria" : a.id === "verba_definir" ? "verba" : a.id.startsWith("saldo") ? (g.dados.saldo?.manual ? "saldo" : "pagar") : "abrir";
       L.push({ ...a, p, acao, rotulo: `${pagas.length > 1 ? `${p === "google" ? "Google" : "Meta"}: ` : ""}${a.texto}` });
     }
   }
@@ -970,6 +1020,7 @@ function acaoGestao(el) {
   const g = GEST[`${m.id}:${p}`];
   if (el.dataset.acao === "abrir") return abrirMarca(m.id, p);
   if (el.dataset.acao === "pagar") { if (g?.dados?.saldo?.cobranca) window.open(g.dados.saldo.cobranca, "_blank", "noopener"); return; }
+  if (el.dataset.acao === "diretoria") return irDiretoria(m.id, p);
   if (el.dataset.acao === "verba") return janelaVerba(m, p, g?.dados);
   if (el.dataset.acao === "saldo") return janelaSaldo(m, p, g?.dados);
 }
@@ -1067,6 +1118,9 @@ function desenharLateral() {
   // Aba do navegador: o número só aparece quando há pendência de verdade (verba, saldo), não pelo status do período
   const nPend = ativas().reduce((s, m) => s + pendencias(m).length, 0);
   document.title = `${nPend ? `(${nPend}) ` : ""}${CONFIG.nome} · Maggi`;
+  // Menu "Verba da diretoria": quantas verbas do dash estão diferentes da aprovada (mês atual)
+  const nDir = ativas().reduce((s, m) => s + pendencias(m).filter((a) => a.id === "verba_diretoria").length, 0);
+  if ($("latDirN")) { $("latDirN").hidden = !nDir; $("latDirN").textContent = nDir; $("latDirN").title = `${nDir} divergência${nDir === 1 ? "" : "s"} com a diretoria`; }
   if (!$("latLista")) return;
   const lista = marcas.filter((m) => filtroLat === "todas" || (filtroLat === "ativas" ? m.ativa : !m.ativa));
   $("latCont").textContent = lista.length || "";
@@ -1190,7 +1244,7 @@ $("formMarca").addEventListener("keydown", (e) => {
 let tela = "inicio", atual = null, platAtual = null;
 function mostrar(t) {
   tela = t;
-  $("telaInicio").hidden = t !== "inicio"; $("telaMarca").hidden = t !== "marca"; $("telaMarcas").hidden = t !== "marcas";
+  $("telaInicio").hidden = t !== "inicio"; $("telaMarca").hidden = t !== "marca"; $("telaMarcas").hidden = t !== "marcas"; $("telaDiretoria").hidden = t !== "diretoria";
   $("voltar").hidden = t !== "marca";
   document.querySelectorAll("[data-ir]").forEach((b) => b.toggleAttribute("aria-current", b.dataset.ir === t));
   document.querySelectorAll("[data-ir]").forEach((b) => b.dataset.ir === t && b.setAttribute("aria-current", "page"));
@@ -1198,6 +1252,189 @@ function mostrar(t) {
   desenharSino();
   window.scrollTo(0, 0);
 }
+/* ---------- Verba da diretoria (23/12) ----------
+   A diretoria preenche a verba aprovada de cada marca ativa (Meta e Google), por mês, e aplica.
+   Dash sem verba recebe o valor; dash com outro valor mantém o dele e fica o aviso de divergência (aqui e na Visão geral). */
+const DIR = { mes: null, dados: {}, rascunho: {}, foco: null, conf: null, aplicando: false };
+const mesAtualISO = () => hojeISO().slice(0, 7);
+const somaMes = (mes, n) => { const [a, m] = mes.split("-").map(Number); return new Date(Date.UTC(a, m - 1 + n, 1)).toISOString().slice(0, 7); };
+const nomeMesAno = (mes) => { const n = MESES[+mes.slice(5, 7) - 1]; return `${n[0].toUpperCase()}${n.slice(1)} de ${mes.slice(0, 4)}`; };
+const fmtValor = (v) => (v == null ? "" : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+const dirIgual = (a, b) => a != null && b != null && Math.abs(a - b) < 0.005;
+function irDiretoria(focoMarca, focoPlat) {
+  mostrar("diretoria"); $("titulo").textContent = "Verba da diretoria"; $("subtitulo").textContent = "Verba aprovada de cada marca, por mês";
+  history.replaceState(null, "", "#diretoria");
+  if (focoMarca) DIR.mes = mesAtualISO(); // o aviso de divergência é do mês atual
+  DIR.mes = DIR.mes || mesAtualISO(); DIR.foco = focoMarca ? { m: focoMarca, p: focoPlat } : null; DIR.conf = null;
+  desenharDiretoria(); carregarDiretoria().then(() => { DIR.foco = null; });
+}
+async function carregarDiretoria() {
+  const mes = DIR.mes, D = (DIR.dados[mes] = DIR.dados[mes] || {});
+  await Promise.all(ativas().flatMap((m) => ["meta", "google"].filter((p) => m[p]).map(async (p) => {
+    const k = `${m.id}:${p}`, base = apiDash(m, p);
+    if (!base || !m[p]?.codigo) { D[k] = { erro: "dash sem endereço" }; return; }
+    try {
+      const r = await fetch(`${base}/gestao/diretoria?${new URLSearchParams({ cliente: m[p].codigo, mes })}`, { cache: "no-store" });
+      const j = await r.json().catch(() => ({}));
+      D[k] = r.ok && !j.erro ? j : { erro: j.erro || `Erro ${r.status}` };
+    } catch (e) { D[k] = { erro: String(e.message || e) }; }
+  })));
+  if (tela === "diretoria" && DIR.mes === mes) desenharDiretoria();
+}
+// O que a diretoria digitou e ainda não aplicou (vale enquanto a página está aberta)
+function dirValor(k) {
+  const R = DIR.rascunho[DIR.mes] || {}, d = (DIR.dados[DIR.mes] || {})[k];
+  return k in R ? R[k] : fmtValor(d?.diretoria?.valor);
+}
+function dirMudancas(soMarca) {
+  const D = DIR.dados[DIR.mes] || {}, R = DIR.rascunho[DIR.mes] || {}, L = [];
+  for (const m of ativas()) {
+    if (soMarca && m.id !== soMarca) continue;
+    for (const p of ["meta", "google"]) {
+      const k = `${m.id}:${p}`, d = D[k];
+      if (!m[p] || !(k in R) || !d || d.erro) continue;
+      const txt = String(R[k]).trim(), v = txt ? lerValor(txt) : 0, salvo = d.diretoria?.valor ?? null;
+      if (txt && !(v > 0)) { L.push({ m, p, k, invalido: true }); continue; }
+      if (dirIgual(v, salvo) || (!v && !salvo)) continue;
+      const dash = d.dash, efeito = !v ? "tira a aprovação (o dash fica como está)" : !dash ? "preenche o dash"
+        : dirIgual(dash, v) ? "já é igual ao dash" : dirIgual(dash, salvo) ? `atualiza o dash (era ${fBRL.format(dash)})` : `o dash mantém ${fBRL.format(dash)} e fica o aviso de divergência`;
+      L.push({ m, p, k, v, efeito, diverge: !!(v && dash && !dirIgual(dash, v) && !dirIgual(dash, salvo)) });
+    }
+  }
+  return L;
+}
+function dirCelula(m, p) {
+  const plat = p === "meta" ? "Meta" : "Google";
+  if (!m[p]) return `<div class="dir-cel" data-rot="${plat}"><div class="dir-sem">Não ligado nesta marca</div></div>`;
+  const k = `${m.id}:${p}`, d = (DIR.dados[DIR.mes] || {})[k];
+  let st;
+  if (!d) st = `<small class="dir-st">Lendo…</small>`;
+  else if (d.erro) st = `<small class="dir-st erro" title="${esc(d.erro)}">Não consegui ler agora</small>`;
+  else if (d.diverge) st = `<small class="dir-st diverge">No dash: <b>${fBRL.format(d.dash)}</b> · diferente da aprovada · <button type="button" data-dir-usar="${esc(k)}">Usar o aprovado no dash</button></small>`;
+  else if (d.diretoria?.valor && d.dash) st = `<small class="dir-st ok">✓ Igual no dash</small>`;
+  else if (d.dash) st = `<small class="dir-st">No dash: ${fBRL.format(d.dash)} · ainda sem aprovação</small>`;
+  else st = `<small class="dir-st">Dash ainda sem verba</small>`;
+  return `<div class="dir-cel" data-rot="${plat}"><div class="dir-campo"><span>R$</span><input class="campo" inputmode="decimal" autocomplete="off" data-dir-k="${esc(k)}" value="${esc(dirValor(k))}" placeholder="0,00" aria-label="Verba aprovada ${plat} · ${esc(m.nome)}"></div>${st}</div>`;
+}
+function desenharDiretoria() {
+  const box = $("telaDiretoria"); if (!box || tela !== "diretoria") return;
+  const mes = DIR.mes, D = DIR.dados[mes] || {}, lista = ativas(), atualM = mes === mesAtualISO();
+  const diverg = lista.flatMap((m) => ["meta", "google"].filter((p) => m[p] && D[`${m.id}:${p}`]?.diverge).map((p) => ({ m, p })));
+  const total = (p) => lista.reduce((s, m) => s + (m[p] ? D[`${m.id}:${p}`]?.diretoria?.valor || 0 : 0), 0);
+  const nMud = dirMudancas().length, ae = document.activeElement;
+  const ativo = ae?.dataset?.dirK && box.contains(ae) ? { k: ae.dataset.dirK, ini: ae.selectionStart, fim: ae.selectionEnd } : null;
+  box.innerHTML = `
+    <div class="dir-topo">
+      <div class="dir-mes"><button type="button" class="btn-sec" data-dir-mes="-1" aria-label="Mês anterior">‹</button><b>${nomeMesAno(mes)}</b><button type="button" class="btn-sec" data-dir-mes="1" aria-label="Próximo mês">›</button>${atualM ? "" : `<button type="button" class="btn-sec" data-dir-mes="0">Mês atual</button>`}</div>
+      <p class="dica">Digite a verba aprovada de cada marca e aplique. Dash sem verba recebe o valor na hora; dash com outro valor mantém o dele e aparece o aviso de divergência aqui e na Visão geral.</p>
+    </div>
+    ${diverg.length ? `<div class="dir-alerta" role="status">⚠️ <b>${diverg.length} divergência${diverg.length > 1 ? "s" : ""}</b> entre a verba aprovada e a do dash: ${diverg.map(({ m, p }) => `<button type="button" data-dir-ir="${esc(m.id)}:${p}">${esc(m.nome)} · ${p === "meta" ? "Meta" : "Google"}</button>`).join(" · ")}</div>` : ""}
+    <div class="dir-tabela" role="table" aria-label="Verba aprovada por marca">
+      <div class="dir-lin dir-cab" role="row"><span>Marca</span><span>Meta Ads</span><span>Google Ads</span><span></span></div>
+      ${lista.length ? lista.map((m) => {
+        const dv = ["meta", "google"].some((p) => m[p] && D[`${m.id}:${p}`]?.diverge), mud = dirMudancas(m.id).length;
+        return `<div class="dir-lin${dv ? " diverge" : ""}" role="row" data-dir-marca="${esc(m.id)}">
+          <div class="dir-marca">${quadroLogo(m)}<b>${esc(m.nome)}</b></div>
+          ${dirCelula(m, "meta")}${dirCelula(m, "google")}
+          <div class="dir-acao"><button type="button" class="btn-sec" data-dir-aplicar="${esc(m.id)}"${mud ? "" : " disabled"}>Aplicar</button></div>
+        </div>`;
+      }).join("") : `<div class="vazio">Nenhuma marca ativa no painel.</div>`}
+    </div>
+    <div class="dir-rodape">
+      <small>Aprovado em ${MESES[+mes.slice(5, 7) - 1]}: Meta <b>${fBRL.format(total("meta"))}</b> · Google <b>${fBRL.format(total("google"))}</b> · Total <b>${fBRL.format(total("meta") + total("google"))}</b></small>
+      <button type="button" class="btn" id="dirAplicarTudo"${nMud ? "" : " disabled"}>Validar e aplicar o mês${nMud ? ` (${nMud})` : ""}</button>
+    </div>
+    <div id="dirConf"></div>`;
+  desenharConfDir();
+  if (DIR.foco) {
+    const lin = box.querySelector(`[data-dir-marca="${CSS.escape(DIR.foco.m)}"]`);
+    if (lin) { lin.scrollIntoView({ block: "center" }); lin.classList.add("foco"); lin.querySelector(`[data-dir-k="${CSS.escape(`${DIR.foco.m}:${DIR.foco.p || "meta"}`)}"]`)?.focus({ preventScroll: true }); }
+  } else if (ativo) {
+    // redesenho no meio da digitação: devolve o cursor ao campo
+    const i = box.querySelector(`[data-dir-k="${CSS.escape(ativo.k)}"]`);
+    if (i) { i.focus({ preventScroll: true }); try { i.setSelectionRange(ativo.ini, ativo.fim); } catch {} }
+  }
+}
+// Confirmação antes de aplicar: o que vai acontecer com cada valor
+function desenharConfDir() {
+  const c = DIR.conf, el = $("dirConf"); if (!el) return;
+  if (!c) { el.innerHTML = ""; return; }
+  const pedeSenha = !senhaEquipe.ler();
+  el.innerHTML = `<div class="dir-conf" role="dialog" aria-label="Confirmar">
+    <h3>${c.tipo === "usar" ? "Usar a verba aprovada no dash" : `Validar e aplicar · ${nomeMesAno(DIR.mes)}`}</h3>
+    <ul>${c.itens.map((x) => `<li class="${x.diverge ? "diverge" : ""}"><b>${esc(x.m.nome)} · ${x.p === "meta" ? "Meta" : "Google"}</b>: ${c.tipo === "usar" ? `o dash passa a usar ${fBRL.format(x.v)}` : `${x.v ? fBRL.format(x.v) : "sem valor"} → ${x.efeito}`}</li>`).join("")}</ul>
+    ${pedeSenha ? `<label class="rot">Senha da equipe (pedida só na primeira vez neste navegador)<span class="linha-senha"><input class="campo" type="password" id="dirSenha" autocomplete="off"></span></label>` : ""}
+    <p class="erro" id="dirErro"${c.erro ? "" : " hidden"}>${esc(c.erro || "")}</p>
+    <div class="botoes"><button type="button" class="btn-sec" data-dir-conf="voltar"${DIR.aplicando ? " disabled" : ""}>Voltar</button><button type="button" class="btn" data-dir-conf="ok"${DIR.aplicando ? " disabled" : ""}>${DIR.aplicando ? DIR.aplicando : c.tipo === "usar" ? "Usar no dash" : "Confirmar e aplicar"}</button></div>
+  </div>`;
+  el.scrollIntoView({ block: "nearest" });
+  if (pedeSenha) $("dirSenha")?.focus({ preventScroll: true });
+}
+async function executarConfDir() {
+  const c = DIR.conf; if (!c || DIR.aplicando) return;
+  const s = $("dirSenha")?.value.trim(); if (s) senhaEquipe.gravar(s);
+  if (!senhaEquipe.ler()) { c.erro = "Digite a senha da equipe."; desenharConfDir(); return; }
+  const mes = DIR.mes, feitos = [], cont = {};
+  try {
+    for (const [i, x] of c.itens.entries()) {
+      DIR.aplicando = `Aplicando ${i + 1} de ${c.itens.length}…`; desenharConfDir();
+      const j = await postGestao(x.m, x.p, "/gestao/diretoria", c.tipo === "usar" ? { mes, usar: true } : { mes, valor: x.v || 0 });
+      feitos.push(x); cont[j.resultado] = (cont[j.resultado] || 0) + 1;
+      if (DIR.rascunho[mes]) delete DIR.rascunho[mes][x.k];
+    }
+    DIR.conf = null;
+    const partes = [["preenchido", "preenchido no dash"], ["atualizado", "atualizado no dash"], ["igual", "já igual"], ["diverge", "com divergência"], ["usado", "dash corrigido"], ["removido", "aprovação retirada"]].filter(([k]) => cont[k]).map(([k, t]) => `${cont[k]} ${t}`);
+    aviso(`Verba aplicada: ${partes.join(" · ")}`);
+  } catch (er) {
+    if (er.senha) senhaEquipe.gravar("");
+    // o que já foi aplicado sai da lista; fica o resto, com o motivo
+    c.itens = c.itens.filter((x) => !feitos.includes(x));
+    c.erro = er.senha ? "Senha da equipe incorreta. Digite de novo." : `Não consegui aplicar: ${er.message}${feitos.length ? ` (${feitos.length} já aplicado${feitos.length > 1 ? "s" : ""}; falta o que está na lista)` : ""}`;
+    DIR.aplicando = false;
+  } finally {
+    DIR.aplicando = false;
+    // Relê esta seção e os avisos das marcas mexidas (sininho, card e menu)
+    await carregarDiretoria();
+    if (mes === mesAtualISO()) await Promise.all(feitos.map((x) => buscarGestao(x.m, x.p)));
+    if (tela === "diretoria") desenharDiretoria();
+  }
+}
+function atualizarBotoesDir() {
+  const n = dirMudancas().length, b = $("dirAplicarTudo");
+  if (b) { b.disabled = !n; b.textContent = `Validar e aplicar o mês${n ? ` (${n})` : ""}`; }
+  document.querySelectorAll("[data-dir-aplicar]").forEach((x) => (x.disabled = !dirMudancas(x.dataset.dirAplicar).length));
+  document.querySelectorAll("[data-dir-k]").forEach((i) => {
+    const R = DIR.rascunho[DIR.mes] || {}, k = i.dataset.dirK, d = (DIR.dados[DIR.mes] || {})[k], txt = k in R ? String(R[k]).trim() : null;
+    const v = txt ? lerValor(txt) : 0;
+    i.classList.toggle("invalido", !!txt && !(v > 0));
+    i.classList.toggle("mudou", txt !== null && !dirIgual(v, d?.diretoria?.valor ?? null) && !(!v && !d?.diretoria?.valor));
+  });
+}
+$("telaDiretoria").addEventListener("input", (e) => {
+  const i = e.target.closest("[data-dir-k]"); if (!i) return;
+  (DIR.rascunho[DIR.mes] = DIR.rascunho[DIR.mes] || {})[i.dataset.dirK] = i.value;
+  atualizarBotoesDir();
+});
+$("telaDiretoria").addEventListener("click", (e) => {
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.dirMes != null) { const n = +t.dataset.dirMes; DIR.mes = n ? somaMes(DIR.mes, n) : mesAtualISO(); DIR.conf = null; desenharDiretoria(); carregarDiretoria(); return; }
+  if (t.dataset.dirIr) { const [m, p] = t.dataset.dirIr.split(":"); DIR.foco = { m, p }; desenharDiretoria(); DIR.foco = null; return; }
+  if (t.id === "dirAplicarTudo" || t.dataset.dirAplicar) {
+    const L = dirMudancas(t.dataset.dirAplicar || null);
+    if (L.some((x) => x.invalido)) return aviso("Tem valor que não entendi. Use o formato 15.000,00.");
+    if (L.length) { DIR.conf = { tipo: "aplicar", itens: L }; desenharConfDir(); }
+    return;
+  }
+  if (t.dataset.dirUsar) {
+    const k = t.dataset.dirUsar, [id, p] = k.split(":"), m = marcas.find((x) => x.id === id), d = (DIR.dados[DIR.mes] || {})[k];
+    if (m && d?.diretoria?.valor) { DIR.conf = { tipo: "usar", itens: [{ m, p, k, v: d.diretoria.valor }] }; desenharConfDir(); }
+    return;
+  }
+  if (t.dataset.dirConf === "voltar") { DIR.conf = null; desenharConfDir(); return; }
+  if (t.dataset.dirConf === "ok") executarConfDir();
+});
+$("telaDiretoria").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "dirSenha") executarConfDir(); });
+
 function irInicio() {
   mostrar("inicio"); $("titulo").textContent = "Visão geral"; $("subtitulo").textContent = CONFIG.nome;
   history.replaceState(null, "", location.pathname);
@@ -1285,6 +1522,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("sinoL
 $("sinoLista").addEventListener("click", (e) => {
   const b = e.target.closest("[data-sino]"); if (!b) return;
   e.stopPropagation(); const a = SINO[+b.dataset.sino]; fecharSino(); if (!a) return;
+  if (a.id === "verba_diretoria") return irDiretoria(a.m.id, a.p); // divergência com a diretoria: abre a seção da diretoria na marca
   if (tela !== "marca" || atual !== a.m) abrirMarca(a.m.id, a.p); // Visão geral: abre a marca na plataforma do aviso
   irParaAlerta(a);
 });
@@ -1326,7 +1564,7 @@ window.addEventListener("message", (e) => {
   if (platAtual === "google" || platAtual === "meta") buscarGestao(atual, platAtual);
 });
 $("voltar").addEventListener("click", irInicio);
-document.querySelectorAll("[data-ir]").forEach((b) => b.addEventListener("click", () => (b.dataset.ir === "marcas" ? irMarcas() : irInicio())));
+document.querySelectorAll("[data-ir]").forEach((b) => b.addEventListener("click", () => (b.dataset.ir === "marcas" ? irMarcas() : b.dataset.ir === "diretoria" ? irDiretoria() : irInicio())));
 
 /* ---------- Cadastro das marcas ---------- */
 function desenharMarcas() {
@@ -1770,6 +2008,7 @@ async function iniciar() {
   [...$("fPlat").options].forEach((o) => (o.hidden = o.value !== "todas" && !marcas.some((m) => m[o.value])));
   const h = decodeURIComponent(location.hash.slice(1));
   if (h === "marcas") return irMarcas();
+  if (h === "diretoria") return irDiretoria();
   if (h.startsWith("marca/")) { const [, id, p] = h.split("/"); return abrirMarca(id, p); }
   irInicio();
 }
