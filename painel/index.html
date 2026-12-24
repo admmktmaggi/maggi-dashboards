@@ -314,6 +314,15 @@
   .bloco b { display: block; font-size: 26px; font-weight: 800; letter-spacing: -.02em; margin-top: 4px; overflow-wrap: anywhere; }
   .bloco small { display: block; color: var(--cinza); font-size: 12.5px; margin-top: 2px; }
   .nota { color: var(--cinza); font-size: 13px; margin: 6px 2px 18px; }
+  /* Sites dos anúncios (24/12): linha simples na Visão geral */
+  .nota-linha { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin: 6px 2px 18px; }
+  .nota-linha .nota { margin: 0; }
+  .sites-geral { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border: 1px solid #BFE8CF; border-radius: 999px; background: #F0FAF4; color: #14532D; font: inherit; font-size: 12.5px; line-height: 1.35; cursor: default; }
+  .sites-geral[hidden] { display: none; }
+  .sites-geral.fora { border-color: #F5C2BC; background: #FFF2F0; color: #8A1C12; cursor: pointer; }
+  .sites-geral.fora:hover { background: #FFE6E2; }
+  .sites-geral.neutro { border-color: var(--linha); background: #F6F8FB; color: var(--cinza); }
+  .sites-geral b { font-weight: 700; }
 
   /* Cards das marcas */
   .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 14px; }
@@ -765,7 +774,7 @@
         <div class="acoes"><div class="vista" role="group" aria-label="Como ver as marcas"><button type="button" data-vista="cards" aria-pressed="true">▦ Cards</button><button type="button" data-vista="lista" aria-pressed="false">☰ Lista</button></div><span class="atualizado" id="atualizadoEm"></span><button class="btn-sec" type="button" id="atualizar">↻ Atualizar</button></div>
       </div>
       <div class="resumo" id="resumo"></div>
-      <p class="nota" id="notaPeriodo"></p>
+      <div class="nota-linha"><p class="nota" id="notaPeriodo"></p><button type="button" class="sites-geral" id="sitesGeral" hidden></button></div>
       <div class="grade" id="grade"></div>
     </section>
 
@@ -1025,6 +1034,37 @@ function estadoMarca(m) {
   const st = platsDe(m).map((p) => (cache[periodo] || {})[`${m.id}:${p}`]?.status[0]).filter(Boolean);
   return st.includes("er") ? "er" : st.includes("at") ? "at" : st.length ? "ok" : "";
 }
+// Sites dos anúncios (24/12): o worker de cada dash abre as páginas dos anúncios ativos todo dia às 7h30.
+// Linha simples na Visão geral, juntando Meta e Google de todas as marcas ativas (página repetida conta uma vez).
+function quandoSites(iso) {
+  const d = new Date(iso), sp = (x) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(x);
+  const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "numeric", minute: "2-digit" }).format(d).replace(":", "h");
+  const dia = sp(d);
+  return dia === sp(new Date()) ? `hoje às ${hora}` : dia === sp(new Date(Date.now() - 864e5)) ? `ontem às ${hora}` : `em ${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
+}
+function desenharSitesGeral() {
+  const el = $("sitesGeral"); if (!el) return;
+  const todas = new Set(), ok = new Set(), fora = new Set(); let ultima = "", alguma = false;
+  for (const m of ativas()) for (const p of ["meta", "google"]) {
+    const st = m[p] && GEST[`${m.id}:${p}`]?.ok ? GEST[`${m.id}:${p}`].dados.sites : null;
+    if (!st?.em) continue;
+    alguma = true;
+    if (st.em > ultima) ultima = st.em;
+    (st.urls || []).forEach((u) => todas.add(u)); (st.ok || []).forEach((u) => ok.add(u)); (st.fora || []).forEach((f) => fora.add(f.url));
+  }
+  if (!alguma) { el.hidden = true; return; }
+  for (const u of fora) ok.delete(u);
+  const n = todas.size, semV = n - ok.size - fora.size, quando = quandoSites(ultima);
+  const resto = semV > 0 ? ` · ${semV} não deu para verificar` : "";
+  let cls = "", html;
+  if (!n) { cls = "neutro"; html = `Sites dos anúncios: nenhum anúncio ativo leva para site · ${quando}`; }
+  else if (fora.size) { cls = "fora"; html = `⚠ <b>${fora.size === 1 ? "1 site fora do ar" : `${fora.size} sites fora do ar`}</b> · ${ok.size} de ${n} no ar${resto} · ${quando}`; }
+  else html = `✓ Sites dos anúncios: <b>${ok.size} de ${n} no ar</b>${resto} · verificados ${quando}`;
+  el.className = `sites-geral${cls ? ` ${cls}` : ""}`;
+  el.innerHTML = html;
+  el.title = fora.size ? "Clique para ver no sininho quais páginas não abriram" : `Todo dia às 7h30 o painel abre as páginas para onde os anúncios ativos (Meta e Google) levam.${semV > 0 ? " Algumas recusam robôs e não deu para verificar." : ""}`;
+  el.hidden = false;
+}
 function desenharInicio() {
   desenharLateral();
   if (tela !== "inicio") return;
@@ -1043,6 +1083,7 @@ function desenharInicio() {
     <div class="bloco"><span>Custo por conversão</span><b class="num">${conv ? fBRL.format(inv / conv) : "—"}</b><small>média geral</small></div>
     <div class="bloco${alerta ? " atencao" : ""}"><span>Pedem atenção</span><b class="num">${alerta}</b><small>${lista.length} marca${lista.length === 1 ? "" : "s"} no painel${alerta ? "" : " · tudo em dia"}</small></div>`;
   $("notaPeriodo").textContent = `${PERIODOS[periodo].desc} (${dataBR(jan.atual[0])}${jan.atual[0] !== jan.atual[1] ? ` a ${dataBR(jan.atual[1])}` : ""})${faltam ? ` · buscando ${faltam} dash${faltam > 1 ? "es" : ""}…` : ""}`;
+  desenharSitesGeral();
   if (!marcas.length) { $("grade").innerHTML = `<div class="vazio">Nenhuma marca cadastrada ainda. Vá em <b>Marcas</b> e clique em <b>+ Nova marca</b>.</div>`; return; }
   if (!lista.length) { $("grade").innerHTML = `<div class="vazio">Nenhuma marca com esse filtro.</div>`; return; }
   // Lista: uma coluna por plataforma (Meta | Google | Instagram), alinhada entre as marcas
@@ -1063,6 +1104,7 @@ function desenharInicio() {
     </article>`;
   }).join("");
 }
+$("sitesGeral").addEventListener("click", (e) => { if (!$("sitesGeral").classList.contains("fora")) return; e.stopPropagation(); $("sino")?.click(); });
 $("grade").addEventListener("click", (e) => {
   const ac = e.target.closest("[data-acao]");
   if (ac) { if (ac.dataset.acao !== "link") { e.preventDefault(); acaoGestao(ac); } return; }
@@ -1194,7 +1236,7 @@ function pendencias(m, ps = platsDe(m)) {
     const g = GEST[`${m.id}:${p}`];
     if (!g?.ok) continue;
     for (const a of g.dados.alertas || []) {
-      const acao = a.id === "verba_diretoria" ? "dashverba" : a.id === "verba_definir" ? "verba" : a.id.startsWith("saldo") ? (g.dados.saldo?.manual ? "saldo" : "pagar") : "abrir";
+      const acao = a.id === "verba_diretoria" ? "dashverba" : a.id === "site_fora" ? "dashsite" : a.id === "verba_definir" ? "verba" : a.id.startsWith("saldo") ? (g.dados.saldo?.manual ? "saldo" : "pagar") : "abrir";
       L.push({ ...a, p, acao, rotulo: `${pagas.length > 1 ? `${p === "google" ? "Google" : "Meta"}: ` : ""}${a.texto}`, previa: a.id.startsWith("saldo") ? previaSaldo(p, g) : "" });
     }
   }
@@ -1241,6 +1283,7 @@ function acaoGestao(el) {
   if (el.dataset.acao === "abrir") return abrirMarca(m.id, p);
   if (el.dataset.acao === "pagar") { if (g?.dados?.saldo?.cobranca) window.open(g.dados.saldo.cobranca, "_blank", "noopener"); return; }
   if (el.dataset.acao === "diretoria") return irDiretoria(m.id, p);
+  if (el.dataset.acao === "dashsite") { abrirMarca(m.id, p); return irParaAlerta({ id: "site_fora", p }); } // site fora do ar: abre o dash no aviso do topo
   if (el.dataset.acao === "dashverba") { abrirMarca(m.id, p); return irParaAlerta({ id: "verba_diretoria", p }); } // divergência com a diretoria: abre o dash no bloco da verba
   if (el.dataset.acao === "verba") return janelaVerba(m, p, g?.dados);
   if (el.dataset.acao === "saldo") return janelaSaldo(m, p, g?.dados);
@@ -2217,7 +2260,7 @@ async function irParaAlerta(a) {
   if (!a || !atual) return;
   const m = atual, cfg = m[a.p]; if (!cfg?.url) return;
   if (platAtual !== a.p) { platAtual = a.p; abrirDash(); }
-  const alvo = a.id.startsWith("saldo") ? "#cSaldo" : "#blocoVerba";
+  const alvo = a.id.startsWith("saldo") ? "#cSaldo" : a.id === "site_fora" ? "#sitesAviso" : "#blocoVerba";
   const mesmoDash = (doc) => { try { const u1 = new URL(cfg.url, location.href), u2 = new URL(doc.URL); return u1.pathname === u2.pathname && (u1.searchParams.get("c") || "") === (u2.searchParams.get("c") || ""); } catch { return false; } };
   for (let i = 0; i < 120 && atual === m && platAtual === a.p; i++) {
     let doc = null; try { doc = $("dash")?.contentDocument; } catch { doc = null; }
