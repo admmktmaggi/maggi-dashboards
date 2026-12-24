@@ -466,6 +466,21 @@
     .faixas { grid-template-columns: repeat(2, 1fr); }
   }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  /* Sites dos anúncios (24/12): verificação diária às 7h30, aviso geral no topo do dash */
+  .sites-aviso { display: block; margin: 0 0 18px; padding: 10px 14px; border: 1px solid #BFE8CF; border-radius: 12px; background: #F0FAF4; color: #14532D; font-size: 13.5px; line-height: 1.45; }
+  .sites-aviso[hidden] { display: none; }
+  .sites-aviso.fora { border-color: #F5C2BC; background: #FFF2F0; color: #8A1C12; }
+  .sites-aviso.neutro { border-color: #E1E6EE; background: #F6F8FB; color: #4B5563; }
+  .sites-aviso .sa-ic { font-weight: 800; margin-right: 6px; }
+  .sites-aviso .sa-tit { font-weight: 700; }
+  .sites-aviso .sa-mais { opacity: .8; }
+  .sites-aviso details { margin-top: 4px; }
+  .sites-aviso summary { display: inline-flex; gap: 4px; cursor: pointer; font-family: inherit; font-size: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+  .sites-aviso summary::after { color: inherit; font-size: inherit; text-decoration: none; }
+  .sites-aviso ul { margin: 6px 0 0; padding-left: 18px; }
+  .sites-aviso li { margin: 3px 0; overflow-wrap: anywhere; }
+  .sites-aviso li a { color: inherit; }
+  .sites-aviso li small { opacity: .8; }
   /* Dentro do painel da agência (?painel=1): sem o topo com logo */
   html.no-painel .topo { display: none; }
   html.no-painel .pagina { padding: 18px 28px 40px; max-width: 1680px; }
@@ -662,6 +677,9 @@
     </a>
     <div class="atualizado" id="atualizado"><span class="ponto"></span>Carregando dados…</div>
   </header>
+
+  <!-- Sites dos anúncios: verificação diária às 7h30 (aviso geral) -->
+  <div class="sites-aviso" id="sitesAviso" role="status" hidden></div>
 
   <section class="saudacao">
     <div class="ola-bloco">
@@ -2627,6 +2645,7 @@ function demoGestaoResp(rota, c = {}) {
   const d = demoGestao;
   if (rota === "/gestao/verba") { if (c.valor != null) { d.verba = +c.valor || null; if ("fim" in c) d.fim = c.fim || null; } return { valor: d.verba, fim: d.verba ? d.fim || null : null }; }
   if (rota === "/gestao/marcas") { if (c.data) d.marcas.push({ id: Date.now(), data: c.data, categorias: c.categorias || ["Outro"], campanha: c.campanha || "", descricao: c.descricao || "" }); return d.marcas; }
+  if (rota === "/gestao/sites") return { dia: "", em: new Date(Date.now() - 36e5).toISOString(), urls: [{ url: "https://www.empresaexemplo.com.br", ok: true, status: 200, ms: 820, campanhas: ["Pesquisa"] }, { url: "https://www.empresaexemplo.com.br/implantes", ok: true, status: 200, ms: 1130, campanhas: ["Implantes"] }], total: 2, no_ar: 2, fora: 0, protecao: 0, sem_verificar: 0 };
   if (rota === "/gestao/marcas/apagar") { d.marcas = d.marcas.filter((m) => m.id !== c.id); return d.marcas; }
   if (rota === "/gestao/contatos") { if (c.data) d.contatos.unshift({ id: Date.now(), ...c }); return { ok: true, lista: d.contatos }; }
   if (rota === "/gestao/contatos/apagar") { d.contatos = d.contatos.filter((x) => x.id !== c.id); return { ok: true }; }
@@ -2870,6 +2889,42 @@ function iniciarGestao() {
   $("gMarcar").hidden = false;
   carregarVerba();
   carregarMarcas();
+  carregarSites();
+}
+
+// ---------- Sites dos anúncios (24/12): todo dia às 7h30 o worker abre as páginas para onde os anúncios ativos levam ----------
+const SITES_QUANDO = (iso) => {
+  if (!iso) return "";
+  const d = new Date(iso), sp = (x) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(x);
+  const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "numeric", minute: "2-digit" }).format(d).replace(":", "h");
+  const hoje = sp(new Date()), ontem = sp(new Date(Date.now() - 864e5)), dia = sp(d);
+  return dia === hoje ? `hoje às ${hora}` : dia === ontem ? `ontem às ${hora}` : `em ${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
+};
+const sitesCurta = (u) => String(u || "").replace(/^https?:\/\/(www\.)?/, "");
+const sitesMotivo = (s) => s.erro || (s.status === 404 ? "erro 404, página não encontrada" : s.status >= 500 ? `erro ${s.status} no servidor do site` : `erro ${s.status}`);
+const sitesFora = (s) => !s.ok && !s.protecao && !s.sem_orcamento;
+function desenharSites(d) {
+  const el = $("sitesAviso"); if (!el) return;
+  if (!d || d.vazio || !d.em) { el.hidden = true; return; }
+  const quando = SITES_QUANDO(d.em), urls = d.urls || [], fora = urls.filter(sitesFora), ok = urls.filter((s) => s.ok);
+  const prot = urls.filter((s) => s.protecao).length, semV = d.sem_verificar || 0;
+  const extra = `${prot ? ` · ${prot === 1 ? "1 não deu para verificar" : `${prot} não deu para verificar`} (o site bloqueia robôs)` : ""}${semV ? ` · ${semV} não verificada${semV === 1 ? "" : "s"} (limite de 15 por dia)` : ""}`;
+  const item = (s) => `<li>${s.ok ? "✓" : s.protecao ? "?" : "✕"} <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(sitesCurta(s.url))}</a> <small>${s.ok ? `abriu${s.ms != null ? ` em ${(s.ms / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} s` : ""}${s.oscilou ? " · falhou na 1ª tentativa e abriu na 2ª" : ""}` : s.protecao ? "não deu para verificar: o site bloqueia robôs" : s.sem_orcamento ? "não verificada hoje" : esc(sitesMotivo(s))}${s.campanhas?.length ? ` · ${esc(s.campanhas.join(", "))}` : ""}</small></li>`;
+  const lista = (txt) => urls.length > 1 || fora.length ? `<details><summary>${txt}</summary><ul>${urls.map(item).join("")}</ul></details>` : "";
+  let cls = "", html;
+  if (d.erro) { cls = "neutro"; html = `<span class="sa-ic">!</span><span>Não consegui ler os anúncios para verificar os sites <span class="sa-mais">· ${esc(quando)}</span></span>`; }
+  else if (!urls.length) { cls = "neutro"; html = `<span class="sa-ic">i</span><span>Os anúncios ativos não levam para site (só WhatsApp, mensagem ou formulário) <span class="sa-mais">· verificado ${esc(quando)}</span></span>`; }
+  else if (fora.length) {
+    cls = "fora";
+    html = `<span class="sa-ic">⚠</span><span><span class="sa-tit">${fora.length === 1 ? "Site fora do ar:" : `${fora.length} páginas dos anúncios fora do ar:`}</span> ${fora.map((s) => `${esc(sitesCurta(s.url))} (${esc(sitesMotivo(s))})`).join(" · ")} <span class="sa-mais">· ${ok.length ? `${ok.length} abri${ok.length === 1 ? "u" : "ram"} normal · ` : ""}verificado ${esc(quando)}${esc(extra)}</span></span>${lista("ver todas")}`;
+  } else if (!ok.length) { cls = "neutro"; html = `<span class="sa-ic">?</span><span>Não deu para verificar ${urls.length === 1 ? "o site" : "as páginas"} dos anúncios${prot ? ": o site bloqueia robôs" : ""} <span class="sa-mais">· ${esc(quando)}</span></span>${lista("ver páginas")}`; }
+  else html = `<span class="sa-ic">✓</span><span><span class="sa-tit">${ok.length === 1 ? "Site no ar" : `As ${ok.length} páginas dos anúncios estão no ar`}</span>${ok.length === 1 ? ` · ${esc(sitesCurta(ok[0].url))}` : ""} <span class="sa-mais">· verificado ${esc(quando)}${esc(extra)}</span></span>${lista("ver páginas")}`;
+  el.className = `sites-aviso${cls ? ` ${cls}` : ""}`;
+  el.innerHTML = html;
+  el.hidden = false;
+}
+async function carregarSites() {
+  try { desenharSites(await gestaoGet("/gestao/sites")); } catch { $("sitesAviso").hidden = true; }
 }
 const CATEGORIAS_MARCA = ["Lance", "Orçamento", "Palavras-chave", "Negativas", "Anúncio", "Recursos (extensões)", "Público", "Local e horário", "Página", "Conversões", "Estrutura", "Outro"];
 const EXEMPLO_MARCA = "ex.: subi o CPC máximo da campanha principal em 15% e negativei \"gratuito\"";
