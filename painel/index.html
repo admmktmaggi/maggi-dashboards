@@ -87,6 +87,23 @@
   .sino-vazio { padding: 18px 12px; color: var(--cinza); font-size: 13.5px; text-align: center; }
   .sino-itens { max-height: min(62vh, 520px); overflow-y: auto; }
   .sino-item.com-marca { grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; }
+  /* Campanhas contínuas (24/12): aviso no sininho com Ok / Ignorar */
+  .sino-item.sino-cont { cursor: default; }
+  .sino-item.sino-cont:hover { background: transparent; }
+  .sino-camps { display: grid; gap: 6px; margin-top: 8px; }
+  .sino-camp { display: grid; gap: 5px; padding: 8px 10px; border: 1px solid var(--linha); border-radius: 10px; background: #fff; }
+  .sino-camp b { font-size: 13px; color: var(--texto); }
+  .sino-camp .sino-camp-nota { display: block; margin-top: 1px; color: var(--cinza); font-size: 12px; line-height: 1.35; }
+  .sino-item.com-marca.sino-cont { align-items: start; }
+  .sino-camp-bts { display: flex; flex-wrap: wrap; gap: 6px; }
+  .sino-camp-bts button { font: inherit; font-size: 12px; font-weight: 600; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--linha); background: #fff; color: var(--texto); cursor: pointer; }
+  .sino-camp-bts button:hover { border-color: #1473E6; color: #1473E6; }
+  .sino-camp-bts button[data-cont="ok"] { background: #1473E6; border-color: #1473E6; color: #fff; }
+  .sino-camp-bts button[data-cont="ok"]:hover { background: #0F5FC2; color: #fff; }
+  .sino-ver { align-self: start; margin-top: 2px; padding: 0; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--acento); white-space: nowrap; cursor: pointer; }
+  .sino-ign { padding: 9px 12px 11px; border-top: 1px solid var(--linha); font-size: 12px; line-height: 1.5; color: var(--cinza); }
+  .sino-ign b { color: var(--texto); font-weight: 600; }
+  .sino-ign button { padding: 0; border: 0; background: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--acento); text-decoration: underline; cursor: pointer; }
   .sino-logo { display: grid; place-items: center; }
   .sino-logo .m-logo { width: 48px; height: 30px; padding: 4px 6px; border-radius: 8px; }
   .sino-logo .m-sigla { width: 30px; height: 30px; font-size: 13px; border-radius: 8px; }
@@ -1236,7 +1253,7 @@ function pendencias(m, ps = platsDe(m)) {
     const g = GEST[`${m.id}:${p}`];
     if (!g?.ok) continue;
     for (const a of g.dados.alertas || []) {
-      const acao = a.id === "verba_diretoria" ? "dashverba" : a.id === "site_fora" ? "dashsite" : a.id === "verba_definir" ? "verba" : a.id.startsWith("saldo") ? (g.dados.saldo?.manual ? "saldo" : "pagar") : "abrir";
+      const acao = a.id === "campanhas_continuas" ? "continuas" : a.id === "verba_diretoria" ? "dashverba" : a.id === "site_fora" ? "dashsite" : a.id === "verba_definir" ? "verba" : a.id.startsWith("saldo") ? (g.dados.saldo?.manual ? "saldo" : "pagar") : "abrir";
       L.push({ ...a, p, acao, rotulo: `${pagas.length > 1 ? `${p === "google" ? "Google" : "Meta"}: ` : ""}${a.texto}`, previa: a.id.startsWith("saldo") ? previaSaldo(p, g) : "" });
     }
   }
@@ -1283,6 +1300,7 @@ function acaoGestao(el) {
   if (el.dataset.acao === "abrir") return abrirMarca(m.id, p);
   if (el.dataset.acao === "pagar") { if (g?.dados?.saldo?.cobranca) window.open(g.dados.saldo.cobranca, "_blank", "noopener"); return; }
   if (el.dataset.acao === "diretoria") return irDiretoria(m.id, p);
+  if (el.dataset.acao === "continuas") { abrirMarca(m.id, p); setTimeout(() => { if ($("sinoLista").hidden) $("sino").click(); }, 60); return; } // campanhas contínuas: abre o sininho da marca (Ok / Ignorar)
   if (el.dataset.acao === "dashsite") { abrirMarca(m.id, p); return irParaAlerta({ id: "site_fora", p }); } // site fora do ar: abre o dash no aviso do topo
   if (el.dataset.acao === "dashverba") { abrirMarca(m.id, p); return irParaAlerta({ id: "verba_diretoria", p }); } // divergência com a diretoria: abre o dash no bloco da verba
   if (el.dataset.acao === "verba") return janelaVerba(m, p, g?.dados);
@@ -2228,11 +2246,45 @@ function desenharSino() {
   const plat = (p) => (p === "meta" ? "Meta Ads" : "Google Ads"), nMarcas = new Set(SINO.map((a) => a.m.id)).size;
   const cab = geral ? (SINO.length ? `${nMarcas} marca${nMarcas === 1 ? "" : "s"}` : "Todas as marcas") : esc(atual.nome);
   $("sinoLista").innerHTML = `<div class="sino-cab"><b>Notificações</b><small>${cab}</small></div>` + (SINO.length
-    ? `<div class="sino-itens">${SINO.map((a, i) => geral
+    ? `<div class="sino-itens">${SINO.map((a, i) => a.id === "campanhas_continuas" ? itemContinuas(a, i, geral) : geral
       ? `<button type="button" class="sino-item com-marca ${a.nivel === "er" ? "er" : "at"}" role="menuitem" data-sino="${i}"><span class="sino-logo" style="--cor:${esc(a.m.cor || "#4C5155")}">${quadroLogo(a.m)}</span><span><small><i aria-hidden="true"></i><b>${esc(a.m.nome)}</b> · ${plat(a.p)}</small>${esc(a.texto)}${a.previa ? `<span class="sino-previa">💰 ${esc(a.previa)}</span>` : ""}</span><em>Ver →</em></button>`
       : `<button type="button" class="sino-item ${a.nivel === "er" ? "er" : "at"}" role="menuitem" data-sino="${i}"><i aria-hidden="true"></i><span><small>${plat(a.p)}</small>${esc(a.texto)}${a.previa ? `<span class="sino-previa">💰 ${esc(a.previa)}</span>` : ""}</span><em>Ver →</em></button>`).join("")}</div>`
-    : `<div class="sino-vazio">${buscando ? "Buscando as notificações…" : geral ? "Tudo certo: nenhuma pendência nas marcas." : "Tudo certo: nenhuma pendência nesta marca."}</div>`);
+    : `<div class="sino-vazio">${buscando ? "Buscando as notificações…" : geral ? "Tudo certo: nenhuma pendência nas marcas." : "Tudo certo: nenhuma pendência nesta marca."}</div>`) + (geral ? "" : rodapeContinuas(atual));
 }
+// Campanhas contínuas (24/12): o worker de cada dash avisa no último dia útil do mês as campanhas sem data final.
+// "Ok, desligo" esconde até o próximo dia útil (se ainda rodar, volta em vermelho); "Ignorar (é contínua)" vale para sempre.
+const platNome = (p) => (p === "meta" ? "Meta Ads" : "Google Ads");
+const dataCurtaBR = (iso) => `${String(iso).slice(8, 10)}/${String(iso).slice(5, 7)}`;
+function itemContinuas(a, i, geral) {
+  const camps = (a.campanhas || []).map((c) => `<div class="sino-camp"><div><b>${esc(c.nome)}</b>${c.estado === "ok_rodando" ? `<span class="sino-camp-nota">Você marcou Ok em ${dataCurtaBR(c.ok_em)} e ela ainda está rodando</span>` : c.estado === "atrasada" ? '<span class="sino-camp-nota">Já passou do fim do mês e ela continua rodando</span>' : '<span class="sino-camp-nota">Sem data final: desligue hoje se a promoção acaba neste mês</span>'}</div>
+    <div class="sino-camp-bts"><button type="button" data-cont="ok" data-marca-id="${esc(a.m.id)}" data-plat="${a.p}" data-camp="${esc(c.id)}" data-nome="${esc(c.nome)}">Ok, desligo</button><button type="button" data-cont="ignorar" data-marca-id="${esc(a.m.id)}" data-plat="${a.p}" data-camp="${esc(c.id)}" data-nome="${esc(c.nome)}">Ignorar (é contínua)</button></div></div>`).join("");
+  const texto = `${a.campanhas?.length > 1 ? `${a.campanhas.length} campanhas sem data final` : "Campanha sem data final"}${a.nivel === "er" ? ": ainda rodando" : ": desligar hoje"}`;
+  return geral
+    ? `<div class="sino-item com-marca sino-cont ${a.nivel === "er" ? "er" : "at"}" role="group"><span class="sino-logo" style="--cor:${esc(a.m.cor || "#4C5155")}">${quadroLogo(a.m)}</span><span><small><i aria-hidden="true"></i><b>${esc(a.m.nome)}</b> · ${platNome(a.p)}</small>${esc(texto)}<span class="sino-camps">${camps}</span></span><button type="button" class="sino-ver" data-sino="${i}">Ver →</button></div>`
+    : `<div class="sino-item sino-cont ${a.nivel === "er" ? "er" : "at"}" role="group"><i aria-hidden="true"></i><span><small>${platNome(a.p)}</small>${esc(texto)}<span class="sino-camps">${camps}</span></span><button type="button" class="sino-ver" data-sino="${i}">Ver →</button></div>`;
+}
+// Sininho da marca: as campanhas marcadas como contínuas (não avisam), com "Voltar a avisar"
+function rodapeContinuas(m) {
+  if (!m) return "";
+  const L = ["meta", "google"].filter((p) => m[p]).flatMap((p) => (GEST[`${m.id}:${p}`]?.dados?.continuas?.ignoradas || []).map((c) => ({ ...c, p })));
+  if (!L.length) return "";
+  return `<div class="sino-ign">Marcadas como contínuas (não avisam no fim do mês): ${L.map((c) => `<b>${esc(c.nome)}</b> (${c.p === "meta" ? "Meta" : "Google"}) <button type="button" data-cont="desfazer" data-marca-id="${esc(m.id)}" data-plat="${c.p}" data-camp="${esc(c.id)}" data-nome="${esc(c.nome)}">voltar a avisar</button>`).join(" · ")}</div>`;
+}
+$("sinoLista").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-cont]"); if (!b) return;
+  e.stopPropagation();
+  const m = marcas.find((x) => x.id === b.dataset.marcaId), p = b.dataset.plat, id = b.dataset.camp, nome = b.dataset.nome, acao = b.dataset.cont;
+  if (!m || !id) return;
+  fecharSino();
+  const quem = `<b>${esc(nome)}</b> (${platNome(p)}, ${esc(m.nome)})`;
+  const T = {
+    ok: ["Ok, vou desligar", `A campanha ${quem} sai do aviso agora. Desligue na plataforma. Se no próximo dia útil ela ainda estiver rodando, o aviso volta em vermelho.`, "Ok, desligo"],
+    ignorar: ["Ignorar: é contínua", `A campanha ${quem} não vai mais gerar este aviso, em nenhum mês. Para desfazer, use "voltar a avisar" no sininho da marca.`, "Ignorar"],
+    desfazer: ["Voltar a avisar", `A campanha ${quem} volta a ser lembrada no último dia útil do mês, enquanto estiver sem data final.`, "Voltar a avisar"],
+  }[acao];
+  if (!T) return;
+  abrirJanelaG({ m, p, titulo: T[0], corpo: `<p class="dica">${T[1]}</p>`, botao: T[2], salvar: () => postGestao(m, p, "/gestao/continuas", { id, nome, acao }) });
+});
 function fecharSino() { if ($("sinoLista")) { $("sinoLista").hidden = true; $("sino").setAttribute("aria-expanded", "false"); } }
 function relerSino() {
   const m = atual; if (!m || tela !== "marca") return;
@@ -2260,6 +2312,7 @@ async function irParaAlerta(a) {
   if (!a || !atual) return;
   const m = atual, cfg = m[a.p]; if (!cfg?.url) return;
   if (platAtual !== a.p) { platAtual = a.p; abrirDash(); }
+  if (a.id === "campanhas_continuas") return;
   const alvo = a.id.startsWith("saldo") ? "#cSaldo" : a.id === "site_fora" ? "#sitesAviso" : "#blocoVerba";
   const mesmoDash = (doc) => { try { const u1 = new URL(cfg.url, location.href), u2 = new URL(doc.URL); return u1.pathname === u2.pathname && (u1.searchParams.get("c") || "") === (u2.searchParams.get("c") || ""); } catch { return false; } };
   for (let i = 0; i < 120 && atual === m && platAtual === a.p; i++) {
