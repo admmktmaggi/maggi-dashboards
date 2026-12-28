@@ -673,6 +673,31 @@
   .credito-mapa { color: #7A8494; }
   /* Visão do gestor no tema claro */
   .g-modal { box-shadow: 0 24px 60px rgba(16,24,40,.22); }
+  /* Calculadora de ajuste por campanha (28/12) */
+  .vb-cravar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+  .vb-calc-bt { font: inherit; font-size: 12px; font-weight: 700; padding: 4px 11px; border-radius: 999px; border: 0; background: #1473E6; color: #fff; cursor: pointer; white-space: nowrap; }
+  .vb-calc-bt:hover { background: #0F5FC0; } .vb-calc-bt:focus-visible { outline: 2px solid #0B4FA8; outline-offset: 2px; }
+  #ajModal { width: min(780px, calc(100vw - 24px)); }
+  .aj-resumo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .aj-resumo > div { padding: 10px 12px; border: 1px solid var(--linha); border-radius: 12px; } .aj-resumo span { display: block; font-size: 12px; color: var(--cinza); } .aj-resumo b { font-size: 17px; font-variant-numeric: tabular-nums; }
+  .aj-resumo .novo { background: #F3F8FF; border-color: #CFE0F8; } .aj-resumo .novo b { color: #0B4FA8; }
+  .aj-lin { display: grid; grid-template-columns: minmax(0, 1fr) 52px 132px 118px 82px; gap: 6px 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--linha); font-size: 13.5px; }
+  .aj-lin > * { min-width: 0; } .aj-nome { overflow-wrap: anywhere; line-height: 1.35; } .aj-nome small { display: block; font-size: 11.5px; color: var(--cinza); }
+  .aj-pct, .aj-novo { text-align: right; font-variant-numeric: tabular-nums; } .aj-pct { color: var(--cinza); font-size: 12.5px; } .aj-novo { font-weight: 800; color: #0B4FA8; }
+  .aj-lin input { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; text-align: right; padding: 6px 9px; border: 1px solid var(--linha); border-radius: 9px; background: #F7F9FC; color: inherit; font-variant-numeric: tabular-nums; }
+  @media (min-width: 721px) { .aj-lin input { font-size: 13.5px; } }
+  .aj-lin input:focus { outline: 2px solid #1473E6; outline-offset: 1px; } .aj-lin input.mudou { border-color: #1473E6; background: #fff; }
+  .aj-cab { border-top: 0; font-size: 11.5px; font-weight: 700; color: var(--cinza); padding-bottom: 2px; } .aj-cab span:nth-child(n+2) { text-align: right; }
+  .aj-seg { background: #F3F5F8; border-top: 0; border-radius: 9px; padding: 7px 10px; margin: 8px 0 2px; font-weight: 700; } .aj-seg .aj-hoje { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .aj-seg .aj-pct { color: inherit; } .aj-corpo-lin { padding-left: 10px; padding-right: 10px; }
+  .aj-cp { font: inherit; font-size: 12px; font-weight: 700; padding: 6px 0; border-radius: 999px; border: 1px solid var(--linha); background: #fff; color: #1473E6; cursor: pointer; } .aj-cp:hover { border-color: #1473E6; } .aj-cp.ok { background: #E8F6EE; border-color: #3AA56A; color: #11663A; }
+  .aj-alerta { margin: 0; padding: 9px 12px; border-radius: 10px; background: #FFF6DB; color: #7A4500; font-size: 13px; line-height: 1.45; }
+  .aj-volta { align-self: flex-start; padding: 0; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 700; color: #1473E6; text-decoration: underline; cursor: pointer; }
+  @media (max-width: 720px) {
+    .aj-resumo { grid-template-columns: 1fr 1fr; } .aj-resumo .novo { grid-column: 1 / -1; } .aj-cab { display: none; }
+    .aj-lin { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 82px; } .aj-lin .aj-nome { grid-column: 1 / 3; } .aj-lin .aj-pct { grid-column: 3; }
+    .aj-corpo-lin .aj-novo::before { content: "novo"; display: block; font-size: 11px; font-weight: 600; color: var(--cinza); }
+  }
   .g-modal::backdrop { background: rgba(15,23,42,.45); }
   .g-campo input, .g-campo select, .g-campo textarea { color-scheme: light; background: #F7F9FC; }
   .qs.med { color: #A15C00; }
@@ -1129,6 +1154,7 @@ async function buscar(periodo, secoes, opcoes = {}) {
   if (secoes) p.set("secoes", secoes);
   p.set("_cache", "2"); // aumente ao mudar o formato dos dados do worker (descarta o cache antigo)
   if (CAMPANHA && !opcoes.conta) p.set("campanha", CAMPANHA); // seletor de campanha: o worker traz só ela
+  if (opcoes.fresco) p.set("fresco", "1"); // leitura nova (calculadora de ajuste)
   if (CAMPANHA && GRUPO && !opcoes.conta) p.set("grupo", GRUPO); // e, se escolhido, só o grupo de anúncios
   if (new URLSearchParams(location.search).has("demo")) return demo(periodo, secoes);
   const r = await fetch(`${CONFIG.api}?${p}`);
@@ -2289,7 +2315,7 @@ function desenharVerba(d) {
     <div class="vb-nums">
       <div><span>Gasto no mês</span><b>${fVb.format(vb.gasto)}</b><small>de ${fVb.format(vb.v)}</small></div>
       <div><span>Projeção ${ateTxt}</span><b style="color:${cor}">${fVb.format(vb.proj)}</b><small style="color:${cor}">${curto}</small></div>
-      <div><span>Para cravar</span><b>${vb.restantes > 0 ? `${fVb.format(vb.precisaDia)}/dia` : "—"}</b><small style="color:${cor}" title="Projeção ${baseTxt}">${vb.restantes > 0 ? `previsto ~${fVb.format(vb.ritmoDia)}/dia` : "veiculação encerrada"}</small></div>
+      <div><span>Para cravar</span><div class="vb-cravar"><b>${vb.restantes > 0 ? `${fVb.format(vb.precisaDia)}/dia` : "—"}</b>${LOCAL && vb.restantes > 0 && !vb.passou ? `<button type="button" class="vb-calc-bt" data-vb-calc title="Ver quanto colocar em cada campanha para cravar a verba">Calcular</button>` : ""}</div><small style="color:${cor}" title="Projeção ${baseTxt}">${vb.restantes > 0 ? `previsto ~${fVb.format(vb.ritmoDia)}/dia` : "veiculação encerrada"}</small></div>
       <div><span>${vb.fim ? "Veiculação" : "Dia do mês"}</span><b>${Math.min(vb.dia, vb.fimDia)} de ${vb.fimDia}</b><small>${vb.restantes > 0 ? `faltam ${vb.restantes}, contando hoje` : `acabou no dia ${vb.fimDia}`}${vb.fim ? ` · roda até dia ${vb.fimDia}` : ""}</small></div>
     </div>
     <div class="vb-barra${ok ? "" : ` ${st}`}" role="img" aria-label="Gasto ${fVb.format(vb.gasto)} de ${fVb.format(vb.v)}; a projeção ${ateTxt} chega a ${fVb.format(vb.proj)}"><i class="vb-proj" style="width:${pc(vb.proj)}"></i><i class="vb-gasto" style="width:${pc(vb.gasto)}"></i><i class="vb-ideal" style="left:${pc(vb.ideal)}"></i><i class="vb-alvo" style="left:calc(${pc(vb.v)} - 1px)"></i></div>
@@ -2844,6 +2870,117 @@ document.addEventListener("submit", async (e) => {
   catch (err) { erro.textContent = `Não consegui salvar: ${err.message}`; erro.hidden = false; b.disabled = false; b.textContent = "Salvar verba"; }
 });
 
+// ---------- Calculadora de ajuste (28/12, 11h23, pedido do Murilo): quanto colocar em cada campanha para cravar a verba ----------
+// Lê o orçamento de agora de cada campanha (conjunto, no Meta) e multiplica todas pelo mesmo fator: a divisão (%) entre elas não muda.
+// Google (e Meta com orçamento diário): valor por dia. Meta com orçamento total: o total novo (o que já gastou + o que falta, ajustado).
+const AJ_SEG = [
+  { id: "vj", rot: "VJ · Varejo", re: /varejo|(?<!\p{L})vj(?!\p{L})/iu },
+  { id: "vd", rot: "VD · Venda direta", re: /(?<!\p{L})diretas?(?!\p{L})|(?<!\p{L})vd(?!\p{L})/iu },
+  { id: "pos", rot: "Pós · Pós-venda", re: /(?<!\p{L})p[oó]s(?!\p{L})|p[oó]s-?vendas?/iu },
+  { id: "outras", rot: "Outras campanhas", re: null },
+];
+const ajSegDe = (nomes) => { const s = new Set((nomes || []).map((n) => AJ_SEG.find((x) => x.re?.test(n))?.id || "outras")); return s.size === 1 ? [...s][0] : "outras"; };
+let AJ = null;
+// itens: [{ tipo, valor | total + resta, ate }]. Devolve o valor novo de cada um para o mês fechar em v até o dia fimISO.
+function calcAjuste(v, { ateOntem, deHoje, hoje, fimISO }, itens) {
+  const dias = (x, y) => Math.round((Date.parse(`${y}T12:00:00Z`) - Date.parse(`${x}T12:00:00Z`)) / 864e5), c2 = (n) => Math.round(n * 100) / 100;
+  let H = 0, D = 0, T = 0;
+  const L = itens.map((it) => {
+    const ate = it.ate && it.ate < fimISO ? it.ate : fimISO, n = Math.max(0, dias(hoje, ate) + 1);
+    if (it.tipo === "total") { const tot = Math.max(1, it.ate ? dias(hoje, it.ate) + 1 : n), vai = n ? it.resta * Math.min(1, n / tot) : 0; T += vai; return { n, vai }; }
+    if (n) { H += it.valor; D += it.valor * (n - 1); }
+    return { n, vai: it.valor * n };
+  });
+  const vaiGastar = H + D + T; if (!(vaiGastar > 0)) return null;
+  // com orçamento total, o que falta já desconta o gasto de hoje; o diário conta o dia de hoje inteiro (igual ao "Para cravar")
+  let k = (v - ateOntem) / (H + D + T);
+  if (T > 0 && k * H < deHoje) k = (v - ateOntem - deHoje) / (D + T);
+  if (!Number.isFinite(k)) return null;
+  k = Math.max(0, k);
+  const novos = itens.map((it) => (it.tipo === "total" ? c2(it.total - it.resta + it.resta * k) : c2(it.valor * k)));
+  // centavos do arredondamento: na maior, quando todas são diárias e rodam os mesmos dias
+  if (!T && L.every((x) => x.n === L[0].n)) { const dif = c2((v - ateOntem) / L[0].n - novos.reduce((a, b) => a + b, 0)); if (k > 0 && Math.abs(dif) < 0.5) { let m = 0; novos.forEach((x, i) => { if (x > novos[m]) m = i; }); novos[m] = c2(novos[m] + dif); } }
+  return { k, novos, pct: L.map((x) => (x.vai / vaiGastar) * 100), vaiGastar, hojeDia: H, soTotal: !H && !D && T > 0, soDiaria: !T };
+}
+const ajNum = (x) => (Number.isFinite(x) ? x.toFixed(2).replace(".", ",") : "");
+const ajPct = (x) => `${(Math.round(x * 10) / 10).toLocaleString("pt-BR")}%`;
+function ajBase() {
+  const hoje = hojeISO(), c = calcVerba(VERBA.valor, VERBA.porDia, { fim: VERBA.info?.fim, plano: VERBA.plano }), deHoje = VERBA.porDia.get(hoje) || 0;
+  return { c, hoje, deHoje, ateOntem: c.gasto - deHoje, fimISO: `${hoje.slice(0, 8)}${String(c.fimDia).padStart(2, "0")}` };
+}
+async function abrirAjuste() {
+  const dlg = $("ajModal"); AJ = null;
+  $("ajCorpo").innerHTML = `<p class="g-dica">Lendo os orçamentos de agora no ${vbPlat() === "meta" ? "Meta" : "Google"}…</p>`;
+  if (!dlg.open) dlg.showModal();
+  const hoje = hojeISO(), ini = `${hoje.slice(0, 8)}01`; let velho = false, fora = [];
+  try {
+    const x = await buscar({ de: hoje, ate: hoje }, "previsao", { conta: true, fresco: true });
+    if (x.erros?.previsao || !Array.isArray(x.previsao?.[0]?.itens)) throw new Error(x.erros?.previsao || "sem orçamentos");
+    VERBA.plano = x.previsao[0].itens; fora = x.previsao[0].fora || [];
+    // gasto do mês na mesma hora dos orçamentos
+    const s = vbPlat() === "meta" ? "gasto" : "diario", g = await buscar({ de: ini, ate: hoje }, s, { conta: true, fresco: true });
+    if (!g.erros?.[s] && Array.isArray(g[s]) && g[s].length) { const m = new Map(); for (const l of g[s]) m.set(l.date, (m.get(l.date) || 0) + (+l.spend || 0)); for (const [d, val] of m) VERBA.porDia.set(d, val); }
+  } catch { velho = true; }
+  if (!dlg.open) return;
+  desenharVerba({ definida: true, verba: calcVerba(VERBA.valor, VERBA.porDia, { fim: VERBA.info?.fim, plano: VERBA.plano }), info: VERBA.info, dir: VERBA.dir });
+  const fimISO = ajBase().fimISO, itens = (VERBA.plano || []).filter((it) => !it.ate || it.ate >= hoje).map((it, i) => ({ ...it, valor: +it.valor || 0, resta: +it.resta || 0, total: +it.total || +it.resta || 0, nomes: it.nomes?.length ? it.nomes : [`Campanha ${i + 1}`] }));
+  AJ = { itens: itens.map((x) => ({ ...x })), orig: itens, fora, velho, fimISO };
+  desenharAjuste(); ajPosicao();
+}
+const ajPosicao = () => { try { if (window.parent !== window) window.parent.dispatchEvent(new Event("resize")); } catch {} };
+function desenharAjuste() {
+  const b = ajBase(), { c } = b, meta = vbPlat() === "meta", el = $("ajCorpo"), ate = `${String(c.fimDia).padStart(2, "0")}/${b.hoje.slice(5, 7)}`;
+  if (!AJ.itens.length) { el.innerHTML = `<p class="aj-alerta">${AJ.velho ? "Não consegui ler os orçamentos agora. Feche e tente de novo em alguns minutos." : "Nenhuma campanha rodando com orçamento nesta conta agora."}</p>`; return; }
+  const so = AJ.itens.every((x) => x.tipo === "total") ? "total" : AJ.itens.every((x) => x.tipo !== "total") ? "diaria" : "misto";
+  const grupos = AJ_SEG.map((s) => ({ ...s, idx: AJ.itens.map((x, i) => i).filter((i) => ajSegDe(AJ.itens[i].nomes) === s.id) })).filter((g) => g.idx.length);
+  const curta = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+  el.innerHTML = `<div class="aj-resumo"><div><span id="ajR1t"></span><b id="ajR1"></b></div><div><span id="ajR2t"></span><b id="ajR2"></b></div><div class="novo"><span>Fecha em ${ate}</span><b id="ajR3"></b></div></div>
+    <div id="ajAlerta"></div>
+    <div><div class="aj-lin aj-cab aj-corpo-lin"><span>${meta && AJ.itens.some((x) => x.conjunto) ? "Campanha e conjunto" : "Campanha"}</span><span title="Quanto cada uma pesa no que ainda vai gastar. O ajuste mantém essa divisão.">%</span><span>${so === "total" ? "Total hoje" : so === "diaria" ? "Por dia hoje" : "Hoje"}</span><span>${so === "total" ? "Total novo" : so === "diaria" ? "Por dia novo" : "Novo"}</span><span></span></div>
+    ${grupos.map((g) => `<div class="aj-lin aj-seg" data-aj-seg="${g.idx.join(",")}"><span class="aj-nome">${g.rot}</span><span class="aj-pct"></span><span class="aj-hoje"></span><span class="aj-novo"></span><span></span></div>
+      ${g.idx.map((i) => { const x = AJ.itens[i], nome = x.conjunto || x.nomes.join(" + "), sub = [x.conjunto ? x.nomes[0] : "", x.nomes.length > 1 ? "orçamento compartilhado" : "", so === "misto" ? (x.tipo === "total" ? "orçamento total" : "por dia") : "", x.tipo === "total" ? `já gastou ${fVb.format(x.total - x.resta)}` : "", x.ate && x.ate < AJ.fimISO ? `termina em ${curta(x.ate)}` : ""].filter(Boolean).join(" · ");
+        return `<div class="aj-lin aj-corpo-lin" data-aj="${i}"><span class="aj-nome">${esc(nome)}${sub ? `<small>${esc(sub)}</small>` : ""}</span><span class="aj-pct"></span><input type="text" inputmode="decimal" autocomplete="off" data-aj-v="${i}" value="${ajNum(x.tipo === "total" ? x.total : x.valor)}" aria-label="Valor de hoje: ${esc(nome)}"><span class="aj-novo"></span><button type="button" class="aj-cp" data-aj-cp="${i}" aria-label="Copiar o valor novo: ${esc(nome)}">Copiar</button></div>`; }).join("")}`).join("")}</div>
+    <button type="button" class="aj-volta" id="ajVolta" hidden>Voltar aos valores lidos do ${meta ? "Meta" : "Google"}</button>
+    ${AJ.fora.length ? `<p class="g-dica">Fora da conta, porque está ativa mas não está veiculando: ${AJ.fora.map((n) => `<b>${esc(n)}</b>`).join(", ")}.</p>` : ""}
+    <p class="g-dica">${so === "total" ? "O total novo já inclui o que cada uma gastou: é só colar no lugar do orçamento total." : "Conta o dia de hoje inteiro."} Todas mudam na mesma proporção, então a divisão entre elas continua igual. Nada é alterado no ${meta ? "Meta" : "Google"}: copie e cole na campanha.</p>`;
+  recalcAjuste();
+}
+function recalcAjuste() {
+  const b = ajBase(), v = VERBA.valor, r = AJ.r = calcAjuste(v, b, AJ.itens), el = $("ajCorpo"), f = (x) => fVb.format(x);
+  const hojeDe = (x) => (x.tipo === "total" ? x.total : x.valor), soma = (I, g) => I.reduce((t, i) => t + g(i), 0), mesmo = (I) => I.every((i) => AJ.itens[i].tipo === AJ.itens[I[0]].tipo);
+  const precisa = Math.max(0, v - b.ateOntem - (r?.soDiaria ? 0 : b.deHoje));
+  if (!r || r.soDiaria) { $("ajR1t").textContent = "Hoje, somando todas"; $("ajR1").textContent = `${f(r ? r.hojeDia : 0)}/dia`; $("ajR2t").textContent = "Precisa para cravar"; $("ajR2").textContent = `${f(b.c.precisaDia)}/dia`; }
+  else { $("ajR1t").textContent = "Ainda vão gastar"; $("ajR1").textContent = f(r.soTotal ? r.vaiGastar : Math.max(0, r.vaiGastar - Math.min(b.deHoje, r.hojeDia))); $("ajR2t").textContent = "Precisa gastar"; $("ajR2").textContent = f(precisa); }
+  $("ajR3").textContent = r ? f(v) : "—";
+  const A = [];
+  if (AJ.velho) A.push("Não consegui reler os orçamentos agora: estes são os da abertura do dash.");
+  if (!r) A.push("Preencha o valor de hoje de pelo menos uma campanha.");
+  else if (r.k === 0) A.push(`A verba de ${nomeMesVb(b.hoje)} já foi gasta: não há aumento para fazer. Para não passar mais, pause as campanhas.`);
+  else if (r.soDiaria && b.deHoje > soma(r.novos.map((_, i) => i), (i) => r.novos[i])) A.push(`Hoje já foram gastos ${f(b.deHoje)}, mais do que o novo valor do dia. Amanhã abra de novo para ajustar o que passou.`);
+  if (r && AJ.itens.every((x) => x.ate && x.ate < AJ.fimISO)) A.push("Todas terminam antes do último dia da verba. O valor novo já considera isso.");
+  $("ajAlerta").innerHTML = A.map((t) => `<p class="aj-alerta">${esc(t)}</p>`).join("");
+  el.querySelectorAll("[data-aj]").forEach((l) => { const i = +l.dataset.aj; l.querySelector(".aj-pct").textContent = r ? ajPct(r.pct[i]) : ""; l.querySelector(".aj-novo").textContent = r ? f(r.novos[i]) : "—"; l.querySelector("[data-aj-cp]").disabled = !r; l.querySelector("input").classList.toggle("mudou", Math.abs(hojeDe(AJ.itens[i]) - hojeDe(AJ.orig[i])) > 0.004); });
+  el.querySelectorAll("[data-aj-seg]").forEach((l) => { const I = l.dataset.ajSeg.split(",").map(Number); l.querySelector(".aj-pct").textContent = r ? ajPct(soma(I, (i) => r.pct[i])) : ""; l.querySelector(".aj-hoje").textContent = mesmo(I) ? f(soma(I, (i) => hojeDe(AJ.itens[i]))) : ""; l.querySelector(".aj-novo").textContent = r && mesmo(I) ? f(soma(I, (i) => r.novos[i])) : ""; });
+  $("ajVolta").hidden = !AJ.itens.some((x, i) => Math.abs(hojeDe(x) - hojeDe(AJ.orig[i])) > 0.004);
+}
+document.addEventListener("input", (e) => {
+  const i = e.target.dataset?.ajV; if (i == null || !AJ) return;
+  const n = lerValor(e.target.value), x = AJ.itens[i], o = AJ.orig[i], val = n > 0 ? n : 0;
+  if (x.tipo === "total") { const ja = o.total - o.resta; x.total = val; x.resta = Math.max(0, val - ja); if (val < ja) x.total = ja; } else x.valor = val;
+  recalcAjuste();
+});
+async function ajCopiar(b, txt) {
+  let ok = false; try { await navigator.clipboard.writeText(txt); ok = true; } catch {}
+  if (!ok) { const t = document.createElement("textarea"); t.value = txt; t.style.cssText = "position:fixed;left:-9999px"; $("ajModal").append(t); t.select(); try { ok = document.execCommand("copy"); } catch {} t.remove(); }
+  b.textContent = ok ? "Copiado ✓" : "Não copiou"; b.classList.toggle("ok", ok); clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = "Copiar"; b.classList.remove("ok"); }, 1800);
+}
+document.addEventListener("click", (e) => {
+  if (e.target.closest?.("[data-vb-calc]")) return abrirAjuste();
+  const c = e.target.closest?.("[data-aj-cp]"); if (c && AJ?.r) return ajCopiar(c, ajNum(AJ.r.novos[+c.dataset.ajCp]));
+  if (e.target.id === "ajVolta") { AJ.itens = AJ.orig.map((x) => ({ ...x })); desenharAjuste(); return; }
+  if (e.target.closest?.("[data-aj-fechar]")) $("ajModal").close();
+});
+
 // ---------- Marcações do diário de otimizações (losango no gráfico de evolução) ----------
 let MARCAS_LISTA = [], CAMPANHAS_DASH = [];
 function aplicarMarcas(lista) {
@@ -3193,6 +3330,14 @@ iniciar();
     <p class="g-msg" id="gMsg" role="status"></p>
     <div class="g-acoes"><button type="button" class="g-sec" data-g-fechar>Cancelar</button><button type="submit" class="g-pri" id="gSalvar">Salvar</button></div>
   </form>
+</dialog>
+<!-- Calculadora de ajuste por campanha (28/12) -->
+<dialog class="g-modal" id="ajModal" aria-labelledby="ajTitulo">
+  <div class="g-form">
+    <div class="g-cab"><b id="ajTitulo">Quanto colocar em cada campanha</b><button type="button" class="g-x" data-aj-fechar aria-label="Fechar">✕</button></div>
+    <div class="g-form" id="ajCorpo" style="padding:0" aria-live="off"></div>
+    <div class="g-acoes"><button type="button" class="g-sec" data-aj-fechar>Fechar</button></div>
+  </div>
 </dialog>
 <dialog class="g-modal" id="gSenhaModal" aria-labelledby="gSenhaTitulo">
   <form class="g-form" id="gSenhaForm">
