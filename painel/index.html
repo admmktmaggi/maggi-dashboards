@@ -93,7 +93,8 @@
   .sino-item { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; width: 100%; text-align: left; padding: 10px; border: 0; border-radius: 10px; background: transparent; cursor: pointer; font: inherit; color: inherit; }
   .sino-item:hover, .sino-item:focus-visible { background: rgba(20,115,230,.07); outline: none; }
   .sino-item i { width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; background: #F2A900; }
-  .sino-item.er i { background: #D93025; }
+  .sino-item.er i { background: #D93025; } .sino-item.ok i { background: #0F9D58; }
+  .robo-email { margin: 6px 0 0; padding: 8px 12px; border-radius: 10px; background: #FFF6E0; color: #5C3D00; font-size: 13px; } .robo-email[hidden] { display: none; }
   .sino-item span { font-size: 13.5px; line-height: 1.35; }
   .sino-item span small { display: block; color: var(--cinza); font-size: 11px; font-weight: 700; margin-bottom: 2px; text-transform: uppercase; letter-spacing: .03em; }
   .sino-item em { font-style: normal; color: var(--acento); font-size: 12.5px; font-weight: 700; white-space: nowrap; margin-top: 2px; }
@@ -856,6 +857,7 @@
       </div>
       <div class="resumo" id="resumo"></div>
       <div class="nota-linha"><p class="nota" id="notaPeriodo"></p><button type="button" class="sites-geral" id="sitesGeral" hidden></button></div>
+      <p class="robo-email" id="roboEmail" hidden></p>
       <div class="grade" id="grade"></div>
     </section>
 
@@ -1218,6 +1220,12 @@ function notaLeitura(d, vb, p) {
   if (!(vb.restantes > 0) || (!d.limitado && vb.base === "orcamento")) return "";
   return vb.base === "orcamento" ? `<small title="${o} limita quantas leituras a conta faz de uma vez; volta sozinho em alguns minutos">⏱️ ${o.replace("o ", "O ")} limitou as leituras: números das ${h}</small>` : `<small>⚠️ Estimada pela média de 3 dias: ${o} não deixou ler os orçamentos agora</small>`;
 }
+// Robô dos e-mails do Google (28/12): só aparece se ele já funcionou e parou de avisar por mais de 3 horas
+function desenharRobo() {
+  const el = $("roboEmail"); if (!el) return;
+  const em = Object.entries(GEST).filter(([k, g]) => k.endsWith(":google") && g?.ok && g.dados.robo_email).map(([, g]) => g.dados.robo_email).sort().pop(), parou = em && Date.now() - Date.parse(em) > 3 * 3600e3;
+  el.hidden = !parou; if (parou) el.textContent = `⚠️ O robô que lê os e-mails do Google parou: última leitura em ${quandoSP(em)}. Enquanto isso, registre os pagamentos do Google à mão.`;
+}
 async function buscarGestao(m, p, fresco = false) {
   const k = `${m.id}:${p}`, base = apiDash(m, p);
   if (!base || !m[p]?.codigo) { GEST[k] = { ok: false, semGestao: true }; return; }
@@ -1232,7 +1240,7 @@ async function buscarGestao(m, p, fresco = false) {
       if (!dj.erro) GEST[k].prox = { mes: mesP, valor: dj.diretoria?.valor || 0 };
     }
   } catch (e) { GEST[k] = { ok: false, erro: String(e.message || e) }; }
-  if (tela === "inicio") desenharInicio(); else desenharLateral();
+  desenharRobo(); if (tela === "inicio") desenharInicio(); else desenharLateral();
   if (tela === "marca" || tela === "inicio") desenharSino();
 }
 async function carregarGestao(fresco = false) {
@@ -1326,6 +1334,7 @@ function pendencias(m, ps = platsDe(m)) {
     const g = GEST[`${m.id}:${p}`];
     if (!g?.ok) continue;
     for (const a of g.dados.alertas || []) {
+      if (a.nivel === "ok") continue; // boa notícia (pagamento caiu): só no sininho, não conta como pendência
       const acao = a.id === "campanhas_continuas" || a.id === "cobranca_aguardando" ? "continuas" : a.id === "verba_diretoria" ? "dashverba" : a.id === "site_fora" ? "dashsite" : a.id === "verba_definir" ? "verba" : a.id.startsWith("saldo") ? (g.dados.saldo?.manual ? "saldo" : "pagar") : "abrir";
       L.push({ ...a, p, acao, rotulo: `${pagas.length > 1 ? `${p === "google" ? "Google" : "Meta"}: ` : ""}${a.texto}`, previa: a.id.startsWith("saldo") ? previaSaldo(p, g) : "" });
     }
@@ -2340,9 +2349,9 @@ function desenharSino() {
   const hb = $("histBox"), comPlat = naMarca && !!(atual.meta || atual.google); $("atuBox").hidden = !comPlat; if (hb.hidden === comPlat || hb.dataset.marca !== (atual?.id || "")) { hb.hidden = !comPlat; hb.dataset.marca = atual?.id || ""; $("histLista").hidden = true; $("hist").setAttribute("aria-expanded", "false"); }
   if (!geral && !naMarca) { box.hidden = true; fecharSino(); return; }
   box.hidden = false;
-  const daMarca = (m) => pendencias(m, ["meta", "google"].filter((p) => m[p])).map((a) => ({ ...a, m }));
+  const daMarca = (m) => pendencias(m, ["meta", "google"].filter((p) => m[p])).map((a) => ({ ...a, m })), boas = (m) => ((GEST[`${m.id}:google`]?.dados?.alertas || []).filter((a) => a.nivel === "ok").map((a) => ({ ...a, p: "google", m })));
   // Visão geral (23/12): os avisos de todas as marcas, urgentes primeiro. Tela da marca: só os dela.
-  SINO = geral ? ativas().flatMap(daMarca).sort((a, b) => (a.nivel === b.nivel ? 0 : a.nivel === "er" ? -1 : 1)) : daMarca(atual);
+  SINO = geral ? ativas().flatMap(daMarca).sort((a, b) => (a.nivel === b.nivel ? 0 : a.nivel === "er" ? -1 : 1)).concat(ativas().flatMap(boas)) : daMarca(atual).concat(boas(atual));
   const n = $("sinoN"), er = SINO.some((a) => a.nivel === "er");
   n.hidden = !SINO.length; n.textContent = SINO.length > 99 ? "99+" : String(SINO.length); n.classList.toggle("at", !er);
   $("sino").classList.toggle("tem", SINO.length > 0); // amarelo e balançando enquanto houver notificação
@@ -2353,8 +2362,8 @@ function desenharSino() {
   const cab = geral ? (SINO.length ? `${nMarcas} marca${nMarcas === 1 ? "" : "s"}` : "Todas as marcas") : esc(atual.nome);
   $("sinoLista").innerHTML = `<div class="sino-cab"><b>Notificações</b><small>${cab}</small></div>` + (SINO.length
     ? `<div class="sino-itens">${SINO.map((a, i) => a.id === "campanhas_continuas" ? itemContinuas(a, i, geral) : a.id === "cobranca_aguardando" ? itemCobranca(a, i, geral) : geral
-      ? `<div class="sino-item com-marca ${a.nivel === "er" ? "er" : "at"}" role="group" data-sino="${i}"><span class="sino-logo" style="--cor:${esc(a.m.cor || "#4C5155")}">${quadroLogo(a.m)}</span><span><small><i aria-hidden="true"></i><b>${esc(a.m.nome)}</b> · ${plat(a.p)}</small>${esc(a.texto)}${a.previa ? `<span class="sino-previa">💰 ${esc(a.previa)}</span>` : ""}</span>${acoesAviso(a, i)}</div>`
-      : `<div class="sino-item ${a.nivel === "er" ? "er" : "at"}" role="group" data-sino="${i}"><i aria-hidden="true"></i><span><small>${plat(a.p)}</small>${esc(a.texto)}${a.previa ? `<span class="sino-previa">💰 ${esc(a.previa)}</span>` : ""}</span>${acoesAviso(a, i)}</div>`).join("")}</div>`
+      ? `<div class="sino-item com-marca ${a.nivel === "ok" ? "ok" : a.nivel === "er" ? "er" : "at"}" role="group" data-sino="${i}"><span class="sino-logo" style="--cor:${esc(a.m.cor || "#4C5155")}">${quadroLogo(a.m)}</span><span><small><i aria-hidden="true"></i><b>${esc(a.m.nome)}</b> · ${plat(a.p)}</small>${esc(a.texto)}${a.previa ? `<span class="sino-previa">💰 ${esc(a.previa)}</span>` : ""}</span>${acoesAviso(a, i)}</div>`
+      : `<div class="sino-item ${a.nivel === "ok" ? "ok" : a.nivel === "er" ? "er" : "at"}" role="group" data-sino="${i}"><i aria-hidden="true"></i><span><small>${plat(a.p)}</small>${esc(a.texto)}${a.previa ? `<span class="sino-previa">💰 ${esc(a.previa)}</span>` : ""}</span>${acoesAviso(a, i)}</div>`).join("")}</div>`
     : `<div class="sino-vazio">${buscando ? "Buscando as notificações…" : geral ? "Tudo certo: nenhuma pendência nas marcas." : "Tudo certo: nenhuma pendência nesta marca."}</div>`) + rodapeFinalizados(geral) + rodapeResolvidas(geral) + (geral ? "" : rodapeContinuas(atual));
 }
 // Campanhas contínuas (24/12): o worker de cada dash avisa no último dia útil do mês as campanhas sem data final.
@@ -2377,7 +2386,7 @@ function rodapeContinuas(m) {
   return `<div class="sino-ign">Marcadas como contínuas (não avisam no fim do mês): ${L.map((c) => `<b>${esc(c.nome)}</b> (${c.p === "meta" ? "Meta" : "Google"}) <button type="button" data-cont="desfazer" data-marca-id="${esc(m.id)}" data-plat="${c.p}" data-camp="${esc(c.id)}" data-nome="${esc(c.nome)}">voltar a avisar</button>`).join(" · ")}</div>`;
 }
 // Finalizar (28/12, 11h04): o aviso some para a equipe toda neste mês. Volta se mudar o motivo (o worker decide).
-const FIN_VOLTA = { verba_definir: "Não avisa mais neste mês.", verba_passou: "Só volta se a verba mudar.", verba_ritmo: "Só volta se a verba mudar.", verba_diretoria: "Só volta se um dos dois valores mudar.", saldo_registrar: "Não avisa mais neste mês.", saldo_baixo: "Volta depois da próxima recarga, se o saldo baixar de novo.", saldo_acabou: "Volta depois da próxima recarga, se o saldo acabar de novo.", site_fora: "Volta se o site ainda estiver fora na próxima verificação." };
+const FIN_VOLTA = { verba_definir: "Não avisa mais neste mês.", verba_passou: "Só volta se a verba mudar.", verba_ritmo: "Só volta se a verba mudar.", verba_diretoria: "Só volta se um dos dois valores mudar.", pagamento_caiu: "", saldo_registrar: "Não avisa mais neste mês.", saldo_baixo: "Volta depois da próxima recarga, se o saldo baixar de novo.", saldo_acabou: "Volta depois da próxima recarga, se o saldo acabar de novo.", site_fora: "Volta se o site ainda estiver fora na próxima verificação." };
 const acoesAviso = (a, i) => `<span class="sino-acoes"><button type="button" class="sino-ver" data-sino="${i}" aria-label="Ver: ${esc(a.texto)}">Ver →</button>${a.finalizar != null ? `<button type="button" class="sino-fbt" data-fin="${i}" title="${esc(`Já vi, está ok. ${FIN_VOLTA[a.id] || ""}`)}" aria-label="Finalizar: ${esc(a.texto)}">Finalizar</button>` : ""}</span>`;
 function rodapeFinalizados(geral) {
   const L = (geral ? ativas() : [atual]).filter(Boolean).flatMap((m) => ["meta", "google"].filter((p) => m[p]).flatMap((p) => (GEST[`${m.id}:${p}`]?.dados?.finalizados || []).map((f) => ({ ...f, m, p }))));
@@ -2449,7 +2458,7 @@ async function irParaAlerta(a) {
   const m = atual, cfg = m[a.p]; if (!cfg?.url) return;
   if (platAtual !== a.p) { platAtual = a.p; abrirDash(); }
   if (a.id === "campanhas_continuas") return;
-  const alvo = a.id.startsWith("saldo") || a.id === "cobranca_aguardando" ? "#cSaldo" : a.id === "site_fora" ? "#sitesAviso" : "#blocoVerba";
+  const alvo = a.id.startsWith("saldo") || a.id === "cobranca_aguardando" || a.id === "pagamento_caiu" ? "#cSaldo" : a.id === "site_fora" ? "#sitesAviso" : "#blocoVerba";
   const mesmoDash = (doc) => { try { const u1 = new URL(cfg.url, location.href), u2 = new URL(doc.URL); return u1.pathname === u2.pathname && (u1.searchParams.get("c") || "") === (u2.searchParams.get("c") || ""); } catch { return false; } };
   for (let i = 0; i < 120 && atual === m && platAtual === a.p; i++) {
     let doc = null; try { doc = $("dash")?.contentDocument; } catch { doc = null; }
@@ -2543,7 +2552,7 @@ window.addEventListener("message", (e) => {
 // ---------- Histórico de alterações (28/12, 14h07, pedido do Murilo): o que foi mudado na plataforma pelo painel ou pelo Claude ----------
 let HIST = { p: "meta", itens: null, erro: "" };
 const fecharHist = () => { $("histLista").hidden = true; $("hist").setAttribute("aria-expanded", "false"); };
-const histOnde = (o) => (o === "claude" ? "pedido ao Claude" : "pelo painel");
+const histOnde = (o) => (o === "claude" ? "pedido ao Claude" : o === "email" ? "pelo e-mail do Google" : "pelo painel");
 function histReg(r) {
   const I = r.itens || [], certos = I.filter((x) => !x.erro), un = (x) => (x.tipo === "total" ? "" : "/dia"), quem = (x) => esc(x.conjunto ? `${x.conjunto} · ${x.nome}` : x.nome), par = (x) => `${fBRL.format(x.de)} → ${fBRL.format(x.para)}${un(x)}`;
   const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, hour: "2-digit", minute: "2-digit" }).format(new Date(r.em)).replace(":", "h"), s = (k) => certos.reduce((t, x) => t + (+x[k] || 0), 0);
