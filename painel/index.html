@@ -2433,12 +2433,11 @@ function abrirCobranca(cod, plat, mes, valor, falta) {
   COB = { m, p, mes, valor, falta }; desenharCobranca();
 }
 function desenharCobranca() {
-  const { m, p, falta, valor, mes } = COB, f = m.financeiro || {}, e = cobEmail(COB), cc = f.cc || [];
+  const { m, p, falta, valor, mes } = COB, f = m.financeiro || {}, e = cobEmail(COB);
   const lin = (rot, html, txt) => `<div class="cob-lin"><span>${rot}</span><div>${html}</div>${txt ? `<button type="button" class="cob-cp" data-cob-cp="${esc(txt)}" aria-label="Copiar ${rot}">Copiar</button>` : "<span></span>"}</div>`;
   $("janelaCob").innerHTML = `<h2 id="cobTit">E-mail de cobrança · ${esc(m.nome)} · ${platNome(p)}</h2>
     ${f.email ? "" : `<div class="cob-falta"><span>Esta marca ainda não tem o e-mail do financeiro no cadastro.</span><button type="button" class="cob-cp" data-cob-cad>Cadastrar agora</button></div>`}
     <div>${lin("Para", f.email ? `${f.nome ? `<b>${esc(f.nome)}</b>` : ""}<small>${esc(f.email)}</small>` : "<small>sem e-mail</small>", f.email)}
-      ${cc.length ? lin("Cc", `<small>${esc(cc.join(", "))}</small>`, cc.join(", ")) : ""}
       ${lin("Assunto", esc(e.assunto), e.assunto)}</div>
     <div class="cob-txt" id="cobTxt" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Texto do e-mail">${e.linhas.map((l) => `<p>${l}</p>`).join("")}</div>
     <small class="dica">${falta > 0 ? `O valor soma ${fBRL.format(valor)} de ${MESES[+mes.slice(5, 7) - 1]} e ${fBRL.format(falta)} para fechar o mês atual${p === "meta" ? ", com os impostos" : ""}. ` : ""}Dá para ajustar o texto aqui antes de copiar. A assinatura entra pelo seu e-mail.</small>
@@ -2540,7 +2539,7 @@ function abrirForm(id) {
         <label class="rot">Nome de quem recebe<input class="campo" name="fin_nome" maxlength="80" autocomplete="off" value="${esc(m?.financeiro?.nome || "")}" placeholder="Ex.: Victória"></label>
         <label class="rot">E-mail<input class="campo" name="fin_email" inputmode="email" autocomplete="off" value="${esc(m?.financeiro?.email || "")}" placeholder="financeiro@empresasmaggi.com.br"></label>
       </div>
-      <label class="rot">Em cópia (Cc)<input class="campo" name="fin_cc" autocomplete="off" value="${esc((m?.financeiro?.cc || []).join(", "))}" placeholder="um@empresa.com.br, outro@empresa.com.br"><span class="dica">Separe por vírgula. Dá para colar direto do e-mail. Vale para Meta e Google.</span></label>
+      <span class="dica">Vale para Meta e Google.</span>
     </fieldset>
     <label class="chave"><input type="checkbox" name="ativa"${!m || m.ativa ? " checked" : ""}> Mostrar no painel</label>
     <p class="erro" id="formErro" hidden></p>
@@ -2738,7 +2737,7 @@ $("formMarca").addEventListener("submit", async (e) => {
   const f = e.target, erro = $("formErro");
   const m = { id: form.id_antigo || undefined, id_antigo: form.id_antigo || undefined, nome: f.nome.value.trim(), grupo: f.grupo.value.trim(), cor: f.cor.value.trim(), conversao: f.conversao.value.trim(), ativa: f.ativa.checked, logo: form.logo || "", logo_fundo: f.logoBranco.checked ? "branco" : "", campanhas: Object.fromEntries(["meta", "google"].map((p) => [p, TIPOS_CAMP.filter((t) => f[`tipo_${p}_${t.id}`]?.checked).map((t) => t.id)])) };
   try { m.cidades = cidadesDoForm(); m.segmentos = segmentosDoForm(); } catch (er) { erro.textContent = er.message; erro.hidden = false; erro.scrollIntoView({ block: "nearest" }); return; }
-  m.financeiro = { nome: f.fin_nome.value.trim(), email: f.fin_email.value.trim(), cc: f.fin_cc.value.trim() };
+  m.financeiro = { nome: f.fin_nome.value.trim(), email: f.fin_email.value.trim() };
   const antigo = marcas.find((x) => x.id === form.id_antigo);
   $("salvarForm").disabled = true; erro.hidden = true;
   try {
