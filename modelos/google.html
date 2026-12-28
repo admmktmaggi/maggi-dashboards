@@ -151,6 +151,15 @@
   .kpi.saldo.baixo .valor { color: var(--ruim); }
   .saldo-add { display: inline-block; margin-top: 10px; color: var(--ouro); font-size: 13px; font-weight: 600; text-decoration: none; }
   .saldo-add:hover { text-decoration: underline; }
+  /* Verba aprovada do próximo mês no card de saldo (28/12) */
+  .saldo-prox { margin-top: 12px; padding: 10px 12px; border: 1px solid #CFE0F8; border-radius: 10px; background: #F3F8FF; color: #1F2937; font-size: 12.5px; line-height: 1.4; }
+  .saldo-prox[hidden] { display: none; }
+  .saldo-prox .sp-tit { font-weight: 700; color: #0B4FA8; margin-bottom: 4px; }
+  .saldo-prox .sp-lin { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 10px; }
+  .saldo-prox .sp-lin b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .saldo-prox .sp-gerar { margin-top: 3px; font-weight: 700; } .saldo-prox .sp-gerar b { font-size: 17px; color: #0B4FA8; }
+  .saldo-prox small { display: block; margin-top: 4px; font-size: 11.5px; color: #5B6675; }
+  .kpi.saldo .saldo-prox + .saldo-add, .kpi.saldo .saldo-prox + .saldo-acoes { margin-top: 10px; }
   .saldo-acoes { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; }
   .saldo-acoes .saldo-add { margin-top: 0; }
   .saldo-dias { font-size: 12px; font-weight: 500; margin-top: 6px; color: var(--cinza); }
@@ -762,6 +771,7 @@
           <div class="valor" id="kSaldo">–</div>
           <div class="saldo-dias" id="dSaldo"></div>
           <div class="explica">Último crédito via Pix menos o que o Google gastou desde então. É uma estimativa e não muda com o filtro de datas.</div>
+          <div class="saldo-prox" id="proxSaldo" hidden></div>
           <div class="saldo-acoes">
             <a class="saldo-add" id="addSaldo" href="#" role="button" hidden>+ Adicionar crédito</a>
             <a class="saldo-add" id="aSaldo" target="_blank" rel="noopener" hidden>Gerar pagamento no Google ↗</a>
@@ -2161,6 +2171,7 @@ async function carregarSaldo() {
     $("kSaldo").textContent = fBRL.format(0);
     $("cSaldo").classList.remove("baixo");
     $("dSaldo").textContent = "Registre o saldo atual para começar a contar";
+    PROX_SALDO = null; desenharProx();
     $("aSaldo").hidden = !sd.cobranca;
     if (sd.cobranca) $("aSaldo").href = sd.cobranca;
     return;
@@ -2171,6 +2182,7 @@ async function carregarSaldo() {
   const resta = porDia > 0 ? Math.max(0, v) / porDia : null;
   const baixo = v <= 0 || (resta != null && resta < 3);
   $("cSaldo").classList.toggle("baixo", baixo);
+  PROX_SALDO = v; desenharProx();
   $("dSaldo").textContent = v <= 0 ? "⚠️ O saldo acabou: os anúncios param até um novo pagamento"
     : resta == null ? "" : resta < 1 ? "⚠️ Acaba hoje no ritmo atual — hora de recarregar"
     : `${baixo ? "⚠️ " : ""}Dá para cerca de ${Math.floor(resta)} dia${Math.floor(resta) === 1 ? "" : "s"} ${sd.orcamento_dia > 0 ? "com o orçamento atual" : "no ritmo dos últimos 7 dias"} (${fBRL.format(porDia)}/dia)`;
@@ -2791,6 +2803,7 @@ async function carregarVerba() {
     if (DEMO && v.valor == null && porDia?.size) { const c = calcVerba(1, porDia); v.valor = demoGestao.verba = Math.max(50, Math.round((c.mesPassado || c.media7 * c.diasMes) / 50) * 50); }
     VERBA = { valor: v.valor || null, porDia, erro: "", info: v, plano, dir: await dirP };
   } catch (e) { VERBA = { valor: null, porDia: null, erro: e.message, info: null, plano: null }; }
+  desenharProx();
   desenharVerba({ definida: !!VERBA.valor, verba: VERBA.valor && VERBA.porDia ? calcVerba(VERBA.valor, VERBA.porDia, { fim: VERBA.info?.fim, plano: VERBA.plano }) : null, info: VERBA.info, dir: VERBA.dir });
   if (VERBA.erro) $("vbCartao").insertAdjacentHTML("beforeend", `<p class="vb-txt">⚠️ Não consegui ler a verba agora: ${esc(VERBA.erro)}</p>`);
 }
@@ -2890,6 +2903,41 @@ function iniciarGestao() {
   carregarVerba();
   carregarMarcas();
   carregarSites();
+  carregarProx();
+}
+
+// ---------- Próximo mês no card de saldo (28/12): verba aprovada pela diretoria e quanto gerar na plataforma ----------
+// Imposto do Meta: 12,15% do valor pago (ISS 2,9% + PIS/COFINS 9,25%). Para ter X em anúncio, gerar X ÷ 0,8785. Igual ao painel (IMPOSTO_META).
+var PROX = null, PROX_SALDO = null;
+function proxGerar(v) { return vbPlat() === "meta" ? Math.ceil((v / (1 - 0.1215)) * 100 - 1e-6) / 100 : Math.round(v * 100) / 100; }
+function desenharProx() {
+  const el = $("proxSaldo"); if (!el) return;
+  if (!PROX) { el.hidden = true; return; }
+  const hoje = hojeISO(), mes = nomeMesVb(PROX.mes), M = mes.charAt(0).toUpperCase() + mes.slice(1), meta = vbPlat() === "meta", c2 = (v) => Math.round(v * 100) / 100;
+  if (!(PROX.valor > 0)) { // sem aprovação: só avisa quando já faz falta (saldo baixo ou 5 últimos dias do mês)
+    const perto = diasDoMes(hoje) - +hoje.slice(8, 10) < 5 || $("cSaldo").classList.contains("baixo");
+    el.hidden = !perto; if (perto) el.innerHTML = `<div class="sp-tit">${M}</div>A diretoria ainda não aprovou a verba.`;
+    return;
+  }
+  // o que ainda falta para fechar o mês atual, ou o que sobra do saldo para o próximo
+  let nota = "";
+  if (PROX_SALDO != null && VERBA?.valor > 0 && VERBA.porDia) {
+    const gasto = calcVerba(VERBA.valor, VERBA.porDia, { fim: VERBA.info?.fim, plano: VERBA.plano }).gasto, atual = nomeMesVb(hoje);
+    const resto = Math.max(0, c2(VERBA.valor - gasto)), saldo = Math.max(0, PROX_SALDO), falta = c2(resto - saldo);
+    if (falta > 0) nota = `Para fechar ${atual} ainda faltam ${fVb.format(falta)}: gerar mais ${fVb.format(proxGerar(falta))}.`;
+    else if (falta < 0 && -falta < PROX.valor) nota = `O saldo de hoje fecha ${atual} e sobram ${fVb.format(-falta)}. Se quiser descontar, gere ${fVb.format(proxGerar(c2(PROX.valor + falta)))}.`;
+  }
+  el.innerHTML = `<div class="sp-tit">${M} · aprovado pela diretoria</div>
+    ${meta ? `<div class="sp-lin"><span>Investimento</span><b>${fVb.format(PROX.valor)}</b></div>` : ""}
+    <div class="sp-lin sp-gerar"><span>Gerar no ${meta ? "Meta" : "Google"}</span><b>${fVb.format(proxGerar(PROX.valor))}</b></div>
+    ${meta ? "<small>Já com os impostos do Meta (12,15%).</small>" : "<small>É o próprio investimento: no Google não soma imposto.</small>"}${nota ? `<small>${nota}</small>` : ""}`;
+  el.hidden = false;
+}
+async function carregarProx() {
+  if (!LOCAL) return;
+  const mes = somaDias(hojeISO().slice(0, 8) + "28", 7).slice(0, 7);
+  try { const j = await gestaoGet("/gestao/diretoria", { mes }); PROX = j && !j.erro && "diretoria" in j ? { mes: `${mes}-01`, valor: +j.diretoria?.valor || 0 } : null; } catch { PROX = null; }
+  desenharProx();
 }
 
 // ---------- Sites dos anúncios (24/12): todo dia às 7h30 o worker abre as páginas para onde os anúncios ativos levam ----------
