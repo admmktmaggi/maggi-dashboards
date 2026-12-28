@@ -54,6 +54,9 @@
   .marca-texto b { display: block; font-weight: 800; letter-spacing: .06em; font-size: 15px; white-space: nowrap; }
   .marca-texto span { display: block; color: var(--ouro); font-weight: 600; letter-spacing: .12em; font-size: 10px; white-space: nowrap; }
   .atualizado { color: var(--cinza); font-size: 12px; font-weight: 300; text-align: right; }
+  .atu-box { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px 12px; }
+  .bt-atualizar { font: inherit; font-size: 13px; font-weight: 700; padding: 8px 15px; border-radius: 999px; border: 1px solid var(--linha); background: #fff; color: #1473E6; cursor: pointer; white-space: nowrap; }
+  .bt-atualizar:hover { border-color: #1473E6; } .bt-atualizar:focus-visible { outline: 2px solid #0B4FA8; outline-offset: 2px; } .bt-atualizar:disabled { color: var(--cinza); cursor: wait; }
   .atualizado .ponto { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--bom); margin-right: 6px; vertical-align: 1px; }
 
   .saudacao { margin-top: 36px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px; }
@@ -731,7 +734,7 @@
       <img id="logo" alt="Empresas Maggi" hidden>
       <span class="marca-texto" id="marcaTexto"><b>EMPRESAS MAGGI</b><span>MARKETING</span></span>
     </a>
-    <div class="atualizado" id="atualizado"><span class="ponto"></span>Carregando dados…</div>
+    <div class="atu-box"><div class="atualizado" id="atualizado"><span class="ponto"></span>Carregando dados…</div><button type="button" class="bt-atualizar" id="btAtualizar">↻ Atualizar</button></div>
   </header>
 
   <!-- Sites dos anúncios: verificação diária às 7h30 (aviso geral) -->
@@ -1169,12 +1172,33 @@ function calcularPeriodo(tipo, de, ate, comparar = "mes") {
 }
 
 /* ---------- Dados ---------- */
+// ---------- Atualizar sem recarregar a página (28/12, 14h47, pedido do Murilo) ----------
+// Relê tudo direto da plataforma, mantendo período, campanha e rolagem. Se falhar, os números que já estavam na tela continuam.
+// O diagnóstico dos anúncios e o GA4 seguem a leitura de até 15 min do worker (muitas consultas, e o Meta limita por hora).
+let FRESCO = false, ATUALIZANDO = null, ATU_FALHOU = false;
+const avisarAtualizado = (tipo, extra = {}) => { try { if (window.parent !== window) parent.postMessage({ tipo, hora: $("atualizado").textContent.trim(), ...extra }, location.origin); } catch {} };
+function atualizarDash() {
+  if (ATUALIZANDO) return ATUALIZANDO;
+  const b = $("btAtualizar"); FRESCO = true; ATU_FALHOU = false;
+  if (b) { b.disabled = true; b.textContent = "⏳ Atualizando…"; }
+  ATUALIZANDO = (async () => {
+    try {
+      const L = [carregar(), carregarCampanhas()]; if (typeof carregarSaldo === "function") L.push(carregarSaldo());
+      if (LOCAL) L.push(carregarVerba(), carregarMarcas(), carregarSites(), carregarProx());
+      await Promise.allSettled(L);
+    } finally { FRESCO = false; ATUALIZANDO = null; if (b) { b.disabled = false; b.textContent = "↻ Atualizar"; } avisarAtualizado("painel-atualizado-fim", { falhou: ATU_FALHOU }); }
+  })();
+  return ATUALIZANDO;
+}
+document.addEventListener("click", (e) => { if (e.target.closest?.("#btAtualizar")) atualizarDash(); });
+window.addEventListener("message", (e) => { if (e.origin === location.origin && e.source === window.parent && e.data?.tipo === "painel-atualizar") atualizarDash(); });
+
 async function buscar(periodo, secoes, opcoes = {}) {
   const p = new URLSearchParams({ cliente: CONFIG.cliente, de: periodo.de, ate: periodo.ate });
   if (secoes) p.set("secoes", secoes);
   p.set("_cache", "2"); // aumente ao mudar o formato dos dados do worker (descarta o cache antigo)
   if (CAMPANHA && !opcoes.conta) p.set("campanha", CAMPANHA); // seletor de campanha: o worker traz só ela
-  if (opcoes.fresco) p.set("fresco", "1"); // leitura nova (calculadora de ajuste)
+  if (opcoes.fresco || (FRESCO && !(periodo.ate < hojeISO() && String(secoes || "").startsWith("diario")))) p.set("fresco", "1"); // leitura nova: calculadora e botão Atualizar (o período de comparação já fechou)
   if (CAMPANHA && GRUPO && !opcoes.conta) p.set("grupo", GRUPO); // e, se escolhido, só o grupo de anúncios
   if (new URLSearchParams(location.search).has("demo")) return demo(periodo, secoes);
   const r = await fetch(`${CONFIG.api}?${p}`);
@@ -2331,7 +2355,7 @@ function desenharVerba(d) {
   const esc0 = Math.max(vb.v, vb.proj, vb.gasto) || 1, pc = (x) => `${Math.min(100, Math.max(0, (x / esc0) * 100)).toFixed(1)}%`;
   // Ritmo diário (22/12): o que a projeção diz que vai gastar por dia até o fim (orçamento das campanhas) × quanto precisa por dia.
   // Abaixo = vermelho · bate até 10% acima = verde · mais de 10% acima = laranja. Veiculação já acabou: compara o gasto com a verba.
-  const st = vb.restantes > 0 ? (vb.ritmoDia < vb.precisaDia ? "abaixo" : vb.ritmoDia <= vb.precisaDia * 1.1 ? "ok" : "acima") : (vb.gasto < vb.v ? "abaixo" : vb.gasto <= vb.v * 1.1 ? "ok" : "acima");
+  const st = vb.restantes > 0 ? (vb.ritmoDia < vb.precisaDia && vb.dif <= -1 ? "abaixo" : vb.ritmoDia <= vb.precisaDia * 1.1 ? "ok" : "acima") : (vb.gasto < vb.v ? "abaixo" : vb.gasto <= vb.v * 1.1 ? "ok" : "acima");
   const ateTxt = vb.fim ? `até dia ${vb.fimDia}` : "do mês", baseTxt = vb.base === "orcamento" ? "pelo orçamento das campanhas ativas, cada uma até o término dela" : "pela média dos últimos 3 dias (não deu para ler os orçamentos)";
   const ok = st === "ok", cor = ok ? "var(--bom)" : st === "abaixo" ? "var(--ruim)" : "#C65A00";
   const curto = st === "abaixo" ? (vb.dif < 0 ? `sobram ${fVb.format(-vb.dif)}` : "ritmo diário abaixo do necessário") : vb.dif >= 1 ? `passa ${fVb.format(vb.dif)}` : "bate a verba";
@@ -2681,11 +2705,12 @@ async function carregar() {
     render(dados, ant, per);
     carregarValidados(dados, per.atual); // só no painel: WhatsApp que chegou na Duotalk
     if (LOCAL) CAMPANHAS_DASH = [...new Set((dados.diario || []).map((l) => l.campaign).filter(Boolean))].sort();
-    $("conteudo").classList.remove("carregando");
+    $("conteudo").classList.remove("carregando"); $("conteudo").dataset.ok = "1"; avisarAtualizado("painel-atualizado");
     carregarIndices(per.atual);
     carregarInvalidos(per.atual);
   } catch (e) {
     console.error(e);
+    if (FRESCO && $("conteudo").dataset.ok) { ATU_FALHOU = true; $("conteudo").classList.remove("carregando"); return; } // Atualizar falhou: fica o que já estava
     $("conteudo").hidden = true;
     $("erroTexto").textContent = "Verifique sua conexão e tente de novo em alguns minutos. Se continuar, fale com seu gestor de tráfego.";
     $("erroTela").classList.add("visivel");
@@ -2926,7 +2951,8 @@ function calcAjuste(v, { ateOntem, deHoje, hoje, fimISO }, itens) {
   k = Math.max(0, k);
   const novos = itens.map((it) => (it.fixo ? c2(it.tipo === "total" ? it.total : it.valor) : it.tipo === "total" ? c2(it.total - it.resta + it.resta * k) : c2(it.valor * k)));
   // centavos do arredondamento: na maior, quando todas são diárias e rodam os mesmos dias
-  if (!T && !Tf && soltas > 0 && L.every((x) => x.n === L[0].n)) { const dif = c2((v - ateOntem) / L[0].n - novos.reduce((a, b) => a + b, 0)); if (k > 0 && Math.abs(dif) < 0.5) { let m = itens.findIndex((x) => !x.fixo); novos.forEach((x, i) => { if (!itens[i].fixo && x > novos[m]) m = i; }); novos[m] = c2(novos[m] + dif); } }
+  if (!T && !Tf && soltas > 0 && L.every((x) => x.n === L[0].n)) { const dif = c2(Math.ceil(((v - ateOntem) / L[0].n) * 100 - 1e-6) / 100 - novos.reduce((a, b) => a + b, 0)); // para cima: no mínimo cravar
+    if (k > 0 && Math.abs(dif) < 0.5) { let m = itens.findIndex((x) => !x.fixo); novos.forEach((x, i) => { if (!itens[i].fixo && x > novos[m]) m = i; }); novos[m] = c2(novos[m] + dif); } }
   return { k, novos, pct: L.map((x) => (x.vai / vaiGastar) * 100), vaiGastar, hojeDia: H + Hf, soTotal: !H && !D && !Hf && !Df, soDiaria: !T && !Tf };
 }
 const ajNum = (x) => (Number.isFinite(x) ? x.toFixed(2).replace(".", ",") : "");
