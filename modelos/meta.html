@@ -2237,7 +2237,7 @@ function desenharVerba(d) {
       <div><span>${vb.fim ? "Veiculação" : "Dia do mês"}</span><b>${Math.min(vb.dia, vb.fimDia)} de ${vb.fimDia}</b><small>${vb.restantes > 0 ? `faltam ${vb.restantes}, contando hoje` : `acabou no dia ${vb.fimDia}`}${vb.fim ? ` · roda até dia ${vb.fimDia}` : ""}</small></div>
     </div>
     <div class="vb-barra${ok ? "" : ` ${st}`}" role="img" aria-label="Gasto ${fVb.format(vb.gasto)} de ${fVb.format(vb.v)}; a projeção ${ateTxt} chega a ${fVb.format(vb.proj)}"><i class="vb-proj" style="width:${pc(vb.proj)}"></i><i class="vb-gasto" style="width:${pc(vb.gasto)}"></i><i class="vb-ideal" style="left:${pc(vb.ideal)}"></i><i class="vb-alvo" style="left:calc(${pc(vb.v)} - 1px)"></i></div>
-    <p class="vb-txt">Cor cheia: já gasto · listrado: a projeção ${ateTxt}, ${baseTxt} · traço grosso: a verba do mês · tracinho fino: onde o gasto deveria estar hoje para cravar. Cor: o que a projeção diz que vai gastar por dia × o que precisa por dia para bater a verba (vermelho abaixo, verde até 10% acima, laranja mais de 10% acima). Nos 3 últimos dias${vb.fim ? " da veiculação" : ""} aparece o aviso se a projeção não crava a verba.</p>`;
+    <p class="vb-txt">Cor cheia: já gasto · listrado: a projeção ${ateTxt}, ${baseTxt} · traço grosso: a verba do mês · tracinho fino: onde o gasto deveria estar hoje para cravar. Cor: o que a projeção diz que vai gastar por dia × o que precisa por dia para bater a verba (vermelho abaixo, verde até 10% acima, laranja mais de 10% acima). Nos 3 últimos dias${vb.fim ? " da veiculação" : ""} aparece o aviso se a projeção fica mais de 1% abaixo ou mais de 5% acima da verba.</p>`;
 }
 // Painel externo (painel da agência antigo): ele manda a verba e abre as janelas. Com CONFIG.gestao = true, o próprio dash faz tudo.
 if (NO_PAINEL && CONFIG.gestao !== true) {
@@ -2859,7 +2859,7 @@ function calcVerba(v, porDia, op = {}) {
   const pct = (proj - v) / v, dif = proj - v;
   const pausado = deHoje === 0 && (base === "orcamento" ? orcDia === 0 : media3 === 0);
   const fimAnt = somaDias(iniMes, -1);
-  return { v, gasto, proj, precisaDia, pct, dif, media7, media3, ritmoDia, orcDia, base, dia, diasMes, fim, fimDia, restantes, ideal: (v * Math.min(dia - 1, fimDia)) / fimDia, alerta: !pausado && restantes > 0 && restantes <= 3 && Math.abs(pct) > 0.05, passou: gasto > v, mesPassado: soma(fimAnt.slice(0, 8) + "01", fimAnt) };
+  return { v, gasto, proj, precisaDia, pct, dif, media7, media3, ritmoDia, orcDia, base, dia, diasMes, fim, fimDia, restantes, ideal: (v * Math.min(dia - 1, fimDia)) / fimDia, alerta: !pausado && restantes > 0 && restantes <= 3 && (pct < -0.01 || pct > 0.05), passou: gasto > v, mesPassado: soma(fimAnt.slice(0, 8) + "01", fimAnt) };
 }
 // "Roda até o dia" digitado: vazio = mês cheio (null); fora de 1..dias do mês = erro
 function lerFimVb(txt, diasMes) {
