@@ -2939,7 +2939,7 @@ function desenharProx() {
     ${meta ? `<div class="sp-lin"><span>Investimento</span><b>${fVb.format(PROX.valor)}</b></div>` : ""}
     <div class="sp-lin sp-gerar"><span>Gerar no ${meta ? "Meta" : "Google"}</span><b>${fVb.format(proxGerar(PROX.valor))}</b></div>
     ${meta ? "<small>Já com os impostos do Meta (12,15%).</small>" : "<small>É o próprio investimento: no Google não soma imposto.</small>"}${nota ? `<small>${nota}</small>` : ""}
-    <a class="sp-mail" data-cob-dash href="${PAINEL_URL}#cobranca?${new URLSearchParams({ c: CONFIG.cliente, p: vbPlat(), mes: PROX.mes.slice(0, 7), valor: PROX.valor.toFixed(2), ...(faltaMes > 0 ? { falta: faltaMes.toFixed(2) } : {}) })}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>Enviar cobrança por e-mail</a>`;
+    <a class="sp-mail" data-cob-dash href="${PAINEL_URL}#cobranca?${new URLSearchParams({ c: CONFIG.cliente, p: vbPlat(), mes: PROX.mes.slice(0, 7), valor: PROX.valor.toFixed(2), ...(faltaMes > 0 ? { falta: faltaMes.toFixed(2) } : {}) })}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>Enviar cobrança</a>`;
   el.hidden = false;
 }
 // E-mail de cobrança (28/12): dentro do painel, o pop-up abre por cima; fora dele, o link abre o painel (que pede a senha)
