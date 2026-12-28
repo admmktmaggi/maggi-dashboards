@@ -253,6 +253,19 @@
   .dir-totseg small { font-size: 12px; color: var(--cinza); font-weight: 600; white-space: nowrap; }
   .dir-tot-dica { grid-column: 1 / -1; font-size: 12px; color: var(--cinza); font-weight: 500; }
   /* Aporte a mais na verba da diretoria (23/12, 13h55) */
+  /* Mês anterior como referência (28/12) */
+  .dir-par { flex-wrap: wrap; row-gap: 3px; }
+  .dir-par > small.dir-ant, .dir-totseg > small.dir-ant, .dir-totv > small.dir-ant { flex: 1 0 100%; display: block; font-size: 11.5px; font-weight: 500; line-height: 1.25; color: #66707F; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .dir-totseg { flex-wrap: wrap; row-gap: 3px; }
+  .dir-ant-tot { font-size: 12.5px; color: #66707F; } .dir-ant-tot b { color: var(--texto); font-weight: 700; }
+  .dir-perg:empty { display: none; }
+  .dir-perg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 12.5px; color: #55408F; }
+  .dir-perg button { font: inherit; cursor: pointer; }
+  .dir-perg .usar { padding: 6px 13px; border-radius: 999px; border: 1px solid #CFC0F2; background: #F3EEFF; color: #5B34B5; font-weight: 700; }
+  .dir-perg .usar:hover { background: #E8DEFF; border-color: #A98CE8; }
+  .dir-perg .desf { padding: 0; border: 0; background: none; color: #5B34B5; font-weight: 700; text-decoration: underline; }
+  .dir-perg button:focus-visible { outline: 2px solid #8C6BDD; outline-offset: 2px; }
+  @media (max-width: 760px) { .dir-par > small.dir-ant, .dir-totseg > small.dir-ant, .dir-totv > small.dir-ant { text-align: right; } .dir-totv { flex-wrap: wrap; } }
   .dir-ap { display: grid; gap: 6px; margin-top: 10px; }
   .dir-ap-btn { justify-self: start; font: inherit; font-size: 13px; font-weight: 700; color: var(--acento); background: #EEF5FF; border: 1px dashed #9CC2F5; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
   .dir-ap-btn:hover { background: #E1EDFF; }
@@ -1606,7 +1619,7 @@ function dirTotal(k) { const t = String(dirValor(k)).trim(), v = t ? lerValor(t)
 
 /* Divisão da verba (23/12): total da plataforma → cidades → segmentos (VJ, VD, Pós). Marca sem cidade: total → segmentos.
    Cada item pode ser digitado em R$ ou em %: vale o último digitado (R$ fica fixo; % acompanha o valor de cima);
-   sem nada digitado, segue o % padrão do cadastro. Só aplica quando cada nível fecha o de cima. */
+   sem nada digitado, segue o % do cadastro ou, depois do clique em "Usar as % de <mês>", o do mês anterior (28/12). */
 const cidadesDe = (m) => (Array.isArray(m?.cidades) ? m.cidades : []);
 const temPct = (m, p) => cidadesDe(m).some((c) => typeof c[p] === "number" && c[p] > 0);
 const SEG_NOME = { vj: "VJ", vd: "VD", pos: "Pós" }, SEG_DESC = { vj: "Varejo", vd: "Venda direta", pos: "Pós-venda" };
@@ -1648,7 +1661,7 @@ function dirNivel(itens, pai, sobe = false) {
   return { itens: R, pai, soma, dif, invalida, fecha: !invalida && Math.abs(dif) < 0.01 };
 }
 // Divisão de uma plataforma no mês. % de referência de cada item (o que não foi digitado):
-// 1) mês já aprovado: as mesmas proporções aprovadas; 2) senão, os % aprovados no mês anterior; 3) senão, o % do cadastro.
+// 1) mês já aprovado: as mesmas proporções aprovadas; 2) senão, os % do mês anterior, só depois do clique (sem clique, em branco); 3) sem mês anterior, o % do cadastro.
 function dirArvore(m, p) {
   const k = `${m.id}:${p}`, mes = DIR.mes, mesAnt = somaMes(mes, -1), d = (DIR.dados[mes] || {})[k], sal = d?.diretoria || {}, A = (DIR.arv[mes] || {})[k] || {};
   const ant = (DIR.dados[mesAnt] || {})[k]?.diretoria || null, R = DIR.rascunho[mes] || {};
@@ -1656,19 +1669,19 @@ function dirArvore(m, p) {
   const sobe = !(k in R) && !(sal.valor > 0); // total ainda não digitado: vira a soma do que for digitado embaixo
   const prop = (v, pai) => (pai > 0 && Number.isFinite(v) ? (v / pai) * 100 : null);
   const antCid = ant?.cidades?.length && ant.valor > 0 ? ant.cidades : null, salCid = (n) => (sal.cidades || []).find((x) => x.nome === n);
-  const arv = { k, m, p, total: dirTotal(k), segIds, comSeg, cid: null, seg: null, sobe, mesAnt, fonte: antCid || (ant?.segmentos?.length && ant.valor > 0) ? "ant" : "cad", usaRef: false, temSalvo: !!(sal.cidades?.length || sal.segmentos?.length) };
+  const arv = { k, m, p, total: dirTotal(k), segIds, comSeg, cid: null, seg: null, sobe, mesAnt, fonte: antCid || (ant?.segmentos?.length && ant.valor > 0) ? "ant" : "cad", usaRef: false, ant: ant?.valor > 0 ? ant : null, temSalvo: !!(sal.cidades?.length || sal.segmentos?.length) };
   const marcaRef = (usou) => { if (usou) arv.usaRef = true; };
   const segs = (pai, dS, sS, sPai, antSegs, antPai, sobeSeg) => dirNivel(segIds.map((id) => {
     const d0 = dS?.[id], s0 = (sS || []).find((x) => x.id === id), usaSalvo = !d0?.ref && s0 && sPai > 0;
-    const pad = usaSalvo ? prop(s0.valor, sPai) : antSegs?.length && antPai > 0 ? prop(antSegs.find((x) => x.id === id)?.valor ?? 0, antPai) : segPadrao(m, p, id);
-    if (!usaSalvo && antSegs?.length && antPai > 0 && (!d0?.m || d0.m === "auto")) marcaRef(true);
+    const pad = usaSalvo ? prop(s0.valor, sPai) : arv.fonte === "ant" && segIds.length >= 2 ? (d0?.ref && antSegs?.length && antPai > 0 ? prop(antSegs.find((x) => x.id === id)?.valor ?? 0, antPai) : null) : segPadrao(m, p, id);
+    if (!usaSalvo && d0?.ref && antSegs?.length && antPai > 0 && (!d0?.m || d0.m === "auto")) marcaRef(true);
     return { id, d: d0, s: s0, pad };
   }), pai, sobeSeg);
   if (nomes.length) {
     const itens = nomes.map((n) => {
       const d0 = A.c?.[n], s0 = salCid(n), c0 = cad.find((x) => x.nome === n), a0 = antCid?.find((x) => x.nome === n), usaSalvo = !d0?.ref && s0 && sal.valor > 0;
-      const pad = (usaSalvo ? prop(s0.valor, sal.valor) : antCid ? prop(a0?.valor ?? 0, ant.valor) : comPct && typeof c0?.[p] === "number" ? c0[p] : null) ?? (nomes.length === 1 ? 100 : null); // cidade única: 100% (Murilo, 23/12 15h25)
-      if (!usaSalvo && antCid && (!d0?.m || d0.m === "auto")) marcaRef(true);
+      const pad = (usaSalvo ? prop(s0.valor, sal.valor) : antCid ? (d0?.ref ? prop(a0?.valor ?? 0, ant.valor) : null) : comPct && typeof c0?.[p] === "number" ? c0[p] : null) ?? (nomes.length === 1 ? 100 : null); // cidade única: 100% (Murilo, 23/12 15h25)
+      if (!usaSalvo && antCid && d0?.ref && (!d0?.m || d0.m === "auto")) marcaRef(true);
       let soma = null;
       if (sobe && comSeg && !d0?.m && !s0?.modo) { const sg = segs(0, d0?.s, s0?.segmentos, s0?.valor, a0?.segmentos, a0?.valor, true); soma = sg.pai > 0 ? sg.pai : null; }
       return { id: n, d: d0, s: s0, pad, soma };
@@ -1682,6 +1695,10 @@ function dirArvore(m, p) {
   }
   arv.temDiv = !!(arv.cid || arv.seg);
   arv.fecha = arv.cid ? arv.cid.fecha && (!comSeg || arv.cid.itens.every((c) => c.seg.fecha)) : arv.seg ? arv.seg.fecha : true;
+  // pergunta das % do mês anterior: total digitado e nada preenchido embaixo
+  const semTxt = (x) => !String(x.txtV ?? "").trim();
+  arv.pergunta = arv.fonte === "ant" && arv.temDiv && !sobe && arv.total > 0 && !arv.usaRef
+    && (arv.cid ? arv.cid.itens.every((c) => (semTxt(c) || (c.modo === "auto" && comSeg && nomes.length === 1)) && (!comSeg || c.seg.itens.every(semTxt))) : arv.seg.itens.every(semTxt));
   // cor por linha (Murilo, 23/12 11h30): nada preenchido = cinza; começada = linha vermelha e campos vazios em vermelho;
   // todos preenchidos (0 digitado conta) e a conta fechando = linha e campos verdes
   const cheio = (x) => Number.isFinite(x.valor) && x.valor >= 0 && String(x.txtV ?? "").trim() !== "";
@@ -1750,12 +1767,30 @@ function dirMudancas(soMarca) {
   return L;
 }
 // ---------- desenho ----------
-const dirParHTML = (k, c, s, it, rot, nomeAria) => `<span class="dir-par${it.est ? ` ${it.est}` : ""}" data-rot="${esc(rot)}"><input class="campo v${Number.isFinite(it.valor) && it.valor >= 0 ? "" : " invalido"}" inputmode="numeric" autocomplete="off" data-dir-in="v" data-k="${esc(k)}" data-c="${esc(c)}" data-s="${s}" value="${esc(it.txtV)}" placeholder="0,00" aria-label="${esc(nomeAria)} em R$"><input class="campo p" inputmode="decimal" autocomplete="off" data-dir-in="p" data-k="${esc(k)}" data-c="${esc(c)}" data-s="${s}" value="${esc(it.txtP)}" placeholder="—" aria-label="${esc(nomeAria)} em %"><small>%</small></span>`;
+// Mês anterior como referência (28/12): valor aprovado embaixo de cada campo. Campo que ficou em branco no mês anterior: "—"
+const dirMesCurto = (arv) => { const n = MESES[+arv.mesAnt.slice(5, 7) - 1]; return n.charAt(0).toUpperCase() + n.slice(1, 3); };
+const dirMesNome = (arv) => MESES[+arv.mesAnt.slice(5, 7) - 1];
+const dirAntHTML = (arv, x, pai) => {
+  if (!arv.ant) return "";
+  const vazio = !x || (!(x.valor > 0) && (x.modo || "auto") === "auto");
+  return `<small class="dir-ant">${dirMesCurto(arv)}: ${vazio ? "—" : `${fBRL.format(x.valor)}${pai > 0 && x.valor <= pai + 0.005 ? ` (${fmtPctTxt((x.valor / pai) * 100)}%)` : ""}`}</small>`;
+};
+const dirAntCid = (arv, n) => (arv.ant?.cidades || []).find((c) => c.nome === n);
+const dirAntSegTot = (arv, id) => { const L = (arv.ant?.cidades || []).map((c) => (c.segmentos || []).find((x) => x.id === id)).filter((x) => x && (x.valor > 0 || (x.modo || "auto") !== "auto")); return L.length ? { valor: centavos(L.reduce((t, x) => t + pos0(x.valor), 0)), modo: "rs" } : null; };
+// Digitou o total e a divisão está em branco: pergunta se usa as mesmas % do mês anterior
+function dirPergHTML(arv) {
+  if (!arv) return "";
+  if (arv.pergunta) return `<span>Dividir com as mesmas porcentagens de ${dirMesNome(arv)}?</span><button type="button" class="usar" data-dir-dividir="${esc(arv.k)}">Usar as % de ${dirMesNome(arv)}</button>`;
+  if (arv.fonte === "ant" && arv.usaRef && arv.total > 0) return `<span>✓ Dividido com as % de ${dirMesNome(arv)}</span>${DIR.antesRef?.[DIR.mes]?.[arv.k] ? `<button type="button" class="desf" data-dir-desref="${esc(arv.k)}">Desfazer</button>` : ""}`;
+  return "";
+}
+const dirParHTML = (k, c, s, it, rot, nomeAria, ant = "") => `<span class="dir-par${it.est ? ` ${it.est}` : ""}" data-rot="${esc(rot)}"><input class="campo v${Number.isFinite(it.valor) && it.valor >= 0 ? "" : " invalido"}" inputmode="numeric" autocomplete="off" data-dir-in="v" data-k="${esc(k)}" data-c="${esc(c)}" data-s="${s}" value="${esc(it.txtV)}" placeholder="0,00" aria-label="${esc(nomeAria)} em R$"><input class="campo p" inputmode="decimal" autocomplete="off" data-dir-in="p" data-k="${esc(k)}" data-c="${esc(c)}" data-s="${s}" value="${esc(it.txtP)}" placeholder="—" aria-label="${esc(nomeAria)} em %"><small>%</small>${ant}</span>`;
 function dirSomaHTML(m, p, arv) {
   const k = arv.k;
   const refNome = arv.fonte === "ant" ? `de ${MESES[+arv.mesAnt.slice(5, 7) - 1]}` : "do cadastro", temRef = arv.fonte === "ant" || temPct(m, p) || temSegPadrao(m, p);
   if (!arv.total && arv.cid?.itens.length === 1) return `<small class="dir-st">Digite a verba lá em cima: ela vai inteira para ${esc(arv.cid.itens[0].id)}${arv.comSeg ? " (depois divida entre os segmentos)" : ""}. Ou digite aqui embaixo e o total vira a soma.</small>`;
-  if (!arv.total) return `<small class="dir-st">Digite a verba lá em cima para dividir ${arv.cid ? `entre as ${arv.cid.itens.length} cidades${arv.comSeg ? " e os segmentos" : ""}` : "entre os segmentos"}${temRef ? ` (pelo % ${refNome})` : " (sem % de referência: divida à mão)"}, ou digite os valores aqui embaixo em R$ e o total vira a soma.</small>`;
+  if (!arv.total) return `<small class="dir-st">Digite a verba lá em cima para dividir ${arv.cid ? `entre as ${arv.cid.itens.length} cidades${arv.comSeg ? " e os segmentos" : ""}` : "entre os segmentos"}${arv.fonte === "ant" ? ` (eu pergunto se quer usar as % ${refNome})` : temRef ? ` (pelo % ${refNome})` : " (sem % de referência: divida à mão)"}, ou digite os valores aqui embaixo em R$ e o total vira a soma.</small>`;
+  if (arv.pergunta) return `<small class="dir-st">Use as % ${refNome} no botão lá em cima ou preencha à mão.</small>`;
   const L = [], mao = (arv.cid?.itens || []).some((c) => c.modo !== "auto" || (c.seg?.itens || []).some((g) => g.modo !== "auto")) || (arv.seg?.itens || []).some((g) => g.modo !== "auto");
   if (arv.cid) L.push(arv.cid.invalida ? `<small class="dir-st falta">Tem valor de cidade que não entendi (use 1.500,00 ou 25)</small>` : arv.cid.fecha ? `<small class="dir-st ok">✓ Cidades: 100% distribuído entre ${arv.cid.itens.length}</small>` : `<small class="dir-st falta">Cidades: distribuído ${fBRL.format(arv.cid.soma)} de ${fBRL.format(arv.total)} · ${dirFx(arv.cid.dif)}</small>`);
   if (arv.comSeg) {
@@ -1765,8 +1800,7 @@ function dirSomaHTML(m, p, arv) {
     if (incompl.length) L.push(`<small class="dir-st falta">Falta preencher: ${incompl.map(([id, n]) => `${esc(id)} (${n.faltam.map((s) => SEG_NOME[s]).join(", ")})`).join(" · ")}</small>`);
     if (!abertos.length && !incompl.length) L.push(`<small class="dir-st ok">✓ Segmentos fechados${arv.cid ? " em todas as cidades" : ""}</small>`);
   }
-  if (arv.fonte === "ant" && arv.usaRef) L.push(`<small class="dir-ref">Divisão sugerida pelos % aprovados ${refNome}.</small>`);
-  if (temRef && (mao || arv.temSalvo)) L.push(`<small class="dir-st"><button type="button" data-dir-dividir="${esc(k)}">Dividir pelo % ${refNome}</button></small>`);
+  if (temRef && !arv.pergunta && (mao || arv.temSalvo)) L.push(`<small class="dir-st"><button type="button" data-dir-dividir="${esc(k)}">Dividir pelo % ${refNome}</button></small>`);
   return L.join("");
 }
 const dirStTxt = (n) => (n.invalida ? "valor inválido" : n.fecha && n.faltam?.length ? `falta ${n.faltam.map((id) => SEG_NOME[id]).join(", ")}` : !(n.pai > 0) && !n.soma ? "—" : n.fecha ? "✓ fechado" : dirFx(n.dif));
@@ -1777,7 +1811,7 @@ function dirTotInner(arv) {
   // total de cada segmento é digitável: divide por igual entre as cidades (Murilo, 23/12 14h51)
   const algum = (id) => arv.cid.itens.some((c) => String(c.seg?.itens.find((x) => x.id === id)?.txtV ?? "").trim() !== "");
   const segPct = (id) => (arv.total > 0 && algum(id) ? `${fmtPctTxt((somaSeg(id) / arv.total) * 100)}%` : "");
-  return `<span>Total</span>${segs.map((id) => `<span class="dir-totv dir-totseg" data-rot="${SEG_NOME[id]} · ${SEG_DESC[id]}"><input class="campo" inputmode="numeric" autocomplete="off" data-dir-segtot="${esc(arv.k)}" data-s="${id}" value="${algum(id) ? fmtValor(somaSeg(id)) : ""}" placeholder="0,00" title="Digite o total de ${SEG_NOME[id]} para dividir por igual entre as cidades" aria-label="Total de ${SEG_NOME[id]} · ${SEG_DESC[id]} em todas as cidades"><small>${segPct(id)}</small></span>`).join("")}<span class="dir-totv" data-rot="Cidades" data-tot-cid>${fBRL.format(arv.cid.soma)}${pctT(arv.cid.soma)}</span>${segs.length ? `<span></span><small class="dir-tot-dica">Dá para começar pelo total: digite o total de um segmento e ele divide por igual entre as cidades.</small>` : ""}`;
+  return `<span>Total</span>${segs.map((id) => `<span class="dir-totv dir-totseg" data-rot="${SEG_NOME[id]} · ${SEG_DESC[id]}"><input class="campo" inputmode="numeric" autocomplete="off" data-dir-segtot="${esc(arv.k)}" data-s="${id}" value="${algum(id) ? fmtValor(somaSeg(id)) : ""}" placeholder="0,00" title="Digite o total de ${SEG_NOME[id]} para dividir por igual entre as cidades" aria-label="Total de ${SEG_NOME[id]} · ${SEG_DESC[id]} em todas as cidades"><small>${segPct(id)}</small>${arv.ant?.cidades?.length ? dirAntHTML(arv, dirAntSegTot(arv, id), arv.ant.valor) : ""}</span>`).join("")}<span class="dir-totv" data-rot="Cidades" data-tot-cid>${fBRL.format(arv.cid.soma)}${pctT(arv.cid.soma)}${arv.ant?.cidades?.length ? dirAntHTML(arv, { valor: centavos(arv.ant.cidades.reduce((t, c) => t + pos0(c.valor), 0)), modo: "rs" }, arv.ant.valor) : ""}</span>${segs.length ? `<span></span><small class="dir-tot-dica">Dá para começar pelo total: digite o total de um segmento e ele divide por igual entre as cidades.</small>` : ""}`;
 }
 function dirTabelaHTML(m, p, arv) {
   const k = arv.k, segs = arv.comSeg ? arv.segIds : [];
@@ -1785,8 +1819,8 @@ function dirTabelaHTML(m, p, arv) {
   const st = (n) => `<span class="dir-ok${dirStRuim(n) ? " ruim" : ""}">${dirStTxt(n)}</span>`;
   const cab = `<div class="dir-row cab"><span>${arv.cid ? "Cidade" : ""}</span>${segs.map((id) => `<span>${SEG_NOME[id]} · ${SEG_DESC[id]}</span>`).join("")}${arv.cid ? "<span>Valor da cidade</span>" : ""}${segs.length ? "<span>Segmentos</span>" : ""}</div>`;
   const linhas = arv.cid
-    ? arv.cid.itens.map((c) => `<div class="dir-row${arv.comSeg && arv.total && !c.seg.fecha ? " alerta" : ""}${c.lin ? ` ${c.lin}` : ""}" data-row="${esc(c.id)}"><span class="dir-nome">${esc(c.id)}</span>${segs.map((id) => dirParHTML(k, c.id, id, c.seg.itens.find((x) => x.id === id), `${SEG_NOME[id]} · ${SEG_DESC[id]}`, `${c.id} · ${SEG_NOME[id]}`)).join("")}${dirParHTML(k, c.id, "", c, "Valor da cidade", c.id)}${segs.length ? st(c.seg) : ""}</div>`).join("")
-    : `<div class="dir-row${arv.total && !arv.seg.fecha ? " alerta" : ""}${arv.seg.lin ? ` ${arv.seg.lin}` : ""}" data-row=""><span class="dir-nome">Verba total</span>${segs.map((id) => dirParHTML(k, "", id, arv.seg.itens.find((x) => x.id === id), `${SEG_NOME[id]} · ${SEG_DESC[id]}`, `Total · ${SEG_NOME[id]}`)).join("")}${st(arv.seg)}</div>`;
+    ? arv.cid.itens.map((c) => `<div class="dir-row${arv.comSeg && arv.total && !c.seg.fecha ? " alerta" : ""}${c.lin ? ` ${c.lin}` : ""}" data-row="${esc(c.id)}"><span class="dir-nome">${esc(c.id)}</span>${segs.map((id) => dirParHTML(k, c.id, id, c.seg.itens.find((x) => x.id === id), `${SEG_NOME[id]} · ${SEG_DESC[id]}`, `${c.id} · ${SEG_NOME[id]}`, dirAntHTML(arv, (dirAntCid(arv, c.id)?.segmentos || []).find((x) => x.id === id), dirAntCid(arv, c.id)?.valor))).join("")}${dirParHTML(k, c.id, "", c, "Valor da cidade", c.id, dirAntHTML(arv, dirAntCid(arv, c.id), arv.ant?.valor))}${segs.length ? st(c.seg) : ""}</div>`).join("")
+    : `<div class="dir-row${arv.total && !arv.seg.fecha ? " alerta" : ""}${arv.seg.lin ? ` ${arv.seg.lin}` : ""}" data-row=""><span class="dir-nome">Verba total</span>${segs.map((id) => dirParHTML(k, "", id, arv.seg.itens.find((x) => x.id === id), `${SEG_NOME[id]} · ${SEG_DESC[id]}`, `Total · ${SEG_NOME[id]}`, dirAntHTML(arv, (arv.ant?.segmentos || []).find((x) => x.id === id), arv.ant?.valor))).join("")}${st(arv.seg)}</div>`;
   const tot = arv.cid ? `<div class="dir-row tot">${dirTotInner(arv)}</div>` : "";
   return `<div class="dir-tab" style="--cols:${cols}">${cab}${linhas}${tot}</div><div class="dir-soma">${dirSomaHTML(m, p, arv)}</div>`;
 }
@@ -1892,7 +1926,8 @@ function dirPlatHTML(m, p) {
   const arv = d && !d.erro ? dirArvore(m, p) : null, ids = segsDe(m, p);
   const um = ids.length === 1 ? `<small class="dir-st">Segmento: ${SEG_NOME[ids[0]]} · ${SEG_DESC[ids[0]]} (100%)</small>` : "";
   return `<div class="dir-plat${arv?.comSeg && arv.temDiv ? " cheio" : ""}${arv?.temDiv && arv.total && !arv.fecha ? " alerta" : ""}" data-dir-plat="${esc(k)}">
-    <div class="dir-plat-topo"><b>${plat} Ads</b><div class="dir-campo"><span>R$</span><input class="campo${arv?.sobe && arv.total > 0 ? " derivado" : ""}${arv?.total > 0 ? " cor-ok" : ""}" inputmode="numeric" autocomplete="off" data-dir-k="${esc(k)}" value="${esc(dirValor(k))}" placeholder="${arv?.sobe && arv.total > 0 ? fmtValor(arv.total) : "0,00"}" aria-label="Verba aprovada ${plat} · ${esc(m.nome)}"></div><small class="dir-deriv" data-dir-deriv="${esc(k)}">${arv?.sobe && arv.total > 0 ? `= soma ${arv.cid ? "das cidades" : "dos segmentos"}` : ""}</small><small class="dir-imp" data-dir-imp="${esc(k)}">${dirImpHTML(p, arv?.total)}</small>${st}${um}</div>
+    <div class="dir-plat-topo"><b>${plat} Ads</b><div class="dir-campo"><span>R$</span><input class="campo${arv?.sobe && arv.total > 0 ? " derivado" : ""}${arv?.total > 0 ? " cor-ok" : ""}" inputmode="numeric" autocomplete="off" data-dir-k="${esc(k)}" value="${esc(dirValor(k))}" placeholder="${arv?.sobe && arv.total > 0 ? fmtValor(arv.total) : "0,00"}" aria-label="Verba aprovada ${plat} · ${esc(m.nome)}"></div><small class="dir-deriv" data-dir-deriv="${esc(k)}">${arv?.sobe && arv.total > 0 ? `= soma ${arv.cid ? "das cidades" : "dos segmentos"}` : ""}</small><small class="dir-imp" data-dir-imp="${esc(k)}">${dirImpHTML(p, arv?.total)}</small>${arv?.ant ? `<small class="dir-ant-tot">${dirMesNome(arv).charAt(0).toUpperCase() + dirMesNome(arv).slice(1)}: <b>${fBRL.format(arv.ant.valor)}</b></small>` : ""}${st}${um}</div>
+    <div class="dir-perg" data-dir-perg="${esc(k)}">${dirPergHTML(arv)}</div>
     ${dirApHTML(m, p, k, d, arv)}
     ${arv?.temDiv ? `<div class="dir-div" data-dir-div="${esc(k)}">${dirTabelaHTML(m, p, arv)}</div>` : ""}
   </div>`;
@@ -1916,6 +1951,7 @@ function atualizarDivDir(k) {
   if (ti && ti !== ae) { const tv = String(dirValor(k) ?? ""); if (ti.value !== tv) ti.value = tv; }
   const dv = document.querySelector(`[data-dir-deriv="${sel}"]`); if (dv) dv.textContent = deriv ? `= soma ${arv.cid ? "das cidades" : "dos segmentos"}` : "";
   trocaHTML(document.querySelector(`[data-dir-imp="${sel}"]`), dirImpHTML(p, arv.total));
+  trocaHTML(document.querySelector(`[data-dir-perg="${sel}"]`), dirPergHTML(arv));
   const box = document.querySelector(`[data-dir-div="${sel}"]`); if (!box) return;
   const item = (c, s) => (c ? (s ? arv.cid?.itens.find((x) => x.id === c)?.seg?.itens.find((x) => x.id === s) : arv.cid?.itens.find((x) => x.id === c)) : arv.seg?.itens.find((x) => x.id === s));
   for (const i of box.querySelectorAll("[data-dir-in]")) {
@@ -1992,7 +2028,7 @@ function desenharDiretoria() {
   box.innerHTML = `
     <div class="dir-topo">
       <div class="dir-mes"><button type="button" class="btn-sec dir-seta" data-dir-mes="-1" aria-label="Mês anterior">‹</button><b>${nomeMesAno(mes)}</b><button type="button" class="btn-sec dir-seta" data-dir-mes="1" aria-label="Próximo mês">›</button>${atualM ? "" : `<button type="button" class="btn-sec dir-hoje" data-dir-mes="0">Mês atual</button>`}</div>
-      <p class="dica">Digite a verba aprovada (o total de cada plataforma) e divida entre as cidades e os segmentos, em R$ ou em %. Só aplica quando tudo fecha. Dash sem verba recebe o total na hora; dash com outro valor mantém o dele e aparece o aviso de divergência aqui e na Visão geral.</p>
+      <p class="dica">Digite a verba aprovada (o total de cada plataforma) e divida entre as cidades e os segmentos, em R$ ou em %. Embaixo de cada campo está o valor do mês anterior, só para comparar. Dash sem verba recebe o total na hora; dash com outro valor mantém o dele e aparece o aviso de divergência aqui e na Visão geral.</p>
     </div>
     ${diverg.length ? `<div class="dir-alerta" role="status">⚠️ <b>${diverg.length} divergência${diverg.length > 1 ? "s" : ""}</b> entre a verba aprovada e a do dash: ${diverg.map(({ m, p }) => `<button type="button" data-dir-ir="${esc(m.id)}:${p}">${esc(m.nome)} · ${nomePlat(p)}</button>`).join(" · ")}</div>` : ""}
     <div class="dir-tabela" role="list" aria-label="Verba aprovada por marca">
@@ -2143,7 +2179,15 @@ $("telaDiretoria").addEventListener("click", (e) => {
   }
   if (t.dataset.dirDividir) {
     const k = t.dataset.dirDividir, { m, p } = marcaDaChave(k);
-    if (m) { dirTudoAuto(m, p); atualizarDivDir(k); atualizarBotoesDir(); }
+    if (m) {
+      const A0 = (DIR.arv[DIR.mes] || {})[k]; DIR.antesRef = DIR.antesRef || {}; (DIR.antesRef[DIR.mes] = DIR.antesRef[DIR.mes] || {})[k] = { a: A0 ? structuredClone(A0) : null };
+      dirTudoAuto(m, p); atualizarDivDir(k); atualizarBotoesDir();
+    }
+    return;
+  }
+  if (t.dataset.dirDesref) {
+    const k = t.dataset.dirDesref, g = DIR.antesRef?.[DIR.mes]?.[k], AM = (DIR.arv[DIR.mes] = DIR.arv[DIR.mes] || {});
+    if (g) { if (g.a) AM[k] = g.a; else delete AM[k]; delete DIR.antesRef[DIR.mes][k]; atualizarDivDir(k); atualizarBotoesDir(); }
     return;
   }
   if (t.id === "dirAplicarTudo" || t.dataset.dirAplicar) {
