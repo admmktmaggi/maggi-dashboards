@@ -1022,8 +1022,10 @@ async function buscar(m, p, n) {
   const de = jan.base[0] < jan.atual[0] ? jan.base[0] : jan.atual[0], ate = jan.atual[1];
   const q = new URLSearchParams({ marca: m.id, plat: p, de, ate });
   if (fresco) q.set("fresco", "1"); // ↻ Atualizar: direto da plataforma (sem ele, o dash usa o que leu há poucos minutos)
+  await esperarGestao(m, p);
   try {
     const j = await emFila(() => api(`/dados?${q}`));
+    if (j.erros?.diario) throw new Error(j.erros.diario); // sem leitura não é R$ 0,00
     const linhas = j.diario || [];
     const entre = ([a, b]) => linhas.filter((l) => l.date >= a && l.date <= b);
     const rot = PERIODOS[n].rot;
@@ -1228,7 +1230,14 @@ function desenharRobo() {
   const em = Object.entries(GEST).filter(([k, g]) => k.endsWith(":google") && g?.ok && g.dados.robo_email).map(([, g]) => g.dados.robo_email).sort().pop(), parou = em && Date.now() - Date.parse(em) > 3 * 3600e3;
   el.hidden = !parou; if (parou) el.textContent = `⚠️ O robô que lê os e-mails do Google parou: última leitura em ${quandoSP(em)}. Enquanto isso, registre os pagamentos do Google à mão.`;
 }
+// 28/12: no Google, verba, bolinhas e números do mês saem da mesma leitura do worker. Lê a verba primeiro e os outros esperam: não gasta consulta à toa.
+const LENDO = {};
+async function esperarGestao(m, p) { if (p !== "google") return; await null; await LENDO[`${m.id}:${p}`]; }
 async function buscarGestao(m, p, fresco = false) {
+  const k = `${m.id}:${p}`, pr = (LENDO[k] = lerGestao(m, p, fresco));
+  try { return await pr; } finally { if (LENDO[k] === pr) delete LENDO[k]; }
+}
+async function lerGestao(m, p, fresco) {
   const k = `${m.id}:${p}`, base = apiDash(m, p);
   if (!base || !m[p]?.codigo) { GEST[k] = { ok: false, semGestao: true }; return; }
   try {
@@ -1263,6 +1272,7 @@ async function buscarCampanhas(m, p, fresco = false) {
   if (!base || !m[p]?.codigo) { CAMP[k] = { ok: false, erro: "dash sem endereço" }; return; }
   const q = new URLSearchParams({ cliente: m[p].codigo, de: `${hoje.slice(0, 8)}01`, ate: hoje, secoes: "campanhas" });
   if (fresco) q.set("fresco", "1");
+  await esperarGestao(m, p);
   try {
     const r = await fetch(`${base}/api?${q}`, { signal: AbortSignal.timeout(30000) });
     const j = await r.json();
@@ -2509,10 +2519,10 @@ window.addEventListener("message", (e) => {
   if (e.origin !== location.origin || e.data?.tipo !== "verba-lida" || e.source !== $("dash")?.contentWindow || !atual) return;
   const m = atual, p = ["meta", "google"].find((x) => m[x]?.codigo === e.data.codigo); if (p) buscarGestao(m, p);
 });
-// Visão geral aberta: relê sozinha a cada 5 min, sem piscar os cards
+// Visão geral aberta: relê sozinha a cada 15 min, sem piscar os cards (28/12, 17h34; a cada 5 min estourava o limite diário do Google)
 let RENOVANDO = false;
 async function renovarInicio() {
-  if (RENOVANDO || document.hidden || $("app").hidden || tela !== "inicio" || $("atualizar").disabled || Date.now() - ultimaBusca < 5 * 60e3) return;
+  if (RENOVANDO || document.hidden || $("app").hidden || tela !== "inicio" || $("atualizar").disabled || Date.now() - ultimaBusca < 15 * 60e3) return;
   RENOVANDO = true; const n = periodo, c = (cache[n] = cache[n] || {});
   try {
     await Promise.all([carregarGestao(), ...ativas().flatMap((m) => platsDe(m).map(async (p) => { const r = await buscar(m, p, n); if (r.ok) c[`${m.id}:${p}`] = r; }))]);
