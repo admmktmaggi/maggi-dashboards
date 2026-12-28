@@ -1205,6 +1205,12 @@ const senhaEquipe = {
   ler() { try { return localStorage.getItem("gestao-chave") || ""; } catch { return ""; } },
   gravar(v) { try { if (v) localStorage.setItem("gestao-chave", v); else localStorage.removeItem("gestao-chave"); } catch {} },
 };
+// Nunca trocar de conta em silêncio (28/12): sem o orçamento da plataforma, a projeção diz de onde veio
+function notaLeitura(d, vb, p) {
+  const o = p === "meta" ? "o Meta" : "o Google", h = d.limitado?.desde ? new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, hour: "2-digit", minute: "2-digit" }).format(new Date(d.limitado.desde)) : "";
+  if (!(vb.restantes > 0) || (!d.limitado && vb.base === "orcamento")) return "";
+  return vb.base === "orcamento" ? `<small title="${o} limita quantas leituras a conta faz de uma vez; volta sozinho em alguns minutos">⏱️ ${o.replace("o ", "O ")} limitou as leituras: números das ${h}</small>` : `<small>⚠️ Estimada pela média de 3 dias: ${o} não deixou ler os orçamentos agora</small>`;
+}
 async function buscarGestao(m, p, fresco = false) {
   const k = `${m.id}:${p}`, base = apiDash(m, p);
   if (!base || !m[p]?.codigo) { GEST[k] = { ok: false, semGestao: true }; return; }
@@ -1348,7 +1354,7 @@ function blocoGestao(m, p) {
         <div><span>Gasto até agora</span><b>${fBRL.format(vb.gasto)}</b></div>
         <div><span>Verba de ${mesN} ${at("verba", "✏️", `Ajustar a verba de ${mesN}`)}</span><b>${fBRL.format(vb.valor)}</b>${vb.fim ? `<small class="gst-fim">roda até dia ${vb.fim}</small>` : ""}</div>
       </div>
-      <div class="gst-ritmo ${st === "bate" ? "bom" : st === "abaixo" ? "ruim" : "alto"}"${dica}>Projeção${ateTxt}: <b>${fBRL.format(vb.proj)}</b> · ${ritmo}</div>
+      <div class="gst-ritmo ${st === "bate" ? "bom" : st === "abaixo" ? "ruim" : "alto"}"${dica}>Projeção${ateTxt}: <b>${fBRL.format(vb.proj)}</b> · ${ritmo}</div>${notaLeitura(d, vb, p)}
       <div class="gst-barra ${st}" role="img" aria-label="Gasto ${fBRL.format(vb.gasto)} de ${fBRL.format(vb.valor)}; a projeção${ateTxt} chega a ${fBRL.format(vb.proj)}"><i class="proj" style="width:${pc(vb.proj)}"></i><i class="gasto" style="width:${pc(vb.gasto)}"></i><i class="alvo" style="left:calc(${pc(vb.valor)} - 1px)"></i></div>
       ${saldo}
     </div>`;
@@ -2463,9 +2469,25 @@ function destacarNoDash(doc, el) {
 window.addEventListener("message", (e) => { if (e.origin === location.origin && ["mm-altura", "painel-altura"].includes(e.data?.tipo) && e.data.altura && $("dash")) $("dash").style.height = `${Math.max(480, e.data.altura)}px`; });
 // O dash avisa quando salvou algo (verba, saldo…): relê na hora os avisos daquela marca e plataforma (23/12)
 window.addEventListener("message", (e) => {
-  if (e.origin !== location.origin || e.data?.tipo !== "gestao-salvou" || tela !== "marca" || !atual) return;
+  if (e.origin !== location.origin || e.data?.tipo !== "gestao-salvou" || tela !== "marca" || !atual || e.data.rota === "/gestao/verba") return; // verba: espera o dash reler (verba-lida), para as duas telas usarem a mesma leitura
   if (platAtual === "google" || platAtual === "meta") buscarGestao(atual, platAtual);
 });
+// O dash leu a verba: o painel pega a mesma leitura (guardada no worker), e a Visão geral mostra o mesmo número (28/12, 15h04)
+window.addEventListener("message", (e) => {
+  if (e.origin !== location.origin || e.data?.tipo !== "verba-lida" || e.source !== $("dash")?.contentWindow || !atual) return;
+  const m = atual, p = ["meta", "google"].find((x) => m[x]?.codigo === e.data.codigo); if (p) buscarGestao(m, p);
+});
+// Visão geral aberta: relê sozinha a cada 5 min, sem piscar os cards
+let RENOVANDO = false;
+async function renovarInicio() {
+  if (RENOVANDO || document.hidden || $("app").hidden || tela !== "inicio" || $("atualizar").disabled || Date.now() - ultimaBusca < 5 * 60e3) return;
+  RENOVANDO = true; const n = periodo, c = (cache[n] = cache[n] || {});
+  try {
+    await Promise.all([carregarGestao(), ...ativas().flatMap((m) => platsDe(m).map(async (p) => { const r = await buscar(m, p, n); if (r.ok) c[`${m.id}:${p}`] = r; }))]);
+    if (n === periodo) await carregarPeriodo(n);
+  } finally { ultimaBusca = Date.now(); RENOVANDO = false; }
+}
+setInterval(renovarInicio, 30e3);
 $("voltar").addEventListener("click", irInicio);
 document.querySelectorAll("[data-ir]").forEach((b) => b.addEventListener("click", () => (b.dataset.ir === "marcas" ? irMarcas() : b.dataset.ir === "diretoria" ? irDiretoria() : irInicio())));
 
@@ -2498,8 +2520,8 @@ async function atualizarMarca() {
       ATU = null; if (atual !== m || platAtual !== p) return;
       if (r.falhou) aviso("Não consegui atualizar agora. Os números de antes continuam na tela; tente de novo em alguns minutos."); else if (r.demorou) aviso("A plataforma está demorando para responder. Os números aparecem assim que chegarem.");
     }
-    // sininho e bolinhas de campanha: a plataforma aberta é relida agora; a outra usa a leitura de até 10 min
-    await Promise.allSettled(["meta", "google"].filter((x) => m[x]).flatMap((x) => [buscarGestao(m, x, x === p), buscarCampanhas(m, x, x === p)]));
+    // sininho: a leitura que o dash acabou de fazer (a outra plataforma, até 10 min); bolinhas de campanha: relê a aberta
+    await Promise.allSettled(["meta", "google"].filter((x) => m[x]).flatMap((x) => [buscarGestao(m, x), buscarCampanhas(m, x, x === p)]));
     if (atual === m) { desenharSino(); if (!$("histLista").hidden) lerHist(); }
   } finally { soltarAtu(); }
 }
