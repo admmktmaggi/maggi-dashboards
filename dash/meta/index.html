@@ -65,15 +65,18 @@
   /* Seletores de campanha e conjunto (ao lado do Olá) */
   .ola-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; min-width: 0; }
   .ola-bloco { min-width: 0; max-width: 100%; }
-  .camp-sel { position: relative; display: inline-flex; align-items: center; max-width: 100%; min-width: 0; }
-  .camp-sel select { appearance: none; -webkit-appearance: none; min-height: 40px; max-width: min(440px, 100%); width: auto; padding: 0 38px 0 16px; border-radius: 999px; border: 1px solid var(--linha); background: var(--grafite); color: inherit; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
-  .camp-sel select:focus-visible { outline: 2px solid var(--ouro); outline-offset: 2px; }
-  .camp-sel::after { content: ""; position: absolute; right: 16px; top: 50%; width: 7px; height: 7px; margin-top: -5px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); pointer-events: none; opacity: .6; }
-  .camp-sel.filtrando select { border-color: var(--ouro); background: rgba(20,115,230,.08); color: var(--ouro); }
-  .camp-sel.filtrando::after { color: var(--ouro); opacity: 1; }
+  .camp-sel { position: relative; display: inline-flex; max-width: min(440px, 100%); min-width: 0; } .camp-sel[hidden] { display: none; }
+  .camp-bt { position: relative; display: block; min-width: 0; max-width: 100%; min-height: 40px; padding: 0 38px 0 16px; border-radius: 999px; border: 1px solid var(--linha); background: var(--grafite); color: inherit; font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+  .camp-bt:hover, .camp-bt[aria-expanded="true"] { border-color: var(--ouro); } .camp-bt:focus-visible { outline: 2px solid var(--ouro); outline-offset: 2px; }
+  .camp-bt::after { content: ""; position: absolute; right: 17px; top: 50%; width: 7px; height: 7px; margin-top: -6px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); opacity: .6; }
+  .camp-bt[aria-expanded="true"]::after { transform: rotate(225deg); margin-top: -2px; opacity: 1; }
+  .camp-lista { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; width: max-content; min-width: 100%; max-width: min(640px, var(--larg, 640px)); max-height: 340px; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 6px; list-style: none; border-radius: 14px; border: 1px solid var(--linha); background: #fff; box-shadow: 0 14px 36px rgba(15,23,42,.16); } .camp-lista[hidden] { display: none; }
+  .camp-lista li { padding: 10px 34px 10px 12px; border-radius: 9px; font-size: 14px; line-height: 1.4; font-weight: 500; cursor: pointer; overflow-wrap: anywhere; position: relative; }
+  .camp-lista li.foco { background: #EEF3FA; } .camp-lista li[aria-selected="true"] { color: var(--ouro); font-weight: 700; } .camp-lista li[aria-selected="true"]::after { content: "✓"; position: absolute; right: 12px; top: 10px; }
+  .camp-sel.filtrando .camp-bt { border-color: var(--ouro); background: rgba(20,115,230,.08); color: var(--ouro); } .camp-sel.filtrando .camp-bt::after { opacity: 1; }
   .camp-nota { font-size: 12.5px; margin: 6px 0 0; }
   .saudacao p.camp-nota { color: var(--ouro); }
-  @media (max-width: 600px) { .camp-sel, .camp-sel select { width: 100%; max-width: 100%; } }
+  @media (max-width: 600px) { .camp-sel, .camp-bt { width: 100%; max-width: 100%; } .camp-lista { width: 100%; max-width: 100%; } }
   /* Saldo que o Meta não liberou */
   .saldo .saldo-falta { font-size: 12.5px; line-height: 1.45; color: var(--cinza); margin-top: 6px; }
   .kpi.saldo.falta .valor { color: var(--cinza); text-shadow: none; }
@@ -758,9 +761,9 @@
       <div class="ola-linha">
         <h1 id="ola">Olá!</h1>
         <!-- Campanha: "Visão geral" (a conta toda) ou só uma campanha ativa. Tudo do dash passa a ser dela. -->
-        <label class="camp-sel" id="campSel" hidden><select id="selCampanha" aria-label="Filtrar por campanha"><option value="">Visão geral · todas as campanhas</option></select></label>
+        <div class="camp-sel" id="campSel" hidden><select hidden id="selCampanha" aria-label="Filtrar por campanha"><option value="">Visão geral · todas as campanhas</option></select></div>
         <!-- Conjunto de anúncios: aparece quando a campanha escolhida tem 2 ou mais conjuntos ativos -->
-        <label class="camp-sel" id="grupoSel" hidden><select id="selGrupo" aria-label="Filtrar por conjunto de anúncios"><option value="">Campanha inteira · todos os conjuntos</option></select></label>
+        <div class="camp-sel" id="grupoSel" hidden><select hidden id="selGrupo" aria-label="Filtrar por conjunto de anúncios"><option value="">Campanha inteira · todos os conjuntos</option></select></div>
       </div>
       <p id="periodoTexto">Resultados do Meta Ads</p>
       <p class="camp-nota" id="campNota" hidden>Mostrando só esta campanha. Saldo e verba do mês continuam sendo da conta toda.</p>
@@ -1232,6 +1235,39 @@ function atualizarDash() {
 }
 document.addEventListener("click", (e) => { if (e.target.closest?.("#btAtualizar")) atualizarDash(); });
 window.addEventListener("message", (e) => { if (e.origin === location.origin && e.source === window.parent && e.data?.tipo === "painel-atualizar") atualizarDash(); });
+
+// ---------- Lista própria dos seletores de campanha e grupo (28/12, 15h55, pedido do Murilo) ----------
+// O <select> continua guardando a escolha (escondido); o botão e a lista só mostram. Clicar de novo, Esc, clicar fora ou sair do dash fecha.
+function montarSeletor(sel) {
+  const cx = sel.parentElement, id = `${sel.id}Lista`, bt = document.createElement("button"), ul = document.createElement("ul"); let foco = 0;
+  bt.type = "button"; bt.className = "camp-bt"; bt.setAttribute("aria-haspopup", "listbox"); bt.setAttribute("aria-expanded", "false"); bt.setAttribute("aria-controls", id);
+  ul.id = id; ul.className = "camp-lista"; ul.hidden = true; ul.setAttribute("role", "listbox"); ul.setAttribute("aria-label", sel.getAttribute("aria-label")); cx.append(bt, ul);
+  const itens = () => [...ul.children];
+  const sinc = () => {
+    const o = sel.selectedOptions[0] || sel.options[0]; bt.textContent = o?.textContent || ""; bt.title = o?.textContent || ""; bt.setAttribute("aria-label", `${sel.getAttribute("aria-label")}: ${o?.textContent || ""}`);
+    ul.replaceChildren(...[...sel.options].map((x, i) => { const li = document.createElement("li"); li.id = `${id}-${i}`; li.setAttribute("role", "option"); li.setAttribute("aria-selected", String(x === o)); li.textContent = x.textContent; return li; }));
+    if (!ul.hidden) focar(Math.min(foco, sel.options.length - 1));
+  };
+  const focar = (i) => { foco = i; itens().forEach((li, n) => li.classList.toggle("foco", n === i)); const li = itens()[i]; if (li) { bt.setAttribute("aria-activedescendant", li.id); const a = li.offsetTop, b = a + li.offsetHeight; if (a < ul.scrollTop) ul.scrollTop = a; else if (b > ul.scrollTop + ul.clientHeight) ul.scrollTop = b - ul.clientHeight; } };
+  const fechar = () => { if (ul.hidden) return; ul.hidden = true; bt.setAttribute("aria-expanded", "false"); bt.removeAttribute("aria-activedescendant"); };
+  const abrir = () => { document.dispatchEvent(new CustomEvent("fechar-seletores")); const r = cx.getBoundingClientRect(); ul.style.setProperty("--larg", `${Math.floor(document.documentElement.clientWidth - r.left - 16)}px`); ul.hidden = false; bt.setAttribute("aria-expanded", "true"); focar(Math.max(0, sel.selectedIndex)); };
+  const escolher = (i) => { fechar(); bt.focus(); if (i === sel.selectedIndex) return; sel.selectedIndex = i; sinc(); sel.dispatchEvent(new Event("change", { bubbles: true })); };
+  bt.addEventListener("click", () => (ul.hidden ? abrir() : fechar()));
+  bt.addEventListener("keydown", (e) => {
+    const n = sel.options.length, k = e.key;
+    if (ul.hidden) { if (k === "ArrowDown" || k === "ArrowUp") { e.preventDefault(); abrir(); } return; }
+    if (k === "ArrowDown" || k === "ArrowUp") { e.preventDefault(); focar((foco + (k === "ArrowDown" ? 1 : n - 1)) % n); }
+    else if (k === "Home" || k === "End") { e.preventDefault(); focar(k === "Home" ? 0 : n - 1); }
+    else if (k === "Enter" || k === " ") { e.preventDefault(); escolher(foco); }
+    else if (k === "Escape") { e.preventDefault(); e.stopPropagation(); fechar(); } else if (k === "Tab") fechar();
+  });
+  ul.addEventListener("mousedown", (e) => e.preventDefault()); // o foco fica no botão
+  ul.addEventListener("mousemove", (e) => { const i = itens().indexOf(e.target.closest("li")); if (i >= 0 && i !== foco) focar(i); });
+  ul.addEventListener("click", (e) => { const i = itens().indexOf(e.target.closest("li")); if (i >= 0) escolher(i); });
+  document.addEventListener("click", (e) => { if (!cx.contains(e.target)) fechar(); }); document.addEventListener("fechar-seletores", fechar); window.addEventListener("blur", fechar); // blur: clicou no painel, fora do dash
+  new MutationObserver(sinc).observe(sel, { childList: true }); sinc();
+}
+["selCampanha", "selGrupo"].forEach((id) => { const s = $(id); if (s) montarSeletor(s); });
 
 async function buscar(periodo, secoes, opcoes = {}) {
   const p = new URLSearchParams({ cliente: CONFIG.cliente, de: periodo.de, ate: periodo.ate });
