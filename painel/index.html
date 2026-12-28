@@ -63,6 +63,15 @@
   .topo-tit { flex: 1; min-width: 0; display: grid; }
   /* Sininho de notificações da marca (23/12) */
   /* alinhado com a borda direita do conteúdo (.conteudo: até 1400px, centralizado), não com a borda da tela */
+  /* Histórico de alterações (28/12) */
+  .hist-box { position: relative; flex: none; } .hist-box[hidden] { display: none; }
+  .hist-abas { display: flex; gap: 6px; padding: 4px 10px 8px; } .hist-abas button { font: inherit; font-size: 12.5px; font-weight: 700; padding: 5px 13px; border-radius: 999px; border: 1px solid var(--linha); background: #fff; color: var(--cinza); cursor: pointer; } .hist-abas button[aria-pressed="true"] { background: var(--acento-suave); border-color: transparent; color: var(--acento); }
+  .hist-corpo { max-height: min(460px, 60vh); overflow-y: auto; padding: 0 10px 8px; font-size: 13px; line-height: 1.4; } .hist-corpo > p { margin: 14px 0; color: var(--cinza); text-align: center; }
+  .hist-dia { margin: 10px 0 2px; font-size: 12px; font-weight: 700; color: var(--cinza); }
+  .hist-reg { padding: 9px 0; border-top: 1px solid var(--linha); } .hist-dia + .hist-reg { border-top: 0; } .hist-reg > small { color: var(--cinza); font-size: 12px; } .hist-reg > b { display: block; font-weight: 700; }
+  .hist-reg summary { cursor: pointer; color: var(--acento); font-weight: 600; font-size: 12.5px; margin-top: 3px; } .hist-reg ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+  .hist-reg li { overflow-wrap: anywhere; } .hist-reg li span { display: block; color: var(--cinza); font-variant-numeric: tabular-nums; } .hist-reg li em { font-style: normal; color: #8A1C12; font-weight: 600; }
+  .hist-box + .sino-box { margin-left: 0; }
   .sino-box { position: relative; flex: none; margin-right: max(0px, calc((100% - 1356px) / 2)); }
   .sino { position: relative; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--linha); background: var(--sup); color: var(--texto); cursor: pointer; }
   .sino:hover, .sino[aria-expanded="true"] { border-color: var(--acento); color: var(--acento); }
@@ -794,6 +803,10 @@
     <span class="topo-marca" id="topoMarca" hidden></span>
     <div class="topo-tit"><b id="titulo">Visão geral</b><small id="subtitulo"></small></div>
     <div class="tcamp" id="topoCamp" role="group" aria-label="Campanhas no ar por tipo" hidden></div>
+    <div class="hist-box" id="histBox" hidden>
+      <button id="hist" class="sino" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="histLista" aria-label="Histórico de alterações" title="Histórico de alterações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.5 2"/></svg></button>
+      <div class="sino-lista" id="histLista" role="group" aria-label="Histórico de alterações" hidden></div>
+    </div>
     <div class="sino-box" id="sinoBox" hidden>
       <button id="sino" class="sino" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="sinoLista" aria-label="Notificações da marca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="sino-n" id="sinoN" hidden></span></button>
       <div class="sino-lista" id="sinoLista" role="menu" hidden></div>
@@ -2302,6 +2315,7 @@ var SINO = [];
 function desenharSino() {
   const box = $("sinoBox");
   const geral = tela === "inicio", naMarca = tela === "marca" && !!atual;
+  const hb = $("histBox"), comPlat = naMarca && !!(atual.meta || atual.google); if (hb.hidden === comPlat || hb.dataset.marca !== (atual?.id || "")) { hb.hidden = !comPlat; hb.dataset.marca = atual?.id || ""; $("histLista").hidden = true; $("hist").setAttribute("aria-expanded", "false"); }
   if (!geral && !naMarca) { box.hidden = true; fecharSino(); return; }
   box.hidden = false;
   const daMarca = (m) => pendencias(m, ["meta", "google"].filter((p) => m[p])).map((a) => ({ ...a, m }));
@@ -2446,6 +2460,43 @@ window.addEventListener("message", (e) => {
 });
 $("voltar").addEventListener("click", irInicio);
 document.querySelectorAll("[data-ir]").forEach((b) => b.addEventListener("click", () => (b.dataset.ir === "marcas" ? irMarcas() : b.dataset.ir === "diretoria" ? irDiretoria() : irInicio())));
+
+// ---------- Histórico de alterações (28/12, 14h07, pedido do Murilo): o que foi mudado na plataforma pelo painel ou pelo Claude ----------
+let HIST = { p: "meta", itens: null, erro: "" };
+const fecharHist = () => { $("histLista").hidden = true; $("hist").setAttribute("aria-expanded", "false"); };
+const histOnde = (o) => (o === "claude" ? "pedido ao Claude" : "pelo painel");
+function histReg(r) {
+  const I = r.itens || [], certos = I.filter((x) => !x.erro), un = (x) => (x.tipo === "total" ? "" : "/dia"), quem = (x) => esc(x.conjunto ? `${x.conjunto} · ${x.nome}` : x.nome), par = (x) => `${fBRL.format(x.de)} → ${fBRL.format(x.para)}${un(x)}`;
+  const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, hour: "2-digit", minute: "2-digit" }).format(new Date(r.em)).replace(":", "h"), s = (k) => certos.reduce((t, x) => t + (+x[k] || 0), 0);
+  const cab = `<small>${hora} · ${histOnde(r.origem)}</small>`;
+  if (r.acao !== "orcamento") return `<div class="hist-reg">${cab}<b>${esc(r.titulo || "Alteração")}</b>${r.texto ? esc(r.texto) : ""}</div>`;
+  const linha = (x) => `<li>${quem(x)}<span>${x.erro ? `<em>não mudou: ${esc(x.erro)}</em>` : par(x)}</span></li>`;
+  if (I.length === 1) return `<div class="hist-reg">${cab}<b>Orçamento ${I[0].tipo === "total" ? "total" : "por dia"}</b><ul>${linha(I[0])}</ul></div>`;
+  const mesmo = certos.every((x) => x.tipo === certos[0].tipo);
+  return `<div class="hist-reg">${cab}<b>Orçamento de ${certos.length} campanhas</b>${mesmo ? `${fBRL.format(s("de"))} → ${fBRL.format(s("para"))}${un(certos[0])}` : ""}<details><summary>ver campanhas</summary><ul>${I.map(linha).join("")}</ul></details></div>`;
+}
+function desenharHist() {
+  const m = atual; if (!m) return; let dia = "";
+  const diaDe = (iso) => new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(iso));
+  $("histLista").innerHTML = `<div class="sino-cab"><b>Histórico de alterações</b><small>${esc(m.nome)}</small></div>
+    <div class="hist-abas">${["meta", "google"].filter((p) => m[p]).map((p) => `<button type="button" data-hist-p="${p}" aria-pressed="${p === HIST.p}">${platNome(p)}</button>`).join("")}</div>
+    <div class="hist-corpo">${HIST.erro ? `<p>Não consegui ler agora: ${esc(HIST.erro)}</p>` : !HIST.itens ? "<p>Lendo…</p>" : !HIST.itens.length ? `<p>Nenhuma alteração feita no ${platNome(HIST.p)} até agora.</p>` : HIST.itens.map((r) => { const d = diaDe(r.em), c = d !== dia ? `<div class="hist-dia">${d}</div>` : ""; dia = d; return c + histReg(r); }).join("")}</div>`;
+}
+async function lerHist() {
+  const m = atual, p = HIST.p; HIST.itens = null; HIST.erro = ""; desenharHist();
+  try { const r = await fetch(`${apiDash(m, p)}/gestao/historico?cliente=${encodeURIComponent(m[p].codigo)}`, { cache: "no-store" }), j = await r.json().catch(() => ({})); if (!r.ok || j.erro) throw new Error(j.erro || `Erro ${r.status}`); if (atual !== m || HIST.p !== p) return; HIST.itens = j.itens || []; }
+  catch (e) { if (atual !== m || HIST.p !== p) return; HIST.erro = String(e.message || e); }
+  desenharHist();
+}
+$("hist").addEventListener("click", () => {
+  if (!$("histLista").hidden) return fecharHist();
+  fecharSino(); HIST.p = atual?.[platAtual] && ["meta", "google"].includes(platAtual) ? platAtual : atual?.meta ? "meta" : "google";
+  $("histLista").hidden = false; $("hist").setAttribute("aria-expanded", "true"); lerHist();
+});
+$("histLista").addEventListener("click", (e) => { const b = e.target.closest("[data-hist-p]"); if (!b) return; e.stopPropagation(); HIST.p = b.dataset.histP; lerHist().then(() => $("histLista").querySelector('[aria-pressed="true"]')?.focus()); });
+document.addEventListener("click", (e) => { if (!e.target.closest("#histBox")) fecharHist(); }); $("sino").addEventListener("click", fecharHist);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("histLista").hidden) { fecharHist(); $("hist").focus(); } });
+window.addEventListener("blur", () => setTimeout(() => { if (document.activeElement === $("dash")) fecharHist(); }));
 
 // ---------- E-mail de cobrança (28/12, modelo validado pelo Murilo) ----------
 // O dash manda marca, plataforma, mês, verba aprovada e o que falta para fechar o mês atual. O contato fica só no cadastro (com login).
