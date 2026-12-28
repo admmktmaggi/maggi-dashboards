@@ -685,6 +685,9 @@
   .credito-mapa { color: #7A8494; }
   /* Visão do gestor no tema claro */
   .g-modal { box-shadow: 0 24px 60px rgba(16,24,40,.22); }
+  /* Pop-up aberto: a página de trás não rola (28/12). trava-barra guarda o lugar da barra de rolagem, para nada pular de lado */
+  html.trava { overflow: hidden !important; } html.trava.trava-barra { scrollbar-gutter: stable; }
+  .g-modal, .ap-lista { overscroll-behavior: contain; }
   /* Calculadora de ajuste por campanha (28/12) */
   .vb-cravar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
   .vb-calc-bt { font: inherit; font-size: 12px; font-weight: 700; padding: 4px 11px; border-radius: 999px; border: 0; background: #1473E6; color: #fff; cursor: pointer; white-space: nowrap; }
@@ -2157,6 +2160,13 @@ const pluginFimDeSemana = {
 // Linha vertical no dia em que o mouse está
 // ---------- Marcações do diário de otimizações (só dentro do painel da agência) ----------
 const NO_PAINEL = new URLSearchParams(location.search).has("painel") && window.parent !== window;
+// Janela aberta: a página de trás fica parada; dentro do painel, quem trava a rolagem é ele (28/12, 14h30)
+new MutationObserver(() => {
+  const h = document.documentElement, on = !!document.querySelector("dialog[open]"); if (on === h.classList.contains("trava")) return;
+  if (on) h.classList.toggle("trava-barra", innerWidth > h.clientWidth);
+  h.classList.toggle("trava", on);
+  try { if (window.parent !== window) parent.postMessage({ tipo: "painel-trava" }, location.origin); } catch {}
+}).observe(document, { subtree: true, attributes: true, attributeFilter: ["open"] });
 // Dentro do Painel de Performance o iframe tem a altura do dash inteiro e quem rola é o painel: a janela (<dialog>)
 // abriria no meio do dash, longe de onde a pessoa está. Aqui ela abre no meio da parte do dash que aparece na tela
 // e acompanha se a pessoa rolar o painel. (Painel e dashes estão no mesmo endereço, então o dash enxerga o painel.)
