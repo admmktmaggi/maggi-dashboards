@@ -440,6 +440,16 @@
   .modal { position: fixed; inset: 0; z-index: 50; background: rgba(15,23,42,.45); display: grid; place-items: center; padding: 16px; }
   .janela { box-shadow: 0 20px 50px rgba(16,24,40,.2); width: min(620px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; background: var(--sup); border: 1px solid var(--linha); border-radius: 18px; padding: 22px; display: grid; gap: 16px; }
   .janela h2 { margin: 0; font-size: 20px; font-weight: 800; }
+  /* E-mail de cobrança (28/12) */
+  .cob-lin { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; padding: 9px 0; border-bottom: 1px solid var(--linha); font-size: 14px; }
+  .cob-lin > span:first-child { color: var(--cinza); font-weight: 600; font-size: 13px; }
+  .cob-lin > div { overflow-wrap: anywhere; line-height: 1.4; } .cob-lin > div small { display: block; color: var(--cinza); font-size: 12.5px; }
+  .cob-cp { font: inherit; font-size: 12.5px; font-weight: 700; padding: 6px 13px; border-radius: 999px; border: 1px solid var(--linha); background: #fff; color: #1473E6; cursor: pointer; white-space: nowrap; }
+  .cob-cp:hover { border-color: #1473E6; } .cob-cp.ok { background: #E8F6EE; border-color: #3AA56A; color: #11663A; }
+  .cob-txt { border: 1px solid var(--linha); border-radius: 12px; padding: 14px 16px; background: #fff; font-family: Arial, Helvetica, sans-serif; font-size: 14.5px; line-height: 1.5; color: #111; }
+  .cob-txt:focus { outline: 2px solid #9CC2F5; } .cob-txt p { margin: 0 0 12px; } .cob-txt p:last-child { margin: 0; }
+  .cob-falta { padding: 10px 14px; border-radius: 12px; background: #FFF6E0; color: #5C3D00; font-size: 13.5px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+  @media (max-width: 760px) { .cob-lin { grid-template-columns: minmax(0, 1fr) auto; } .cob-lin > span:first-child { grid-column: 1 / -1; } }
   .dupla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .cor-linha { display: flex; gap: 8px; } .cor-linha input[type=color] { width: 48px; min-width: 48px; height: 42px; padding: 2px; border-radius: 10px; border: 1px solid var(--linha); background: var(--sup2); }
   fieldset { border: 1px solid var(--linha); border-radius: 12px; padding: 14px; margin: 0; display: grid; gap: 12px; min-width: 0; }
@@ -836,6 +846,10 @@
 <!-- Verba do mês e saldo (salvam direto no worker do dash; editar pede a senha da equipe uma vez por navegador) -->
 <div id="modalG" class="modal" hidden>
   <form id="formG" class="janela" novalidate></form>
+</div>
+<!-- E-mail de cobrança para o financeiro -->
+<div id="modalCob" class="modal" hidden>
+  <div id="janelaCob" class="janela" role="dialog" aria-modal="true" aria-labelledby="cobTit"></div>
 </div>
 <div id="aviso" class="aviso" role="status" hidden></div>
 
@@ -2391,6 +2405,74 @@ window.addEventListener("message", (e) => {
 $("voltar").addEventListener("click", irInicio);
 document.querySelectorAll("[data-ir]").forEach((b) => b.addEventListener("click", () => (b.dataset.ir === "marcas" ? irMarcas() : b.dataset.ir === "diretoria" ? irDiretoria() : irInicio())));
 
+// ---------- E-mail de cobrança (28/12, modelo validado pelo Murilo) ----------
+// O dash manda marca, plataforma, mês, verba aprovada e o que falta para fechar o mês atual. O contato fica só no cadastro (com login).
+let COB = null;
+const FERIADOS_FIXOS = ["01-01", "04-21", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25"];
+function cobProximoDia(hoje) {
+  let d = somaDias(hoje, 1), n = 1; const dia = (x) => new Date(`${x}T12:00:00Z`).getUTCDay();
+  while (dia(d) === 0 || dia(d) === 6 || FERIADOS_FIXOS.includes(d.slice(5))) { d = somaDias(d, 1); n++; }
+  return n === 1 ? "amanhã" : `na ${["", "segunda", "terça", "quarta", "quinta", "sexta"][dia(d)]}-feira`;
+}
+function cobEmail({ m, p, mes, valor, falta }) {
+  const hora = +new Intl.DateTimeFormat("en-GB", { timeZone: FUSO, hour: "2-digit", hour12: false }).format(new Date()), hoje = hojeISO();
+  const plat = p === "meta" ? "Meta" : "Google", art = /^caminh/i.test(m.nome) ? "de" : /hotel/i.test(m.nome) ? "do" : "da";
+  const nomeM = MESES[+mes.slice(5, 7) - 1], atual = MESES[+hoje.slice(5, 7) - 1], total = centavos(valor + falta), pix = p === "meta" ? comImposto(total) : total;
+  const primeiro = String(m.financeiro?.nome || "").trim().split(" ")[0];
+  return { pix, assunto: `Solicitação de pagamento | ${plat} Ads ${m.nome} | ${nomeM[0].toUpperCase()}${nomeM.slice(1)}/${mes.slice(0, 4)}`,
+    linhas: [`${hora < 12 ? "Bom dia" : hora < 18 ? "Boa tarde" : "Boa noite"}${primeiro ? `, ${esc(primeiro)}` : ""}! Tudo bem?`,
+      `Precisamos recarregar os anúncios ${art} ${esc(m.nome)} no ${plat} para ${falta > 0 ? `o final de ${atual} e ` : ""}o mês de ${nomeM}.`,
+      `<b>Valor do PIX: ${fBRL.format(pix)}</b>${p === "meta" ? " (já com os impostos do Meta)" : ""}`,
+      `Posso gerar o PIX hoje ou fica melhor ${cobProximoDia(hoje)}? Me diga, por favor, qual o melhor horário para eu te enviar.`,
+      "Fico no aguardo, obrigado!"] };
+}
+function abrirCobranca(cod, plat, mes, valor, falta) {
+  const p = plat === "google" ? "google" : "meta", m = marcas.find((x) => x[p]?.codigo === cod);
+  valor = Number(valor); falta = Math.max(0, Number(falta) || 0);
+  if (!m || !/^\d{4}-(0[1-9]|1[0-2])$/.test(String(mes)) || !(valor > 0)) return aviso("Não consegui montar o e-mail. Recarregue o painel e tente de novo.");
+  COB = { m, p, mes, valor, falta }; desenharCobranca();
+}
+function desenharCobranca() {
+  const { m, p, falta, valor, mes } = COB, f = m.financeiro || {}, e = cobEmail(COB), cc = f.cc || [];
+  const lin = (rot, html, txt) => `<div class="cob-lin"><span>${rot}</span><div>${html}</div>${txt ? `<button type="button" class="cob-cp" data-cob-cp="${esc(txt)}" aria-label="Copiar ${rot}">Copiar</button>` : "<span></span>"}</div>`;
+  $("janelaCob").innerHTML = `<h2 id="cobTit">E-mail de cobrança · ${esc(m.nome)} · ${platNome(p)}</h2>
+    ${f.email ? "" : `<div class="cob-falta"><span>Esta marca ainda não tem o e-mail do financeiro no cadastro.</span><button type="button" class="cob-cp" data-cob-cad>Cadastrar agora</button></div>`}
+    <div>${lin("Para", f.email ? `${f.nome ? `<b>${esc(f.nome)}</b>` : ""}<small>${esc(f.email)}</small>` : "<small>sem e-mail</small>", f.email)}
+      ${cc.length ? lin("Cc", `<small>${esc(cc.join(", "))}</small>`, cc.join(", ")) : ""}
+      ${lin("Assunto", esc(e.assunto), e.assunto)}</div>
+    <div class="cob-txt" id="cobTxt" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Texto do e-mail">${e.linhas.map((l) => `<p>${l}</p>`).join("")}</div>
+    <small class="dica">${falta > 0 ? `O valor soma ${fBRL.format(valor)} de ${MESES[+mes.slice(5, 7) - 1]} e ${fBRL.format(falta)} para fechar o mês atual${p === "meta" ? ", com os impostos" : ""}. ` : ""}Dá para ajustar o texto aqui antes de copiar. A assinatura entra pelo seu e-mail.</small>
+    <div class="rodape-janela"><div class="direita"><button type="button" class="btn-sec" data-cob-fechar>Fechar</button><button type="button" class="btn" data-cob-texto>Copiar texto</button></div></div>`;
+  $("modalCob").hidden = false; $("janelaCob").querySelector(f.email ? "[data-cob-cp]" : "[data-cob-cad]")?.focus();
+}
+function fecharCobranca() { $("modalCob").hidden = true; COB = null; }
+async function cobCopiar(b, txt, html) {
+  let ok = false;
+  try { if (html && window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([txt], { type: "text/plain" }) })]); else await navigator.clipboard.writeText(txt); ok = true; } catch {}
+  if (!ok) { // navegador sem permissão: copia pela seleção
+    const d = document.createElement("div"); d.style.cssText = "position:fixed;left:-9999px;white-space:pre-wrap"; if (html) d.innerHTML = html; else d.textContent = txt; $("modalCob").append(d);
+    const s = getSelection(), r = document.createRange(); r.selectNodeContents(d); s.removeAllRanges(); s.addRange(r); try { ok = document.execCommand("copy"); } catch {} s.removeAllRanges(); d.remove();
+  }
+  if (!ok) return aviso("Não consegui copiar. Selecione o texto e use Ctrl+C.");
+  const antes = b.dataset.rot || (b.dataset.rot = b.textContent); b.textContent = "Copiado ✓"; b.classList.add("ok"); clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = antes; b.classList.remove("ok"); }, 1800);
+}
+$("modalCob").addEventListener("click", async (e) => {
+  if (e.target === $("modalCob") || e.target.closest("[data-cob-fechar]")) return fecharCobranca();
+  const c = e.target.closest("[data-cob-cp]"); if (c) return cobCopiar(c, c.dataset.cobCp);
+  const t = e.target.closest("[data-cob-texto]");
+  if (t) {
+    const ps = [...$("cobTxt").querySelectorAll("p, div")].filter((x) => x.textContent.trim()), L = ps.length ? ps : [$("cobTxt")];
+    const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:12pt;color:#000000">${L.map((x) => `<p style="margin:0 0 12pt 0">${x.innerHTML}</p>`).join("")}</div>`;
+    return cobCopiar(t, L.map((x) => x.innerText.trim()).join("\n\n"), html);
+  }
+  if (e.target.closest("[data-cob-cad]")) { const id = COB.m.id, volta = { p: COB.p, mes: COB.mes, valor: COB.valor, falta: COB.falta }; fecharCobranca(); await garantirPlats(); await carregarLogos; abrirForm(id); COB_VOLTA = volta; const i = $("formMarca").querySelector("[name=fin_nome]"); i?.scrollIntoView({ block: "center" }); i?.focus(); }
+});
+let COB_VOLTA = null; // cadastrou o contato a partir do pop-up: depois de salvar, o pop-up volta com os dados
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("modalCob").hidden) fecharCobranca(); });
+window.addEventListener("message", (e) => { if (e.origin === location.origin && e.data?.tipo === "painel-cobranca" && marcas.length) abrirCobranca(String(e.data.cliente || ""), e.data.plat, e.data.mes, e.data.valor, e.data.falta); });
+function irCobrancaHash(h) { const q = new URLSearchParams(h.split("?")[1] || ""), p = q.get("p") === "google" ? "google" : "meta", m = marcas.find((x) => x[p]?.codigo === q.get("c")); if (!m) return irInicio(); abrirMarca(m.id, p); abrirCobranca(q.get("c"), p, q.get("mes"), q.get("valor"), q.get("falta")); }
+window.addEventListener("hashchange", () => { const h = decodeURIComponent(location.hash.slice(1)); if (h.startsWith("cobranca?") && !$("app").hidden && marcas.length) irCobrancaHash(h); });
+
 /* ---------- Cadastro das marcas ---------- */
 function desenharMarcas() {
   desenharLateral();
@@ -2453,6 +2535,13 @@ function abrirForm(id) {
       <div id="cidArea">${cidadesFormHTML()}</div>
       <span class="dica">O % divide sozinho a verba da diretoria entre as cidades (em cada mês dá para mudar à mão). Os % de uma plataforma precisam somar 100%; deixe todos vazios para dividir sempre à mão.</span>
     </fieldset>
+    <fieldset><legend>Financeiro (e-mail de cobrança)</legend>
+      <div class="dupla">
+        <label class="rot">Nome de quem recebe<input class="campo" name="fin_nome" maxlength="80" autocomplete="off" value="${esc(m?.financeiro?.nome || "")}" placeholder="Ex.: Victória"></label>
+        <label class="rot">E-mail<input class="campo" name="fin_email" inputmode="email" autocomplete="off" value="${esc(m?.financeiro?.email || "")}" placeholder="financeiro@empresasmaggi.com.br"></label>
+      </div>
+      <label class="rot">Em cópia (Cc)<input class="campo" name="fin_cc" autocomplete="off" value="${esc((m?.financeiro?.cc || []).join(", "))}" placeholder="um@empresa.com.br, outro@empresa.com.br"><span class="dica">Separe por vírgula. Dá para colar direto do e-mail. Vale para Meta e Google.</span></label>
+    </fieldset>
     <label class="chave"><input type="checkbox" name="ativa"${!m || m.ativa ? " checked" : ""}> Mostrar no painel</label>
     <p class="erro" id="formErro" hidden></p>
     <div id="zonaExcluir"></div>
@@ -2473,7 +2562,7 @@ function abrirForm(id) {
   }
   $("formMarca").querySelector("[name=nome]").focus();
 }
-function fecharForm() { $("modal").hidden = true; form = null; }
+function fecharForm() { $("modal").hidden = true; form = null; COB_VOLTA = null; }
 /* Cidades que a marca atende (23/12): mesmas para Meta e Google, % separado por plataforma */
 const fmtPct = (v) => (v == null || v === "" ? "" : String(v).replace(".", ","));
 const lerPct = (s) => { const t = String(s ?? "").trim().replace("%", "").replace(",", "."); if (!t) return null; const n = Number(t); return Number.isFinite(n) ? n : NaN; };
@@ -2649,6 +2738,7 @@ $("formMarca").addEventListener("submit", async (e) => {
   const f = e.target, erro = $("formErro");
   const m = { id: form.id_antigo || undefined, id_antigo: form.id_antigo || undefined, nome: f.nome.value.trim(), grupo: f.grupo.value.trim(), cor: f.cor.value.trim(), conversao: f.conversao.value.trim(), ativa: f.ativa.checked, logo: form.logo || "", logo_fundo: f.logoBranco.checked ? "branco" : "", campanhas: Object.fromEntries(["meta", "google"].map((p) => [p, TIPOS_CAMP.filter((t) => f[`tipo_${p}_${t.id}`]?.checked).map((t) => t.id)])) };
   try { m.cidades = cidadesDoForm(); m.segmentos = segmentosDoForm(); } catch (er) { erro.textContent = er.message; erro.hidden = false; erro.scrollIntoView({ block: "nearest" }); return; }
+  m.financeiro = { nome: f.fin_nome.value.trim(), email: f.fin_email.value.trim(), cc: f.fin_cc.value.trim() };
   const antigo = marcas.find((x) => x.id === form.id_antigo);
   $("salvarForm").disabled = true; erro.hidden = true;
   try {
@@ -2677,7 +2767,8 @@ $("formMarca").addEventListener("submit", async (e) => {
     const j = await api("/marcas", { method: "POST", body: JSON.stringify({ marca: m }) });
     marcas = j.marcas;
     for (const k of Object.keys(cache)) for (const c of Object.keys(cache[k])) if (c.startsWith(`${j.marca.id}:`)) delete cache[k][c];
-    fecharForm(); desenharMarcas(); aviso(`${j.marca.nome} salva ✓`);
+    const cob = COB_VOLTA; fecharForm(); desenharMarcas(); aviso(`${j.marca.nome} salva ✓`);
+    if (cob && j.marca[cob.p]) abrirCobranca(j.marca[cob.p].codigo, cob.p, cob.mes, cob.valor, cob.falta); // veio do pop-up de cobrança: volta para ele
     for (const p of ["meta", "google"]) { delete GEST[`${j.marca.id}:${p}`]; if (j.marca[p]) buscarGestao(j.marca, p); }
   } catch (er) { erro.textContent = er.message; erro.hidden = false; $("salvarForm").disabled = false; }
 });
@@ -2941,6 +3032,7 @@ async function iniciar() {
   if (h === "marcas") return irMarcas();
   if (h === "diretoria") return irDiretoria();
   if (h.startsWith("diretoria?")) return irDiretoriaHash(h);
+  if (h.startsWith("cobranca?")) return irCobrancaHash(h);
   if (h.startsWith("marca/")) { const [, id, p] = h.split("/"); return abrirMarca(id, p); }
   irInicio();
 }
