@@ -477,6 +477,13 @@
   .cob-cp:hover { border-color: #1473E6; } .cob-cp.ok { background: #E8F6EE; border-color: #3AA56A; color: #11663A; }
   .cob-txt { border: 1px solid var(--linha); border-radius: 12px; padding: 14px 16px; background: #fff; font-family: Arial, Helvetica, sans-serif; font-size: 14.5px; line-height: 1.5; color: #111; }
   .cob-txt:focus { outline: 2px solid #9CC2F5; } .cob-txt p { margin: 0 0 12px; } .cob-txt p:last-child { margin: 0; }
+  .cob-env { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--linha); background: #F6F8FB; font-size: 13.5px; line-height: 1.45; }
+  .cob-env > span { flex: 1 1 260px; } .cob-env.vez { background: #EAF2FE; border-color: #9CC2F5; } .cob-env.foi { background: #E8F6EE; border-color: #BFE3CD; color: #11663A; }
+  .cob-env .cob-bts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .cob-env input { width: 170px; min-height: 36px; padding: 0 10px; border: 1px solid var(--linha); border-radius: 9px; font: inherit; font-size: 16px; background: #fff; color: var(--texto); }
+  .cob-ok { font: inherit; font-size: 13.5px; font-weight: 700; padding: 9px 16px; border-radius: 999px; border: 1px solid #0F7A3D; background: #0F7A3D; color: #fff; cursor: pointer; white-space: nowrap; } .cob-ok:hover { background: #0B6331; } .cob-ok:disabled { opacity: .6; cursor: wait; }
+  .cob-env .erro { flex: 1 0 100%; margin: 0; }
+  .sino-camp-bts a { font-size: 12px; font-weight: 600; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--linha); background: #fff; color: #1473E6; text-decoration: none; } .sino-camp-bts a:hover { border-color: #1473E6; }
+  .sino-camp-bts button[data-pix="caiu"] { background: #0F7A3D; border-color: #0F7A3D; color: #fff; } .sino-camp-bts button[data-pix="caiu"]:hover { background: #0B6331; color: #fff; }
   .cob-falta { padding: 10px 14px; border-radius: 12px; background: #FFF6E0; color: #5C3D00; font-size: 13.5px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
   @media (max-width: 760px) { .cob-lin { grid-template-columns: minmax(0, 1fr) auto; } .cob-lin > span:first-child { grid-column: 1 / -1; } }
   .dupla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -1319,7 +1326,7 @@ function pendencias(m, ps = platsDe(m)) {
     const g = GEST[`${m.id}:${p}`];
     if (!g?.ok) continue;
     for (const a of g.dados.alertas || []) {
-      const acao = a.id === "campanhas_continuas" ? "continuas" : a.id === "verba_diretoria" ? "dashverba" : a.id === "site_fora" ? "dashsite" : a.id === "verba_definir" ? "verba" : a.id.startsWith("saldo") ? (g.dados.saldo?.manual ? "saldo" : "pagar") : "abrir";
+      const acao = a.id === "campanhas_continuas" || a.id === "cobranca_aguardando" ? "continuas" : a.id === "verba_diretoria" ? "dashverba" : a.id === "site_fora" ? "dashsite" : a.id === "verba_definir" ? "verba" : a.id.startsWith("saldo") ? (g.dados.saldo?.manual ? "saldo" : "pagar") : "abrir";
       L.push({ ...a, p, acao, rotulo: `${pagas.length > 1 ? `${p === "google" ? "Google" : "Meta"}: ` : ""}${a.texto}`, previa: a.id.startsWith("saldo") ? previaSaldo(p, g) : "" });
     }
   }
@@ -1410,7 +1417,7 @@ $("formG").addEventListener("submit", async (e) => {
   try {
     await J.salvar(f);
     fecharJanelaG(); aviso("Salvo ✓");
-    await buscarGestao(J.m, J.p);
+    await buscarGestao(J.m, J.p); avisarDashCobranca(J.m, J.p); // o dash aberto relê saldo, verba e cobrança
   } catch (er) {
     if (er.senha) { senhaEquipe.gravar(""); $("gSenhaCampo").hidden = false; f.senhaEquipe.value = ""; f.senhaEquipe.focus(); }
     $("gErro").textContent = er.senha ? "Senha da equipe incorreta. Digite de novo." : `Não consegui salvar: ${er.message}`; $("gErro").hidden = false;
@@ -1436,14 +1443,15 @@ function janelaVerba(m, p, d) {
     },
   });
 }
-function janelaSaldo(m, p, d) {
+function janelaSaldo(m, p, d, pix = 0) { // pix: valor da cobrança que está aguardando (já vem preenchido)
   const sd = d?.saldo || {}, primeiro = !sd.configurado, regs = sd.registros || [];
   abrirJanelaG({
     m, p, titulo: `${primeiro ? "Começar a contar o saldo" : "Saldo da conta"} · ${esc(m.nome)}`, botao: primeiro ? "Começar" : "Registrar",
     corpo: `${primeiro
       ? `<p class="dica">A API do Google não informa o saldo de conta pré-paga. ${sd.cobranca ? `<a href="${esc(sd.cobranca)}" target="_blank" rel="noopener">Abra o faturamento da conta ↗</a>` : "Abra Faturamento no Google Ads"}, veja os <b>Fundos disponíveis</b> e digite aqui. Daí em diante o painel desconta o gasto de cada dia sozinho. Quando pagar um Pix ou boleto, registre como crédito.</p><input type="hidden" name="tipo" value="ajuste">`
       : `<div class="opcoes-radio" role="radiogroup" aria-label="Tipo de registro"><label><input type="radio" name="tipo" value="credito" checked> Paguei / entrou crédito</label><label><input type="radio" name="tipo" value="ajuste"> Corrigir: o saldo agora é</label></div>`}
-      <label class="rot">${primeiro ? "Saldo atual da conta (R$)" : "Valor (R$)"}<input class="campo" name="valor" type="text" inputmode="decimal" autocomplete="off" placeholder="ex.: 5.000,00"></label>
+      <label class="rot">${primeiro ? "Saldo atual da conta (R$)" : "Valor (R$)"}<input class="campo" name="valor" type="text" inputmode="decimal" autocomplete="off" placeholder="ex.: 5.000,00"${pix > 0 && !primeiro ? ` value="${fBRL.format(pix).replace(/^R\$\s?/, "")}"` : ""}></label>
+      ${pix > 0 ? `<p class="dica">Confira nos <b>Fundos disponíveis</b> do Google se caiu este valor. ${sd.cobranca ? `<a href="${esc(sd.cobranca)}" target="_blank" rel="noopener">Abrir o faturamento ↗</a>` : ""} Ao registrar, o lembrete para.</p><button type="button" class="link-sec" id="gPixJa">O crédito já estava registrado: só parar o lembrete</button>` : ""}
       ${regs.length ? `<ul class="lista-g">${regs.slice(0, 5).map((r) => `<li>${dataBR(r.data)} · ${r.tipo === "ajuste" ? "saldo informado" : "crédito"} de <b>${fBRL.format(r.valor)}</b></li>`).join("")}</ul><button type="button" class="link-sec" id="gDesfazer">Desfazer o último registro</button>` : ""}`,
     salvar: (f) => {
       const valor = lerValor(f.valor.value), tipo = f.tipo.value;
@@ -2344,7 +2352,7 @@ function desenharSino() {
   const plat = (p) => (p === "meta" ? "Meta Ads" : "Google Ads"), nMarcas = new Set(SINO.map((a) => a.m.id)).size;
   const cab = geral ? (SINO.length ? `${nMarcas} marca${nMarcas === 1 ? "" : "s"}` : "Todas as marcas") : esc(atual.nome);
   $("sinoLista").innerHTML = `<div class="sino-cab"><b>Notificações</b><small>${cab}</small></div>` + (SINO.length
-    ? `<div class="sino-itens">${SINO.map((a, i) => a.id === "campanhas_continuas" ? itemContinuas(a, i, geral) : geral
+    ? `<div class="sino-itens">${SINO.map((a, i) => a.id === "campanhas_continuas" ? itemContinuas(a, i, geral) : a.id === "cobranca_aguardando" ? itemCobranca(a, i, geral) : geral
       ? `<div class="sino-item com-marca ${a.nivel === "er" ? "er" : "at"}" role="group" data-sino="${i}"><span class="sino-logo" style="--cor:${esc(a.m.cor || "#4C5155")}">${quadroLogo(a.m)}</span><span><small><i aria-hidden="true"></i><b>${esc(a.m.nome)}</b> · ${plat(a.p)}</small>${esc(a.texto)}${a.previa ? `<span class="sino-previa">💰 ${esc(a.previa)}</span>` : ""}</span>${acoesAviso(a, i)}</div>`
       : `<div class="sino-item ${a.nivel === "er" ? "er" : "at"}" role="group" data-sino="${i}"><i aria-hidden="true"></i><span><small>${plat(a.p)}</small>${esc(a.texto)}${a.previa ? `<span class="sino-previa">💰 ${esc(a.previa)}</span>` : ""}</span>${acoesAviso(a, i)}</div>`).join("")}</div>`
     : `<div class="sino-vazio">${buscando ? "Buscando as notificações…" : geral ? "Tudo certo: nenhuma pendência nas marcas." : "Tudo certo: nenhuma pendência nesta marca."}</div>`) + rodapeFinalizados(geral) + rodapeResolvidas(geral) + (geral ? "" : rodapeContinuas(atual));
@@ -2441,7 +2449,7 @@ async function irParaAlerta(a) {
   const m = atual, cfg = m[a.p]; if (!cfg?.url) return;
   if (platAtual !== a.p) { platAtual = a.p; abrirDash(); }
   if (a.id === "campanhas_continuas") return;
-  const alvo = a.id.startsWith("saldo") ? "#cSaldo" : a.id === "site_fora" ? "#sitesAviso" : "#blocoVerba";
+  const alvo = a.id.startsWith("saldo") || a.id === "cobranca_aguardando" ? "#cSaldo" : a.id === "site_fora" ? "#sitesAviso" : "#blocoVerba";
   const mesmoDash = (doc) => { try { const u1 = new URL(cfg.url, location.href), u2 = new URL(doc.URL); return u1.pathname === u2.pathname && (u1.searchParams.get("c") || "") === (u2.searchParams.get("c") || ""); } catch { return false; } };
   for (let i = 0; i < 120 && atual === m && platAtual === a.p; i++) {
     let doc = null; try { doc = $("dash")?.contentDocument; } catch { doc = null; }
@@ -2594,7 +2602,7 @@ function abrirCobranca(cod, plat, mes, valor, falta) {
   const p = plat === "google" ? "google" : "meta", m = marcas.find((x) => x[p]?.codigo === cod);
   valor = Number(valor); falta = Math.max(0, Number(falta) || 0);
   if (!m || !/^\d{4}-(0[1-9]|1[0-2])$/.test(String(mes)) || !(valor > 0)) return aviso("Não consegui montar o e-mail. Recarregue o painel e tente de novo.");
-  COB = { m, p, mes, valor, falta }; desenharCobranca();
+  COB = { m, p, mes, valor, falta }; COB_COPIOU = false; desenharCobranca();
 }
 function desenharCobranca() {
   const { m, p, falta, valor, mes } = COB, f = m.financeiro || {}, e = cobEmail(COB);
@@ -2605,8 +2613,9 @@ function desenharCobranca() {
       ${lin("Assunto", esc(e.assunto), e.assunto)}</div>
     <div class="cob-txt" id="cobTxt" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Texto do e-mail">${e.linhas.map((l) => `<p>${l}</p>`).join("")}</div>
     <small class="dica">${falta > 0 ? `O valor soma ${fBRL.format(valor)} de ${MESES[+mes.slice(5, 7) - 1]} e ${fBRL.format(falta)} para fechar o mês atual${p === "meta" ? ", com os impostos" : ""}. ` : ""}Dá para ajustar o texto aqui antes de copiar. A assinatura entra pelo seu e-mail.</small>
+    <div id="cobEnv" class="cob-env"></div>
     <div class="rodape-janela"><div class="direita"><button type="button" class="btn-sec" data-cob-fechar>Fechar</button><button type="button" class="btn" data-cob-texto>Copiar texto</button></div></div>`;
-  $("modalCob").hidden = false; $("janelaCob").querySelector(f.email ? "[data-cob-cp]" : "[data-cob-cad]")?.focus();
+  desenharCobEnvio(); $("modalCob").hidden = false; $("janelaCob").querySelector(f.email ? "[data-cob-cp]" : "[data-cob-cad]")?.focus();
 }
 function fecharCobranca() { $("modalCob").hidden = true; COB = null; }
 async function cobCopiar(b, txt, html) {
@@ -2626,6 +2635,7 @@ $("modalCob").addEventListener("click", async (e) => {
   if (t) {
     const ps = [...$("cobTxt").querySelectorAll("p, div")].filter((x) => x.textContent.trim()), L = ps.length ? ps : [$("cobTxt")];
     const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:12pt;color:#000000">${L.map((x) => `<p style="margin:0 0 12pt 0">${x.innerHTML}</p>`).join("")}</div>`;
+    COB_COPIOU = true; if (!$("cobSenha")?.value) desenharCobEnvio(); // copiou: destaca o "E-mail enviado"
     return cobCopiar(t, L.map((x) => x.innerText.trim()).join("\n\n"), html);
   }
   if (e.target.closest("[data-cob-cad]")) { const id = COB.m.id, volta = { p: COB.p, mes: COB.mes, valor: COB.valor, falta: COB.falta }; fecharCobranca(); await garantirPlats(); await carregarLogos; abrirForm(id); COB_VOLTA = volta; const i = $("formMarca").querySelector("[name=fin_nome]"); i?.scrollIntoView({ block: "center" }); i?.focus(); }
@@ -2635,6 +2645,59 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("moda
 window.addEventListener("message", (e) => { if (e.origin === location.origin && e.data?.tipo === "painel-cobranca" && marcas.length) abrirCobranca(String(e.data.cliente || ""), e.data.plat, e.data.mes, e.data.valor, e.data.falta); });
 function irCobrancaHash(h) { const q = new URLSearchParams(h.split("?")[1] || ""), p = q.get("p") === "google" ? "google" : "meta", m = marcas.find((x) => x[p]?.codigo === q.get("c")); if (!m) return irInicio(); abrirMarca(m.id, p); abrirCobranca(q.get("c"), p, q.get("mes"), q.get("valor"), q.get("falta")); }
 window.addEventListener("hashchange", () => { const h = decodeURIComponent(location.hash.slice(1)); if (h.startsWith("cobranca?") && !$("app").hidden && marcas.length) irCobrancaHash(h); });
+
+// ---------- E-mail enviado (28/12, 15h28, pedido do Murilo): registra no histórico e lembra todo dia até o PIX cair ----------
+const cobReg = () => (COB ? GEST[`${COB.m.id}:${COB.p}`]?.dados?.cobranca || null : null);
+let COB_COPIOU = false;
+function desenharCobEnvio(erro = "") {
+  const el = $("cobEnv"); if (!el || !COB) return;
+  const c = cobReg(), dia = (iso) => quandoSP(iso), senha = senhaEquipe.ler() ? "" : `<input type="password" id="cobSenha" autocomplete="off" placeholder="Senha da equipe" aria-label="Senha da equipe">`, err = erro ? `<p class="erro" role="alert">${esc(erro)}</p>` : "";
+  if (c?.status === "aguardando") {
+    el.className = "cob-env foi";
+    el.innerHTML = `<span><b>✓ E-mail enviado em ${dia(c.em)}</b> · aguardando o PIX de ${fBRL.format(c.valor)}. A partir do dia seguinte eu lembro todo dia, até cair.</span><div class="cob-bts">${senha}<button type="button" class="cob-cp" data-cob-env="desfazer">Desfazer</button><button type="button" class="cob-cp" data-cob-env="enviado">Enviei de novo</button></div>${err}`;
+  } else {
+    const ja = c?.status === "caiu" && c.mes === COB.mes;
+    el.className = `cob-env${COB_COPIOU ? " vez" : ""}`;
+    el.innerHTML = `<span>${ja ? `<b>Atenção: já foi cobrado.</b> E-mail em ${dia(c.em)}, PIX caiu em ${dia(c.caiu_em)}. Se enviar de novo, marque aqui.` : "<b>Mandou o e-mail?</b> Marque aqui: fica no histórico e eu lembro todo dia, até o PIX cair."}</span><div class="cob-bts">${senha}<button type="button" class="cob-ok" data-cob-env="enviado">✓ E-mail enviado</button></div>${err}`;
+  }
+}
+async function marcarCobranca(b) {
+  const { m, p, mes } = COB, acao = b.dataset.cobEnv, s = $("cobSenha")?.value.trim(); if (s) senhaEquipe.gravar(s);
+  if (!senhaEquipe.ler()) { desenharCobEnvio("Digite a senha da equipe."); $("cobSenha")?.focus(); return; }
+  document.querySelectorAll("[data-cob-env]").forEach((x) => (x.disabled = true)); b.textContent = "Salvando…"; let erro = "";
+  try {
+    await postGestao(m, p, "/gestao/cobranca", acao === "enviado" ? { acao, mes, valor: cobEmail(COB).pix } : { acao }); await buscarGestao(m, p); avisarDashCobranca(m, p);
+    aviso(acao === "enviado" ? "Registrado no histórico ✓ Lembro todo dia até o PIX cair." : "Desfeito ✓ Saiu do histórico.");
+  } catch (er) { if (er.senha) senhaEquipe.gravar(""); erro = er.senha ? "Senha da equipe incorreta. Digite de novo." : `Não consegui salvar: ${er.message}`; }
+  desenharCobEnvio(erro); if (erro) $("cobSenha")?.focus();
+}
+const avisarDashCobranca = (m, p) => { try { if (atual === m && platAtual === p) $("dash")?.contentWindow?.postMessage({ tipo: "painel-reler-verba" }, location.origin); } catch {} };
+$("modalCob").addEventListener("click", (e) => { const b = e.target.closest("[data-cob-env]"); if (b && COB) marcarCobranca(b); });
+$("modalCob").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "cobSenha") { e.preventDefault(); $("cobEnv").querySelector('[data-cob-env="enviado"]')?.click(); } });
+// Lembrete diário no sininho
+function itemCobranca(a, i, geral) {
+  const fat = a.p === "google" ? GEST[`${a.m.id}:${a.p}`]?.dados?.saldo?.cobranca : "", q = `data-marca-id="${esc(a.m.id)}" data-plat="${a.p}"`;
+  const bts = `<span class="sino-camps"><span class="sino-camp-bts">${fat ? `<a href="${esc(fat)}" target="_blank" rel="noopener">Conferir no Google ↗</a>` : ""}<button type="button" data-pix="caiu" ${q}>${a.p === "google" ? "Caiu: registrar crédito" : "Já caiu"}</button><button type="button" data-pix="ainda_nao" ${q}>Ainda não caiu</button></span></span>`, nv = a.nivel === "er" ? "er" : "at", ver = `<button type="button" class="sino-ver" data-sino="${i}">Ver →</button>`;
+  return geral
+    ? `<div class="sino-item com-marca sino-cont ${nv}" role="group"><span class="sino-logo" style="--cor:${esc(a.m.cor || "#4C5155")}">${quadroLogo(a.m)}</span><span><small><i aria-hidden="true"></i><b>${esc(a.m.nome)}</b> · ${platNome(a.p)}</small>${esc(a.texto)}${bts}</span>${ver}</div>`
+    : `<div class="sino-item sino-cont ${nv}" role="group"><i aria-hidden="true"></i><span><small>${platNome(a.p)}</small>${esc(a.texto)}${bts}</span>${ver}</div>`;
+}
+$("sinoLista").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-pix]"); if (!b) return;
+  e.stopImmediatePropagation(); e.stopPropagation();
+  const m = marcas.find((x) => x.id === b.dataset.marcaId), p = b.dataset.plat, acao = b.dataset.pix, d = m && GEST[`${m.id}:${p}`]?.dados; if (!d) return;
+  if (acao === "caiu" && p === "google") { fecharSino(); return janelaSaldo(m, p, d, d.cobranca?.valor); }
+  const gravar = async () => { const r = await postGestao(m, p, "/gestao/cobranca", { acao }); setTimeout(() => avisarDashCobranca(m, p), 0); return r; };
+  const pedir = () => { fecharSino(); abrirJanelaG({ m, p, titulo: acao === "caiu" ? "O PIX caiu" : "Ainda não caiu", corpo: `<p class="dica"><b>${esc(m.nome)}</b> (${platNome(p)}): ${acao === "caiu" ? "fica registrado no histórico e o lembrete para." : "o lembrete volta amanhã."}</p>`, botao: "Confirmar", salvar: gravar }); };
+  if (!senhaEquipe.ler()) return pedir();
+  b.disabled = true; const rot = b.textContent; b.textContent = "Salvando…";
+  try { await gravar(); await buscarGestao(m, p); aviso(acao === "caiu" ? "Pagamento registrado no histórico ✓" : "Ok ✓ Pergunto de novo amanhã."); }
+  catch (er) { if (er.senha) { senhaEquipe.gravar(""); return pedir(); } b.disabled = false; b.textContent = rot; aviso(`Não consegui salvar: ${er.message}`); }
+});
+$("formG").addEventListener("click", (e) => { // Google: o crédito já tinha sido registrado antes
+  if (e.target.id !== "gPixJa" || !janelaG) return; const { m, p } = janelaG, s = $("formG").senhaEquipe?.value.trim(); if (s) senhaEquipe.gravar(s);
+  janelaG.salvar = () => postGestao(m, p, "/gestao/cobranca", { acao: "caiu" }); $("formG").requestSubmit();
+});
 
 /* ---------- Cadastro das marcas ---------- */
 function desenharMarcas() {
