@@ -104,6 +104,18 @@
   .sino-ign { padding: 9px 12px 11px; border-top: 1px solid var(--linha); font-size: 12px; line-height: 1.5; color: var(--cinza); }
   .sino-ign b { color: var(--texto); font-weight: 600; }
   .sino-ign button { padding: 0; border: 0; background: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--acento); text-decoration: underline; cursor: pointer; }
+  /* Finalizar notificação (28/12) */
+  .sino-acoes { display: grid; justify-items: end; gap: 9px; }
+  .sino-item .sino-acoes button { font: inherit; font-size: 12.5px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+  .sino-fbt { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--linha); background: #fff; color: var(--texto); }
+  .sino-fbt:hover { border-color: #3AA56A; background: #E8F6EE; color: #11663A; } .sino-fbt:disabled { opacity: .55; cursor: default; }
+  .sino-acoes button:focus-visible { outline: 2px solid #1473E6; outline-offset: 2px; border-radius: 6px; } .sino-acoes .sino-fbt:focus-visible { border-radius: 999px; }
+  .sino-item.com-marca .sino-acoes { align-self: start; }
+  .sino-fin { border-top: 1px solid var(--linha); font-size: 12.5px; color: var(--cinza); }
+  .sino-fin summary { padding: 10px 12px; cursor: pointer; font-weight: 600; border-radius: 8px; } .sino-fin summary:focus-visible { outline: 2px solid #1473E6; }
+  .sino-fin ul { list-style: none; margin: 0; padding: 0 12px 10px; max-height: 190px; overflow-y: auto; display: grid; gap: 9px; }
+  .sino-fin li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: start; line-height: 1.35; } .sino-fin li b { color: var(--texto); font-weight: 600; }
+  .sino-fin li button { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--acento); text-decoration: underline; cursor: pointer; white-space: nowrap; }
   .sino-logo { display: grid; place-items: center; }
   .sino-logo .m-logo { width: 48px; height: 30px; padding: 4px 6px; border-radius: 8px; }
   .sino-logo .m-sigla { width: 30px; height: 30px; font-size: 13px; border-radius: 8px; }
@@ -1265,13 +1277,12 @@ function previaSaldo(p, g) {
   const d = g.dados || {}, vb = d.verba || {}, sd = d.saldo || {}, meta = p === "meta", pedir = (v) => (meta ? comImposto(v) : Math.round(v * 100) / 100);
   if (sd.erro || sd.saldo == null) return "";
   const L = [], saldo = Math.max(0, sd.saldo || 0), c2 = (v) => Math.round(v * 100) / 100;
-  let sobra = 0;
   if (vb.valor > 0) {
-    const resto = Math.max(0, c2(vb.valor - (vb.gasto || 0))), falta = Math.max(0, c2(resto - saldo)); sobra = Math.max(0, c2(saldo - resto));
+    const resto = Math.max(0, c2(vb.valor - (vb.gasto || 0))), falta = Math.max(0, c2(resto - saldo));
     L.push(falta > 0 ? `resto de ${nomeMes(d.mes)}: faltam ${fBRL.format(falta)} → pedir ${fBRL.format(pedir(falta))}` : `resto de ${nomeMes(d.mes)}: o saldo atual cobre`);
   }
   const pr = g.prox;
-  if (pr) L.push(pr.valor > 0 ? `${nomeMes(pr.mes)} aprovado ${fBRL.format(pr.valor)}${sobra > 0 ? ` (menos a sobra de ${fBRL.format(sobra)})` : ""} → pedir ${fBRL.format(pedir(Math.max(0, c2(pr.valor - sobra))))}` : `${nomeMes(pr.mes)}: a diretoria ainda não aprovou`);
+  if (pr) L.push(pr.valor > 0 ? `${nomeMes(pr.mes)} aprovado ${fBRL.format(pr.valor)} → pedir ${fBRL.format(pedir(pr.valor))}` : `${nomeMes(pr.mes)}: a diretoria ainda não aprovou`);
   return L.length ? `${L.join(" · ")}${meta ? " (já com os impostos do Meta)" : ""}` : "";
 }
 function pendencias(m, ps = platsDe(m)) {
@@ -2305,9 +2316,9 @@ function desenharSino() {
   const cab = geral ? (SINO.length ? `${nMarcas} marca${nMarcas === 1 ? "" : "s"}` : "Todas as marcas") : esc(atual.nome);
   $("sinoLista").innerHTML = `<div class="sino-cab"><b>Notificações</b><small>${cab}</small></div>` + (SINO.length
     ? `<div class="sino-itens">${SINO.map((a, i) => a.id === "campanhas_continuas" ? itemContinuas(a, i, geral) : geral
-      ? `<button type="button" class="sino-item com-marca ${a.nivel === "er" ? "er" : "at"}" role="menuitem" data-sino="${i}"><span class="sino-logo" style="--cor:${esc(a.m.cor || "#4C5155")}">${quadroLogo(a.m)}</span><span><small><i aria-hidden="true"></i><b>${esc(a.m.nome)}</b> · ${plat(a.p)}</small>${esc(a.texto)}${a.previa ? `<span class="sino-previa">💰 ${esc(a.previa)}</span>` : ""}</span><em>Ver →</em></button>`
-      : `<button type="button" class="sino-item ${a.nivel === "er" ? "er" : "at"}" role="menuitem" data-sino="${i}"><i aria-hidden="true"></i><span><small>${plat(a.p)}</small>${esc(a.texto)}${a.previa ? `<span class="sino-previa">💰 ${esc(a.previa)}</span>` : ""}</span><em>Ver →</em></button>`).join("")}</div>`
-    : `<div class="sino-vazio">${buscando ? "Buscando as notificações…" : geral ? "Tudo certo: nenhuma pendência nas marcas." : "Tudo certo: nenhuma pendência nesta marca."}</div>`) + (geral ? "" : rodapeContinuas(atual));
+      ? `<div class="sino-item com-marca ${a.nivel === "er" ? "er" : "at"}" role="group" data-sino="${i}"><span class="sino-logo" style="--cor:${esc(a.m.cor || "#4C5155")}">${quadroLogo(a.m)}</span><span><small><i aria-hidden="true"></i><b>${esc(a.m.nome)}</b> · ${plat(a.p)}</small>${esc(a.texto)}${a.previa ? `<span class="sino-previa">💰 ${esc(a.previa)}</span>` : ""}</span>${acoesAviso(a, i)}</div>`
+      : `<div class="sino-item ${a.nivel === "er" ? "er" : "at"}" role="group" data-sino="${i}"><i aria-hidden="true"></i><span><small>${plat(a.p)}</small>${esc(a.texto)}${a.previa ? `<span class="sino-previa">💰 ${esc(a.previa)}</span>` : ""}</span>${acoesAviso(a, i)}</div>`).join("")}</div>`
+    : `<div class="sino-vazio">${buscando ? "Buscando as notificações…" : geral ? "Tudo certo: nenhuma pendência nas marcas." : "Tudo certo: nenhuma pendência nesta marca."}</div>`) + rodapeFinalizados(geral) + (geral ? "" : rodapeContinuas(atual));
 }
 // Campanhas contínuas (24/12): o worker de cada dash avisa no último dia útil do mês as campanhas sem data final.
 // "Ok, desligo" esconde até o próximo dia útil (se ainda rodar, volta em vermelho); "Ignorar (é contínua)" vale para sempre.
@@ -2328,6 +2339,29 @@ function rodapeContinuas(m) {
   if (!L.length) return "";
   return `<div class="sino-ign">Marcadas como contínuas (não avisam no fim do mês): ${L.map((c) => `<b>${esc(c.nome)}</b> (${c.p === "meta" ? "Meta" : "Google"}) <button type="button" data-cont="desfazer" data-marca-id="${esc(m.id)}" data-plat="${c.p}" data-camp="${esc(c.id)}" data-nome="${esc(c.nome)}">voltar a avisar</button>`).join(" · ")}</div>`;
 }
+// Finalizar (28/12, 11h04): o aviso some para a equipe toda neste mês. Volta se mudar o motivo (o worker decide).
+const FIN_VOLTA = { verba_definir: "Não avisa mais neste mês.", verba_passou: "Só volta se a verba mudar.", verba_ritmo: "Só volta se a verba mudar.", verba_diretoria: "Só volta se um dos dois valores mudar.", saldo_registrar: "Não avisa mais neste mês.", saldo_baixo: "Volta depois da próxima recarga, se o saldo baixar de novo.", saldo_acabou: "Volta depois da próxima recarga, se o saldo acabar de novo.", site_fora: "Volta se o site ainda estiver fora na próxima verificação." };
+const acoesAviso = (a, i) => `<span class="sino-acoes"><button type="button" class="sino-ver" data-sino="${i}" aria-label="Ver: ${esc(a.texto)}">Ver →</button>${a.finalizar != null ? `<button type="button" class="sino-fbt" data-fin="${i}" title="${esc(`Já vi, está ok. ${FIN_VOLTA[a.id] || ""}`)}" aria-label="Finalizar: ${esc(a.texto)}">Finalizar</button>` : ""}</span>`;
+function rodapeFinalizados(geral) {
+  const L = (geral ? ativas() : [atual]).filter(Boolean).flatMap((m) => ["meta", "google"].filter((p) => m[p]).flatMap((p) => (GEST[`${m.id}:${p}`]?.dados?.finalizados || []).map((f) => ({ ...f, m, p }))));
+  if (!L.length) return "";
+  return `<details class="sino-fin"${finAberto ? " open" : ""}><summary>Finalizadas neste mês (${L.length})</summary><ul>${L.map((f) => `<li><span><b>${geral ? `${esc(f.m.nome)} · ` : ""}${platNome(f.p)}</b><br>${esc(f.texto)}</span><button type="button" data-fin-volta="${esc(f.id)}" data-marca-id="${esc(f.m.id)}" data-plat="${f.p}">voltar a avisar</button></li>`).join("")}</ul></details>`;
+}
+let finAberto = false;
+$("sinoLista").addEventListener("toggle", (e) => { if (e.target.classList?.contains("sino-fin")) finAberto = e.target.open; }, true);
+$("sinoLista").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-fin], [data-fin-volta]"); if (!b) return;
+  e.stopImmediatePropagation(); e.stopPropagation();
+  const a = b.dataset.fin != null ? SINO[+b.dataset.fin] : null, m = a ? a.m : marcas.find((x) => x.id === b.dataset.marcaId), p = a ? a.p : b.dataset.plat;
+  if (!m || !p) return;
+  const corpo = a ? { id: a.id, chave: a.finalizar, texto: a.texto, acao: "finalizar" } : { id: b.dataset.finVolta, acao: "desfazer" };
+  const gravar = () => postGestao(m, p, "/gestao/finalizar", corpo), dito = a ? `Finalizada ✓ ${FIN_VOLTA[a.id] || ""}` : "Voltou a avisar ✓";
+  const pedirSenha = () => { fecharSino(); abrirJanelaG({ m, p, titulo: a ? "Finalizar notificação" : "Voltar a avisar", corpo: `<p class="dica"><b>${esc(m.nome)}</b> (${platNome(p)})${a ? `: ${esc(a.texto)}. ${esc(FIN_VOLTA[a.id] || "")}` : ""}</p>`, botao: a ? "Finalizar" : "Voltar a avisar", salvar: gravar }); };
+  if (!senhaEquipe.ler()) return pedirSenha();
+  b.disabled = true; const rot = b.textContent; b.textContent = "Salvando…";
+  try { await gravar(); await buscarGestao(m, p); aviso(dito); if (!$("sinoLista").hidden) ($("sinoLista").querySelector("[data-fin], .sino-ver, summary") || $("sino")).focus(); }
+  catch (er) { if (er.senha) { senhaEquipe.gravar(""); return pedirSenha(); } b.disabled = false; b.textContent = rot; aviso(`Não consegui salvar: ${er.message}`); }
+});
 $("sinoLista").addEventListener("click", (e) => {
   const b = e.target.closest("[data-cont]"); if (!b) return;
   e.stopPropagation();
@@ -2354,7 +2388,7 @@ $("sino").addEventListener("click", (e) => {
   const abrir = $("sinoLista").hidden;
   desenharSino();
   $("sinoLista").hidden = !abrir; $("sino").setAttribute("aria-expanded", String(abrir));
-  if (abrir) { relerSino(); $("sinoLista").querySelector(".sino-item")?.focus(); }
+  if (abrir) { relerSino(); $("sinoLista").querySelector(".sino-item button")?.focus({ preventScroll: true }); }
 });
 document.addEventListener("click", (e) => { if (!e.target.closest("#sinoBox")) fecharSino(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("sinoLista") && !$("sinoLista").hidden) { fecharSino(); $("sino").focus(); } });
