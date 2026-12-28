@@ -698,6 +698,23 @@
     .aj-lin { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 82px; } .aj-lin .aj-nome { grid-column: 1 / 3; } .aj-lin .aj-pct { grid-column: 3; }
     .aj-corpo-lin .aj-novo::before { content: "novo"; display: block; font-size: 11px; font-weight: 600; color: var(--cinza); }
   }
+  /* Aplicar na plataforma (28/12) */
+  #ajModal { width: min(880px, calc(100vw - 24px)); }
+  .aj-lin { grid-template-columns: minmax(0, 1fr) 52px 120px 112px 168px; }
+  .aj-bts { display: flex; gap: 6px; } .aj-bts button { flex: 1; }
+  .aj-ap { font: inherit; font-size: 12px; font-weight: 700; padding: 6px 0; border-radius: 999px; border: 1px solid #1473E6; background: #1473E6; color: #fff; cursor: pointer; } .aj-ap:hover { background: #0F5FC0; }
+  .aj-ap.feito:disabled { background: #EAF7EF; border-color: #EAF7EF; color: #11663A; }
+  .aj-ap:disabled { background: #EEF1F5; border-color: #EEF1F5; color: #8A94A3; cursor: default; } .aj-ap:focus-visible, .aj-cp:focus-visible { outline: 2px solid #0B4FA8; outline-offset: 2px; }
+  #ajModal .g-acoes { position: sticky; bottom: 0; margin: 0 -20px -20px; padding: 12px 20px 14px; background: #fff; border-top: 1px solid var(--linha); }
+  #ajModal .g-pri, #apModal .g-pri { background: #1473E6; color: #fff; } #ajModal .g-pri:disabled, #apModal .g-pri:disabled { background: #EEF1F5; color: #8A94A3; opacity: 1; cursor: default; }
+  .aj-feito { margin: 0; padding: 9px 12px; border-radius: 10px; background: #EAF7EF; color: #11663A; font-size: 13px; font-weight: 600; line-height: 1.45; }
+  #apModal { width: min(560px, calc(100vw - 24px)); }
+  .ap-lista { list-style: none; margin: 0; padding: 0; max-height: 270px; overflow-y: auto; border: 1px solid var(--linha); border-radius: 12px; }
+  .ap-lista li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 8px 12px; border-top: 1px solid var(--linha); font-size: 13px; line-height: 1.35; } .ap-lista li:first-child { border-top: 0; }
+  .ap-lista span { overflow-wrap: anywhere; } .ap-lista b { font-variant-numeric: tabular-nums; white-space: nowrap; } .ap-lista li.alto { background: #FFF2F0; } .ap-lista li small { grid-column: 1 / -1; color: #8A1C12; font-weight: 600; }
+  .ap-total { display: flex; justify-content: space-between; gap: 12px; margin: 0; font-size: 14px; font-weight: 700; }
+  .ap-alto { margin: 0; padding: 10px 12px; border-radius: 10px; background: #FFF2F0; color: #8A1C12; font-size: 13px; line-height: 1.45; } .ap-alto label { display: flex; gap: 8px; align-items: flex-start; margin-top: 6px; font-weight: 700; cursor: pointer; }
+  @media (max-width: 720px) { .aj-lin { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 52px; } .aj-corpo-lin .aj-bts { grid-column: 1 / -1; } .aj-seg > span:last-child { display: none; } #ajModal .g-acoes { margin: 0 -14px -16px; padding: 12px 14px; } }
   .g-modal::backdrop { background: rgba(15,23,42,.45); }
   .g-campo input, .g-campo select, .g-campo textarea { color-scheme: light; background: #F7F9FC; }
   .qs.med { color: #A15C00; }
@@ -2236,10 +2253,10 @@ const NO_PAINEL = new URLSearchParams(location.search).has("painel") && window.p
   if (!moldura || !window.HTMLDialogElement) return;
   const abrirOriginal = HTMLDialogElement.prototype.showModal;
   const posicionar = (dlg) => {
-    let r, alturaTela;
-    try { r = moldura.getBoundingClientRect(); alturaTela = window.parent.innerHeight; } catch { return; }
-    const topoVisivel = Math.max(0, -r.top);
-    const visivel = Math.max(200, Math.min(alturaTela, r.bottom) - Math.max(0, r.top));
+    let r, alturaTela, barra = 0;
+    try { r = moldura.getBoundingClientRect(); alturaTela = window.parent.innerHeight; barra = Math.max(0, window.parent.document.querySelector(".topo")?.getBoundingClientRect().bottom || 0); } catch { return; }
+    const topoVisivel = Math.max(0, barra - r.top); // a barra do topo do painel é fixa e cobriria a janela
+    const visivel = Math.max(200, Math.min(alturaTela, r.bottom) - Math.max(barra, r.top));
     dlg.style.maxHeight = `${Math.max(200, visivel - 32)}px`;
     dlg.style.overflow = "auto";
     dlg.style.margin = "0 auto";
@@ -2889,23 +2906,23 @@ let AJ = null;
 // itens: [{ tipo, valor | total + resta, ate }]. Devolve o valor novo de cada um para o mês fechar em v até o dia fimISO.
 function calcAjuste(v, { ateOntem, deHoje, hoje, fimISO }, itens) {
   const dias = (x, y) => Math.round((Date.parse(`${y}T12:00:00Z`) - Date.parse(`${x}T12:00:00Z`)) / 864e5), c2 = (n) => Math.round(n * 100) / 100;
-  let H = 0, D = 0, T = 0;
+  let H = 0, D = 0, T = 0, Hf = 0, Df = 0, Tf = 0; // f = já aplicadas hoje, não mudam mais
   const L = itens.map((it) => {
     const ate = it.ate && it.ate < fimISO ? it.ate : fimISO, n = Math.max(0, dias(hoje, ate) + 1);
-    if (it.tipo === "total") { const tot = Math.max(1, it.ate ? dias(hoje, it.ate) + 1 : n), vai = n ? it.resta * Math.min(1, n / tot) : 0; T += vai; return { n, vai }; }
-    if (n) { H += it.valor; D += it.valor * (n - 1); }
+    if (it.tipo === "total") { const tot = Math.max(1, it.ate ? dias(hoje, it.ate) + 1 : n), vai = n ? it.resta * Math.min(1, n / tot) : 0; if (it.fixo) Tf += vai; else T += vai; return { n, vai }; }
+    if (n && it.fixo) { Hf += it.valor; Df += it.valor * (n - 1); } else if (n) { H += it.valor; D += it.valor * (n - 1); }
     return { n, vai: it.valor * n };
   });
-  const vaiGastar = H + D + T; if (!(vaiGastar > 0)) return null;
+  const vaiGastar = H + D + T + Hf + Df + Tf, soltas = H + D + T; if (!(vaiGastar > 0)) return null;
   // com orçamento total, o que falta já desconta o gasto de hoje; o diário conta o dia de hoje inteiro (igual ao "Para cravar")
-  let k = (v - ateOntem) / (H + D + T);
-  if (T > 0 && k * H < deHoje) k = (v - ateOntem - deHoje) / (D + T);
+  let k = soltas > 0 ? (v - ateOntem - Hf - Df - Tf) / soltas : 1;
+  if (soltas > 0 && T + Tf > 0 && k * H + Hf < deHoje) k = (v - ateOntem - deHoje - Df - Tf) / (D + T);
   if (!Number.isFinite(k)) return null;
   k = Math.max(0, k);
-  const novos = itens.map((it) => (it.tipo === "total" ? c2(it.total - it.resta + it.resta * k) : c2(it.valor * k)));
+  const novos = itens.map((it) => (it.fixo ? c2(it.tipo === "total" ? it.total : it.valor) : it.tipo === "total" ? c2(it.total - it.resta + it.resta * k) : c2(it.valor * k)));
   // centavos do arredondamento: na maior, quando todas são diárias e rodam os mesmos dias
-  if (!T && L.every((x) => x.n === L[0].n)) { const dif = c2((v - ateOntem) / L[0].n - novos.reduce((a, b) => a + b, 0)); if (k > 0 && Math.abs(dif) < 0.5) { let m = 0; novos.forEach((x, i) => { if (x > novos[m]) m = i; }); novos[m] = c2(novos[m] + dif); } }
-  return { k, novos, pct: L.map((x) => (x.vai / vaiGastar) * 100), vaiGastar, hojeDia: H, soTotal: !H && !D && T > 0, soDiaria: !T };
+  if (!T && !Tf && soltas > 0 && L.every((x) => x.n === L[0].n)) { const dif = c2((v - ateOntem) / L[0].n - novos.reduce((a, b) => a + b, 0)); if (k > 0 && Math.abs(dif) < 0.5) { let m = itens.findIndex((x) => !x.fixo); novos.forEach((x, i) => { if (!itens[i].fixo && x > novos[m]) m = i; }); novos[m] = c2(novos[m] + dif); } }
+  return { k, novos, pct: L.map((x) => (x.vai / vaiGastar) * 100), vaiGastar, hojeDia: H + Hf, soTotal: !H && !D && !Hf && !Df, soDiaria: !T && !Tf };
 }
 const ajNum = (x) => (Number.isFinite(x) ? x.toFixed(2).replace(".", ",") : "");
 const ajPct = (x) => `${(Math.round(x * 10) / 10).toLocaleString("pt-BR")}%`;
@@ -2914,7 +2931,9 @@ function ajBase() {
   return { c, hoje, deHoje, ateOntem: c.gasto - deHoje, fimISO: `${hoje.slice(0, 8)}${String(c.fimDia).padStart(2, "0")}` };
 }
 async function abrirAjuste() {
-  const dlg = $("ajModal"); AJ = null;
+  const dlg = $("ajModal"); AJ = null; $("ajTodas").hidden = true;
+  // dá para alterar? (no Meta, depende da permissão do token)
+  const pode = fetch(`${API_ORIGEM}/gestao/aplicar?cliente=${encodeURIComponent(CONFIG.cliente)}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : { pode: false })).then((j) => j.pode).catch(() => false);
   $("ajCorpo").innerHTML = `<p class="g-dica">Lendo os orçamentos de agora no ${vbPlat() === "meta" ? "Meta" : "Google"}…</p>`;
   if (!dlg.open) dlg.showModal();
   const hoje = hojeISO(), ini = `${hoje.slice(0, 8)}01`; let velho = false, fora = [];
@@ -2926,10 +2945,12 @@ async function abrirAjuste() {
     const s = vbPlat() === "meta" ? "gasto" : "diario", g = await buscar({ de: ini, ate: hoje }, s, { conta: true, fresco: true });
     if (!g.erros?.[s] && Array.isArray(g[s]) && g[s].length) { const m = new Map(); for (const l of g[s]) m.set(l.date, (m.get(l.date) || 0) + (+l.spend || 0)); for (const [d, val] of m) VERBA.porDia.set(d, val); }
   } catch { velho = true; }
+  AJ_PODE = await pode;
   if (!dlg.open) return;
   desenharVerba({ definida: true, verba: calcVerba(VERBA.valor, VERBA.porDia, { fim: VERBA.info?.fim, plano: VERBA.plano }), info: VERBA.info, dir: VERBA.dir });
   const fimISO = ajBase().fimISO, itens = (VERBA.plano || []).filter((it) => !it.ate || it.ate >= hoje).map((it, i) => ({ ...it, valor: +it.valor || 0, resta: +it.resta || 0, total: +it.total || +it.resta || 0, nomes: it.nomes?.length ? it.nomes : [`Campanha ${i + 1}`] }));
-  AJ = { itens: itens.map((x) => ({ ...x })), orig: itens, fora, velho, fimISO };
+  ajFixar(itens);
+  AJ = { itens: itens.map((x) => ({ ...x })), orig: itens, fora, velho, fimISO, feito: "" };
   desenharAjuste(); ajPosicao();
 }
 const ajPosicao = () => { try { if (window.parent !== window) window.parent.dispatchEvent(new Event("resize")); } catch {} };
@@ -2940,14 +2961,14 @@ function desenharAjuste() {
   const grupos = AJ_SEG.map((s) => ({ ...s, idx: AJ.itens.map((x, i) => i).filter((i) => ajSegDe(AJ.itens[i].nomes) === s.id) })).filter((g) => g.idx.length);
   const curta = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
   el.innerHTML = `<div class="aj-resumo"><div><span id="ajR1t"></span><b id="ajR1"></b></div><div><span id="ajR2t"></span><b id="ajR2"></b></div><div class="novo"><span>Fecha em ${ate}</span><b id="ajR3"></b></div></div>
-    <div id="ajAlerta"></div>
+    ${AJ.feito ? `<p class="aj-feito" role="status">${esc(AJ.feito)}</p>` : ""}<div id="ajAlerta"></div>
     <div><div class="aj-lin aj-cab aj-corpo-lin"><span>${meta && AJ.itens.some((x) => x.conjunto) ? "Campanha e conjunto" : "Campanha"}</span><span title="Quanto cada uma pesa no que ainda vai gastar. O ajuste mantém essa divisão.">%</span><span>${so === "total" ? "Total hoje" : so === "diaria" ? "Por dia hoje" : "Hoje"}</span><span>${so === "total" ? "Total novo" : so === "diaria" ? "Por dia novo" : "Novo"}</span><span></span></div>
     ${grupos.map((g) => `<div class="aj-lin aj-seg" data-aj-seg="${g.idx.join(",")}"><span class="aj-nome">${g.rot}</span><span class="aj-pct"></span><span class="aj-hoje"></span><span class="aj-novo"></span><span></span></div>
       ${g.idx.map((i) => { const x = AJ.itens[i], nome = x.conjunto || x.nomes.join(" + "), sub = [x.conjunto ? x.nomes[0] : "", x.nomes.length > 1 ? "orçamento compartilhado" : "", so === "misto" ? (x.tipo === "total" ? "orçamento total" : "por dia") : "", x.tipo === "total" ? `já gastou ${fVb.format(x.total - x.resta)}` : "", x.ate && x.ate < AJ.fimISO ? `termina em ${curta(x.ate)}` : ""].filter(Boolean).join(" · ");
-        return `<div class="aj-lin aj-corpo-lin" data-aj="${i}"><span class="aj-nome">${esc(nome)}${sub ? `<small>${esc(sub)}</small>` : ""}</span><span class="aj-pct"></span><input type="text" inputmode="decimal" autocomplete="off" data-aj-v="${i}" value="${ajNum(x.tipo === "total" ? x.total : x.valor)}" aria-label="Valor de hoje: ${esc(nome)}"><span class="aj-novo"></span><button type="button" class="aj-cp" data-aj-cp="${i}" aria-label="Copiar o valor novo: ${esc(nome)}">Copiar</button></div>`; }).join("")}`).join("")}</div>
+        return `<div class="aj-lin aj-corpo-lin" data-aj="${i}"><span class="aj-nome">${esc(nome)}${sub ? `<small>${esc(sub)}</small>` : ""}</span><span class="aj-pct"></span><input type="text" inputmode="decimal" autocomplete="off" data-aj-v="${i}" value="${ajNum(x.tipo === "total" ? x.total : x.valor)}" aria-label="Valor de hoje: ${esc(nome)}"><span class="aj-novo"></span><span class="aj-bts"><button type="button" class="aj-cp" data-aj-cp="${i}" aria-label="Copiar o valor novo: ${esc(nome)}">Copiar</button><button type="button" class="aj-ap" data-aj-ap="${i}" aria-label="Aplicar o valor novo: ${esc(nome)}">Aplicar</button></span></div>`; }).join("")}`).join("")}</div>
     <button type="button" class="aj-volta" id="ajVolta" hidden>Voltar aos valores lidos do ${meta ? "Meta" : "Google"}</button>
     ${AJ.fora.length ? `<p class="g-dica">Fora da conta, porque está ativa mas não está veiculando: ${AJ.fora.map((n) => `<b>${esc(n)}</b>`).join(", ")}.</p>` : ""}
-    <p class="g-dica">${so === "total" ? "O total novo já inclui o que cada uma gastou: é só colar no lugar do orçamento total." : "Conta o dia de hoje inteiro."} Todas mudam na mesma proporção, então a divisão entre elas continua igual. Nada é alterado no ${meta ? "Meta" : "Google"}: copie e cole na campanha.</p>`;
+    <p class="g-dica">${so === "total" ? "O total novo já inclui o que cada uma gastou: é só colar no lugar do orçamento total." : "Conta o dia de hoje inteiro."} Todas mudam na mesma proporção, então a divisão entre elas continua igual.${AJ_PODE === false ? (meta ? " <b>Aplicar no Meta ainda não está ligado:</b> o token só tem permissão de leitura. Por enquanto, copie e cole." : " <b>Aplicar não está disponível agora:</b> copie e cole na campanha.") : ""}</p>`;
   recalcAjuste();
 }
 function recalcAjuste() {
@@ -2966,11 +2987,13 @@ function recalcAjuste() {
   $("ajAlerta").innerHTML = A.map((t) => `<p class="aj-alerta">${esc(t)}</p>`).join("");
   el.querySelectorAll("[data-aj]").forEach((l) => { const i = +l.dataset.aj; l.querySelector(".aj-pct").textContent = r ? ajPct(r.pct[i]) : ""; l.querySelector(".aj-novo").textContent = r ? f(r.novos[i]) : "—"; l.querySelector("[data-aj-cp]").disabled = !r; l.querySelector("input").classList.toggle("mudou", Math.abs(hojeDe(AJ.itens[i]) - hojeDe(AJ.orig[i])) > 0.004); });
   el.querySelectorAll("[data-aj-seg]").forEach((l) => { const I = l.dataset.ajSeg.split(",").map(Number); l.querySelector(".aj-pct").textContent = r ? ajPct(soma(I, (i) => r.pct[i])) : ""; l.querySelector(".aj-hoje").textContent = mesmo(I) ? f(soma(I, (i) => hojeDe(AJ.itens[i]))) : ""; l.querySelector(".aj-novo").textContent = r && mesmo(I) ? f(soma(I, (i) => r.novos[i])) : ""; });
+  ajBotoes();
   $("ajVolta").hidden = !AJ.itens.some((x, i) => Math.abs(hojeDe(x) - hojeDe(AJ.orig[i])) > 0.004);
 }
 document.addEventListener("input", (e) => {
   const i = e.target.dataset?.ajV; if (i == null || !AJ) return;
   const n = lerValor(e.target.value), x = AJ.itens[i], o = AJ.orig[i], val = n > 0 ? n : 0;
+  if (x.fixo) { x.fixo = o.fixo = false; delete AJ_FIXOS.ids[x.id]; }
   if (x.tipo === "total") { const ja = o.total - o.resta; x.total = val; x.resta = Math.max(0, val - ja); if (val < ja) x.total = ja; } else x.valor = val;
   recalcAjuste();
 });
@@ -2985,6 +3008,73 @@ document.addEventListener("click", (e) => {
   if (e.target.id === "ajVolta") { AJ.itens = AJ.orig.map((x) => ({ ...x })); desenharAjuste(); return; }
   if (e.target.closest?.("[data-aj-fechar]")) $("ajModal").close();
 });
+
+// ---------- Aplicar na plataforma (28/12, 14h07, pedido do Murilo) ----------
+// Pede a senha da equipe toda vez (não usa a guardada). O worker confere o valor atual, altera no Google/Meta e registra no histórico.
+let AP = null, AJ_PODE = null;
+// Já aplicadas hoje (id → valor): ficam fixas no cálculo, para aplicar uma por uma sem a divisão ir mudando. Editar o valor de hoje solta.
+let AJ_FIXOS = { chave: "", ids: {} };
+const ajChave = () => [hojeISO(), VERBA.valor, VERBA.info?.fim || ""].join("|"), ajAtual = (x) => (x.tipo === "total" ? x.total : x.valor);
+function ajFixar(itens) {
+  if (AJ_FIXOS.chave !== ajChave()) AJ_FIXOS = { chave: ajChave(), ids: {} };
+  for (const x of itens) if (x.id && AJ_FIXOS.ids[x.id] != null && Math.abs(AJ_FIXOS.ids[x.id] - ajAtual(x)) < 0.005) x.fixo = true;
+  return itens;
+}
+function ajAplicou(feitos) {
+  ajFixar([]);
+  for (const f of feitos) {
+    AJ_FIXOS.ids[f.id] = f.para;
+    for (const L of [AJ.itens, AJ.orig, VERBA.plano || []]) for (const x of L) if (x.id === f.id) { if (x.tipo === "total") { x.resta = Math.max(0, (+x.resta || 0) + f.para - (+x.total || 0)); x.total = f.para; } else x.valor = f.para; if (L !== VERBA.plano) x.fixo = true; }
+  }
+  desenharVerba({ definida: true, verba: calcVerba(VERBA.valor, VERBA.porDia, { fim: VERBA.info?.fim, plano: VERBA.plano }), info: VERBA.info, dir: VERBA.dir });
+}
+const AP_VEZES = 3, apPlat = () => (vbPlat() === "meta" ? "Meta" : "Google");
+const ajMuda = (i) => !!AJ?.r && !!AJ.itens[i].id && AJ.r.novos[i] >= 1 && Math.abs(AJ.r.novos[i] - ajAtual(AJ.orig[i])) > 0.004;
+function ajBotoes() {
+  if (!AJ?.itens?.length) { $("ajTodas").hidden = true; return; }
+  const trava = AJ.velho || AJ_PODE === false, L = AJ.itens.map((_, i) => i).filter(ajMuda);
+  document.querySelectorAll("#ajCorpo [data-aj-ap]").forEach((b) => { const m = ajMuda(+b.dataset.ajAp), fx = !m && AJ.itens[+b.dataset.ajAp].fixo; b.disabled = trava || !m; b.textContent = fx ? "Aplicado ✓" : "Aplicar"; b.classList.toggle("feito", !!fx); b.title = trava ? "Aplicar não está disponível agora" : m ? `Alterar esta campanha no ${apPlat()}` : "Já está com esse valor"; });
+  $("ajTodas").hidden = false; $("ajTodas").disabled = trava || !L.length; $("ajTodas").textContent = L.length === 1 ? "Aplicar 1 campanha" : L.length ? `Aplicar todas (${L.length})` : AJ.itens.some((x) => x.fixo) ? "Tudo aplicado ✓" : "Nada para aplicar";
+}
+function abrirAplicar(idx) {
+  const L = idx.filter(ajMuda).map((i) => { const o = AJ.orig[i]; return { id: o.id, nome: o.nomes.join(" + "), conjunto: o.conjunto || "", tipo: o.tipo === "total" ? "total" : "diaria", de: o.tipo === "total" ? o.total : o.valor, para: AJ.r.novos[i] }; });
+  if (!L.length) return;
+  AP = { itens: L }; const alto = L.filter((x) => x.para > x.de * AP_VEZES), un = (x) => (x.tipo === "total" ? "" : "/dia"), mesmo = L.every((x) => x.tipo === L[0].tipo), s = (k) => L.reduce((t, x) => t + x[k], 0);
+  $("apTitulo").textContent = `Aplicar no ${apPlat()} Ads`;
+  $("apCorpo").innerHTML = `<p class="g-dica">${L.length === 1 ? "O orçamento desta campanha vai ser alterado" : `Os orçamentos destas ${L.length} campanhas vão ser alterados`} agora, direto no ${apPlat()}.</p>
+    <ul class="ap-lista">${L.map((x) => `<li${alto.includes(x) ? ' class="alto"' : ""}><span>${esc(x.conjunto ? `${x.conjunto} · ${x.nome}` : x.nome)}</span><b>${fVb.format(x.de)} → ${fVb.format(x.para)}${un(x)}</b>${alto.includes(x) ? `<small>⚠ ${(x.para / x.de).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} vezes o valor atual</small>` : ""}</li>`).join("")}</ul>
+    ${L.length > 1 && mesmo ? `<p class="ap-total"><span>Total</span><span>${fVb.format(s("de"))} → ${fVb.format(s("para"))}${un(L[0])}</span></p>` : ""}
+    ${alto.length ? `<div class="ap-alto">⚠ ${alto.length === 1 ? "Uma campanha vai" : `${alto.length} campanhas vão`} para mais de ${AP_VEZES} vezes o valor atual. Confira se não é erro de digitação.<label><input type="checkbox" id="apOk"> Conferi, está certo</label></div>` : ""}
+    <label class="g-campo">Senha da equipe<input type="password" id="apSenha" autocomplete="off" required></label>
+    <p class="g-dica">Pedida toda vez, não fica guardada. A alteração entra no histórico, ao lado do sininho.</p>`;
+  $("apMsg").textContent = ""; $("apIr").textContent = "Confirmar e aplicar"; $("apIr").disabled = false;
+  $("apModal").showModal(); $("apSenha").focus({ preventScroll: true });
+}
+document.addEventListener("submit", async (e) => {
+  if (e.target.id !== "apForm") return; e.preventDefault(); if (!AP || AP.indo) return;
+  const senha = $("apSenha").value.trim(), ok = $("apOk"), msg = $("apMsg");
+  if (ok && !ok.checked) { msg.textContent = `Marque "Conferi, está certo" para continuar.`; ok.focus(); return; }
+  if (!senha) { msg.textContent = "Digite a senha da equipe."; $("apSenha").focus(); return; }
+  AP.indo = true; msg.textContent = ""; $("apIr").disabled = true; $("apIr").textContent = "Aplicando…";
+  const volta = (t) => { msg.textContent = t; $("apIr").disabled = false; $("apIr").textContent = "Confirmar e aplicar"; if (AP) AP.indo = false; };
+  let r, j;
+  try {
+    r = await fetch(`${API_ORIGEM}/gestao/aplicar?cliente=${encodeURIComponent(CONFIG.cliente)}`, { method: "POST", headers: { "Content-Type": "application/json", "x-gestao": encodeURIComponent(senha) }, body: JSON.stringify({ itens: AP.itens, confirmado: !!ok?.checked }) });
+    j = await r.json().catch(() => ({}));
+  } catch { return volta(`A conexão caiu antes da resposta. Feche, abra o Calcular de novo e veja se o valor mudou antes de repetir.`); }
+  if (r.status === 401) { $("apSenha").value = ""; $("apSenha").focus(); return volta("Senha da equipe incorreta."); }
+  if (!r.ok || j.erro) return volta(j.erro || `Erro ${r.status}`);
+  const erros = (j.itens || []).filter((x) => x.erro);
+  const texto = `✓ ${j.feitos === 1 ? "1 campanha alterada" : `${j.feitos} campanhas alteradas`} no ${apPlat()}.${j.historico === false ? " Só o registro no histórico falhou: anote esta alteração." : " Está no histórico."}${erros.length ? ` Não mudou: ${erros.map((x) => `${x.conjunto || x.nome} (${x.erro})`).join("; ")}.` : ""}`;
+  AP = null; $("apModal").close(); avisarPainelSalvou("/gestao/aplicar");
+  if (!AJ) return; AJ.feito = texto; ajAplicou((j.itens || []).filter((x) => !x.erro)); desenharAjuste(); ajPosicao(); $("ajCorpo").querySelector(".aj-feito")?.scrollIntoView({ block: "nearest" });
+});
+document.addEventListener("click", (e) => {
+  const b = e.target.closest?.("[data-aj-ap]"); if (b && !b.disabled) return abrirAplicar([+b.dataset.ajAp]);
+  if (e.target.id === "ajTodas" && AJ) return abrirAplicar(AJ.itens.map((_, i) => i));
+  if (e.target.closest?.("[data-ap-fechar]") && !AP?.indo) $("apModal").close();
+});
+document.addEventListener("cancel", (e) => { if (e.target.id === "apModal" && AP?.indo) e.preventDefault(); }, true);
 
 // ---------- Marcações do diário de otimizações (losango no gráfico de evolução) ----------
 let MARCAS_LISTA = [], CAMPANHAS_DASH = [];
@@ -3341,8 +3431,17 @@ iniciar();
   <div class="g-form">
     <div class="g-cab"><b id="ajTitulo">Quanto colocar em cada campanha</b><button type="button" class="g-x" data-aj-fechar aria-label="Fechar">✕</button></div>
     <div class="g-form" id="ajCorpo" style="padding:0" aria-live="off"></div>
-    <div class="g-acoes"><button type="button" class="g-sec" data-aj-fechar>Fechar</button></div>
+    <div class="g-acoes"><button type="button" class="g-sec" data-aj-fechar>Fechar</button><button type="button" class="g-pri" id="ajTodas" hidden>Aplicar todas</button></div>
   </div>
+</dialog>
+<!-- Aplicar orçamento na plataforma (28/12) -->
+<dialog class="g-modal" id="apModal" aria-labelledby="apTitulo">
+  <form class="g-form" id="apForm" novalidate>
+    <div class="g-cab"><b id="apTitulo"></b><button type="button" class="g-x" data-ap-fechar aria-label="Fechar">✕</button></div>
+    <div class="g-form" id="apCorpo" style="padding:0"></div>
+    <p class="g-msg" id="apMsg" role="alert"></p>
+    <div class="g-acoes"><button type="button" class="g-sec" data-ap-fechar>Cancelar</button><button type="submit" class="g-pri" id="apIr">Confirmar e aplicar</button></div>
+  </form>
 </dialog>
 <dialog class="g-modal" id="gSenhaModal" aria-labelledby="gSenhaTitulo">
   <form class="g-form" id="gSenhaForm">
