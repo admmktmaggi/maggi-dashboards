@@ -63,6 +63,10 @@
   .topo-tit { flex: 1; min-width: 0; display: grid; }
   /* Sininho de notificações da marca (23/12) */
   /* alinhado com a borda direita do conteúdo (.conteudo: até 1400px, centralizado), não com a borda da tela */
+  /* Atualizar o dash (28/12) */
+  .atu-box { display: flex; align-items: center; gap: 10px; flex: none; } .atu-box[hidden] { display: none; }
+  .atu-bt { min-height: 42px; border-radius: 12px; background: var(--sup); white-space: nowrap; } .atu-bt:disabled { color: var(--cinza); cursor: wait; }
+  @media (max-width: 1240px) { .atu-hora { display: none; } } @media (max-width: 760px) { .atu-rot { display: none; } .atu-bt { width: 42px; padding: 0; font-size: 17px; } }
   /* Histórico de alterações (28/12) */
   .hist-box { position: relative; flex: none; } .hist-box[hidden] { display: none; }
   .hist-abas { display: flex; gap: 6px; padding: 4px 10px 8px; } .hist-abas button { font: inherit; font-size: 12.5px; font-weight: 700; padding: 5px 13px; border-radius: 999px; border: 1px solid var(--linha); background: #fff; color: var(--cinza); cursor: pointer; } .hist-abas button[aria-pressed="true"] { background: var(--acento-suave); border-color: transparent; color: var(--acento); }
@@ -806,6 +810,7 @@
     <span class="topo-marca" id="topoMarca" hidden></span>
     <div class="topo-tit"><b id="titulo">Visão geral</b><small id="subtitulo"></small></div>
     <div class="tcamp" id="topoCamp" role="group" aria-label="Campanhas no ar por tipo" hidden></div>
+    <div class="atu-box" id="atuBox" hidden><span class="atualizado atu-hora" id="atuHora"></span><button id="atuDash" class="btn-sec atu-bt" type="button" aria-label="Atualizar os números deste dash"><span aria-hidden="true">↻</span><span class="atu-rot">Atualizar</span></button></div>
     <div class="hist-box" id="histBox" hidden>
       <button id="hist" class="sino" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="histLista" aria-label="Histórico de alterações" title="Histórico de alterações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.5 2"/></svg></button>
       <div class="sino-lista" id="histLista" role="group" aria-label="Histórico de alterações" hidden></div>
@@ -1333,7 +1338,7 @@ function blocoGestao(m, p) {
   // Ritmo diário (22/12): o que a projeção diz que vai gastar por dia até o fim (orçamento das campanhas) × quanto precisa por dia.
   // Abaixo = vermelho · bate até 10% acima = verde · mais de 10% acima = laranja. Veiculação já acabou (ou sem os números do dia): vale o total.
   const dif = vb.proj - vb.valor, porDiaP = vb.ritmoDia ?? vb.media7, diaOk = porDiaP != null && vb.precisaDia != null && vb.restantes !== 0;
-  const st = diaOk ? (porDiaP < vb.precisaDia ? "abaixo" : porDiaP <= vb.precisaDia * 1.1 ? "bate" : "acima") : (dif < 0 ? "abaixo" : dif <= vb.valor * 0.1 ? "bate" : "acima");
+  const st = diaOk ? (porDiaP < vb.precisaDia && dif <= -1 ? "abaixo" : porDiaP <= vb.precisaDia * 1.1 ? "bate" : "acima") : (dif < 0 ? "abaixo" : dif <= vb.valor * 0.1 ? "bate" : "acima");
   const ateTxt = vb.fim ? ` até dia ${vb.fimDia}` : "", baseTxt = vb.base === "orcamento" ? "pelo orçamento das campanhas" : vb.base === "media3" ? "pela média dos últimos 3 dias" : "pela média dos últimos 7 dias";
   const ritmo = st === "abaixo" ? (dif < 0 ? `fica ${fBRL.format(-dif)} abaixo` : "ritmo diário abaixo do necessário") : dif >= 1 ? `passa ${fBRL.format(dif)}` : "bate a verba";
   const dica = diaOk ? ` title="Previsto ~${fBRL.format(porDiaP)}/dia ${baseTxt} · para bater a verba: ~${fBRL.format(vb.precisaDia)}/dia${vb.fim ? ` · roda até dia ${vb.fimDia}` : ""}"` : "";
@@ -2306,7 +2311,7 @@ function abrirDash() {
   document.querySelectorAll("[data-plat]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.plat === platAtual));
   if (!cfg.url) { $("moldura").innerHTML = `<div class="vazio">Esse dash foi cadastrado sem o link. Em <b>Marcas</b>, edite a marca e cole o link do dash.</div>`; $("novaAba").hidden = true; return; }
   if (!$("dash")) $("moldura").innerHTML = `<iframe id="dash" title="Dash da marca"></iframe>`;
-  $("dash").style.height = "";
+  $("dash").style.height = ""; $("atuHora").textContent = ""; $("atuDash").title = ""; ATU?.fim({}); // outro dash: a hora vem quando ele carregar
   $("dash").src = `${cfg.url}${cfg.url.includes("?") ? "&" : "?"}painel=1&v=${DASH_VER}`;
   $("novaAba").hidden = false; $("novaAba").href = cfg.url;
 }
@@ -2318,7 +2323,7 @@ var SINO = [];
 function desenharSino() {
   const box = $("sinoBox");
   const geral = tela === "inicio", naMarca = tela === "marca" && !!atual;
-  const hb = $("histBox"), comPlat = naMarca && !!(atual.meta || atual.google); if (hb.hidden === comPlat || hb.dataset.marca !== (atual?.id || "")) { hb.hidden = !comPlat; hb.dataset.marca = atual?.id || ""; $("histLista").hidden = true; $("hist").setAttribute("aria-expanded", "false"); }
+  const hb = $("histBox"), comPlat = naMarca && !!(atual.meta || atual.google); $("atuBox").hidden = !comPlat; if (hb.hidden === comPlat || hb.dataset.marca !== (atual?.id || "")) { hb.hidden = !comPlat; hb.dataset.marca = atual?.id || ""; $("histLista").hidden = true; $("hist").setAttribute("aria-expanded", "false"); }
   if (!geral && !naMarca) { box.hidden = true; fecharSino(); return; }
   box.hidden = false;
   const daMarca = (m) => pendencias(m, ["meta", "google"].filter((p) => m[p])).map((a) => ({ ...a, m }));
@@ -2479,6 +2484,31 @@ function travarFundo() {
 new MutationObserver(travarFundo).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden"] });
 window.addEventListener("message", (e) => { if (e.origin === location.origin && e.data?.tipo === "painel-trava") travarFundo(); });
 document.addEventListener("load", (e) => { if (e.target.id === "dash") travarFundo(); }, true); // trocou de dash com janela aberta
+
+// ---------- Atualizar o dash aberto sem recarregar a página (28/12, 14h47, pedido do Murilo) ----------
+let ATU = null; // { fim } enquanto o dash relê
+function soltarAtu() { $("atuDash").disabled = false; $("atuDash").innerHTML = '<span aria-hidden="true">↻</span><span class="atu-rot">Atualizar</span>'; }
+async function atualizarMarca() {
+  const m = atual, p = platAtual, b = $("atuDash"); if (b.disabled || !m) return;
+  b.disabled = true; b.innerHTML = '<span aria-hidden="true">⏳</span><span class="atu-rot">Atualizando…</span>';
+  try {
+    if (p === "leads") await carregarLeads(true, true);
+    else {
+      const r = await new Promise((ok) => { ATU = { fim: ok }; setTimeout(() => ok({ demorou: true }), 75000); try { $("dash").contentWindow.postMessage({ tipo: "painel-atualizar" }, location.origin); } catch { ok({ falhou: true }); } });
+      ATU = null; if (atual !== m || platAtual !== p) return;
+      if (r.falhou) aviso("Não consegui atualizar agora. Os números de antes continuam na tela; tente de novo em alguns minutos."); else if (r.demorou) aviso("A plataforma está demorando para responder. Os números aparecem assim que chegarem.");
+    }
+    // sininho e bolinhas de campanha: a plataforma aberta é relida agora; a outra usa a leitura de até 10 min
+    await Promise.allSettled(["meta", "google"].filter((x) => m[x]).flatMap((x) => [buscarGestao(m, x, x === p), buscarCampanhas(m, x, x === p)]));
+    if (atual === m) { desenharSino(); if (!$("histLista").hidden) lerHist(); }
+  } finally { soltarAtu(); }
+}
+$("atuDash").addEventListener("click", atualizarMarca);
+window.addEventListener("message", (e) => {
+  if (e.origin !== location.origin || e.source !== $("dash")?.contentWindow || !["painel-atualizado", "painel-atualizado-fim"].includes(e.data?.tipo)) return;
+  if (/^Atualizado às/.test(e.data.hora || "")) { $("atuHora").textContent = e.data.hora; $("atuDash").title = e.data.hora; }
+  if (e.data.tipo === "painel-atualizado-fim") ATU?.fim(e.data);
+});
 
 // ---------- Histórico de alterações (28/12, 14h07, pedido do Murilo): o que foi mudado na plataforma pelo painel ou pelo Claude ----------
 let HIST = { p: "meta", itens: null, erro: "" };
