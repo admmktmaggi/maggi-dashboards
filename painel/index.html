@@ -459,6 +459,9 @@
   .chave input { width: 18px; height: 18px; accent-color: var(--acento); }
 
   /* Janela (nova marca / editar) */
+  /* Pop-up aberto: a página de trás não rola (28/12). trava-barra guarda o lugar da barra de rolagem, para nada pular de lado */
+  html.trava { overflow: hidden !important; } html.trava.trava-barra { scrollbar-gutter: stable; }
+  .modal, .janela, .dir-conf-fundo, .sino-lista, .sino-lista *, .hist-corpo { overscroll-behavior: contain; }
   .modal { position: fixed; inset: 0; z-index: 50; background: rgba(15,23,42,.45); display: grid; place-items: center; padding: 16px; }
   .janela { box-shadow: 0 20px 50px rgba(16,24,40,.2); width: min(620px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; background: var(--sup); border: 1px solid var(--linha); border-radius: 18px; padding: 22px; display: grid; gap: 16px; }
   .janela h2 { margin: 0; font-size: 20px; font-weight: 800; }
@@ -2460,6 +2463,22 @@ window.addEventListener("message", (e) => {
 });
 $("voltar").addEventListener("click", irInicio);
 document.querySelectorAll("[data-ir]").forEach((b) => b.addEventListener("click", () => (b.dataset.ir === "marcas" ? irMarcas() : b.dataset.ir === "diretoria" ? irDiretoria() : irInicio())));
+
+// ---------- Pop-up aberto: a página de trás fica parada (28/12, 14h30, pedido do Murilo) ----------
+// Vale para as janelas do painel, o sininho, o histórico e as janelas abertas dentro do dash (quem rola a página é o painel).
+function popAberto() {
+  if ([...document.querySelectorAll(".modal:not([hidden]), .dir-conf-fundo, #sinoLista:not([hidden]), #histLista:not([hidden])")].some((x) => x.getClientRects().length)) return true;
+  const f = $("dash"); if (!f || !f.getClientRects().length) return false;
+  try { return !!f.contentDocument?.querySelector("dialog[open]"); } catch { return false; }
+}
+function travarFundo() {
+  const h = document.documentElement, on = popAberto(); if (on === h.classList.contains("trava")) return;
+  if (on) h.classList.toggle("trava-barra", innerWidth > h.clientWidth);
+  h.classList.toggle("trava", on);
+}
+new MutationObserver(travarFundo).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden"] });
+window.addEventListener("message", (e) => { if (e.origin === location.origin && e.data?.tipo === "painel-trava") travarFundo(); });
+document.addEventListener("load", (e) => { if (e.target.id === "dash") travarFundo(); }, true); // trocou de dash com janela aberta
 
 // ---------- Histórico de alterações (28/12, 14h07, pedido do Murilo): o que foi mudado na plataforma pelo painel ou pelo Claude ----------
 let HIST = { p: "meta", itens: null, erro: "" };
