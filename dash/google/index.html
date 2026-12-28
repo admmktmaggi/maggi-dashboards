@@ -162,6 +162,7 @@
   .saldo-prox .sp-lin b { font-variant-numeric: tabular-nums; white-space: nowrap; }
   .saldo-prox .sp-gerar { margin-top: 3px; font-weight: 700; } .saldo-prox .sp-gerar b { font-size: 17px; color: #0B4FA8; }
   .saldo-prox .sp-mail { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 9px; padding: 8px 12px; border-radius: 9px; background: #1473E6; color: #fff; font-size: 13px; font-weight: 700; text-align: center; text-decoration: none; }
+  .saldo-prox .sp-cob { display: block; margin-top: 8px; padding: 7px 10px; border-radius: 8px; background: #FFF6E0; color: #5C3D00; line-height: 1.4; } .saldo-prox .sp-cob.ok { background: #E8F6EE; color: #11663A; }
   .saldo-prox .sp-mail:hover { background: #0F5FC0; } .saldo-prox .sp-mail:focus-visible { outline: 2px solid #0B4FA8; outline-offset: 2px; } .saldo-prox .sp-mail svg { width: 15px; height: 15px; flex: none; }
   .saldo-prox small { display: block; margin-top: 4px; font-size: 11.5px; color: #5B6675; }
   .kpi.saldo .saldo-prox + .saldo-add, .kpi.saldo .saldo-prox + .saldo-acoes { margin-top: 10px; }
@@ -2260,7 +2261,7 @@ async function carregarSaldo() {
   const baixo = v <= 0 || (resta != null && resta < 3);
   $("cSaldo").classList.toggle("baixo", baixo);
   PROX_SALDO = v; desenharProx();
-  $("dSaldo").textContent = v <= 0 ? "⚠️ O saldo acabou: os anúncios param até um novo pagamento"
+  $("dSaldo").textContent = v < 0 && typeof carregarSaldo === "function" ? "⚠️ Saldo negativo: se o PIX caiu, falta registrar em + Adicionar crédito; se não, os anúncios param" : v <= 0 ? "⚠️ O saldo acabou: os anúncios param até um novo pagamento"
     : resta == null ? "" : resta < 1 ? "⚠️ Acaba hoje no ritmo atual — hora de recarregar"
     : `${baixo ? "⚠️ " : ""}Dá para cerca de ${Math.floor(resta)} dia${Math.floor(resta) === 1 ? "" : "s"} ${sd.orcamento_dia > 0 ? "com o orçamento atual" : "no ritmo dos últimos 7 dias"} (${fBRL.format(porDia)}/dia)`;
   // Botão de pagamento só aparece dentro do painel da agência (a cliente só vê o saldo, igual ao Meta)
@@ -2882,7 +2883,7 @@ async function carregarVerba() {
   if (r?.porDia && r.verba) { usarResumo(r); desenharProx(); desenharVerbaAtual(); avisarVerbaLida(); return; }
   await carregarVerbaPartes(); avisarVerbaLida();
 }
-function usarResumo(r) { GASTO_FALHOU = ""; VERBA = { valor: r.verba.valor || null, porDia: new Map(Object.entries(r.porDia)), erro: "", info: r.verba, plano: r.plano?.itens || null, fora: r.plano?.fora || [], limitado: r.limitado || null, dir: r.diretoria?.valor > 0 ? +r.diretoria.valor : null }; }
+function usarResumo(r) { GASTO_FALHOU = ""; VERBA = { valor: r.verba.valor || null, porDia: new Map(Object.entries(r.porDia)), erro: "", info: r.verba, plano: r.plano?.itens || null, fora: r.plano?.fora || [], limitado: r.limitado || null, cobranca: r.cobranca || null, dir: r.diretoria?.valor > 0 ? +r.diretoria.valor : null }; }
 const desenharVerbaAtual = () => desenharVerba({ definida: !!VERBA.valor, verba: VERBA.valor && VERBA.porDia ? calcVerba(VERBA.valor, VERBA.porDia, { fim: VERBA.info?.fim, plano: VERBA.plano }) : null, info: VERBA.info, dir: VERBA.dir });
 const avisarVerbaLida = () => { try { if (window.parent !== window) parent.postMessage({ tipo: "verba-lida", codigo: CONFIG.cliente }, location.origin); } catch {} };
 const notaLeitura = (vb) => { const p = vbPlat() === "meta" ? "O Meta" : "O Google", h = VERBA.limitado?.desde ? new Date(VERBA.limitado.desde).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : ""; return !VERBA.limitado || !(vb.restantes > 0) ? "" : vb.base === "orcamento" ? `<p class="vb-txt">⏱️ ${p} limitou as leituras desta conta agora: usei a última leitura boa, das ${h}. Volta ao normal sozinho em alguns minutos.</p>` : `<p class="vb-txt">⚠️ <b>Projeção estimada</b> pela média dos últimos 3 dias: ${p.replace("O ", "o ")} não deixou ler os orçamentos agora.</p>`; };
@@ -3195,6 +3196,14 @@ function iniciarGestao() {
 // Imposto do Meta: 12,15% do valor pago (ISS 2,9% + PIS/COFINS 9,25%). Para ter X em anúncio, gerar X ÷ 0,8785. Igual ao painel (IMPOSTO_META).
 var PROX = null, PROX_SALDO = null;
 function proxGerar(v) { return vbPlat() === "meta" ? Math.ceil((v / (1 - 0.1215)) * 100 - 1e-6) / 100 : Math.round(v * 100) / 100; }
+// E-mail de cobrança já enviado (28/12, 15h28): quando foi e se o PIX caiu
+function notaCobranca() {
+  const c = VERBA?.cobranca; if (!c) return "";
+  const q = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).replace(", ", " às ").replace(":", "h");
+  if (c.status === "aguardando") return `<small class="sp-cob">✉️ <b>E-mail enviado em ${q(c.em)}</b> · aguardando o PIX de ${fVb.format(c.valor)}</small>`;
+  return PROX && c.mes === PROX.mes.slice(0, 7) ? `<small class="sp-cob ok">✓ <b>Já cobrado:</b> e-mail em ${q(c.em)}, PIX caiu em ${q(c.caiu_em)}</small>` : "";
+}
+window.addEventListener("message", (e) => { if (e.origin === location.origin && e.source === window.parent && e.data?.tipo === "painel-reler-verba") { carregarVerba(); if (typeof carregarSaldo === "function") carregarSaldo(); } });
 function desenharProx() {
   const el = $("proxSaldo"); if (!el) return;
   if (!PROX) { el.hidden = true; return; }
@@ -3217,7 +3226,7 @@ function desenharProx() {
     ${meta ? `<div class="sp-lin"><span>Investimento</span><b>${fVb.format(PROX.valor)}</b></div>` : ""}
     <div class="sp-lin sp-gerar"><span>Gerar no ${meta ? "Meta" : "Google"}</span><b>${fVb.format(proxGerar(PROX.valor))}</b></div>
     ${meta ? "<small>Já com os impostos do Meta (12,15%).</small>" : "<small>É o próprio investimento: no Google não soma imposto.</small>"}${nota ? `<small>${nota}</small>` : ""}
-    <a class="sp-mail" data-cob-dash href="${PAINEL_URL}#cobranca?${new URLSearchParams({ c: CONFIG.cliente, p: vbPlat(), mes: PROX.mes.slice(0, 7), valor: PROX.valor.toFixed(2), ...(faltaMes > 0 ? { falta: faltaMes.toFixed(2) } : {}) })}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>Enviar cobrança</a>`;
+    <a class="sp-mail" data-cob-dash href="${PAINEL_URL}#cobranca?${new URLSearchParams({ c: CONFIG.cliente, p: vbPlat(), mes: PROX.mes.slice(0, 7), valor: PROX.valor.toFixed(2), ...(faltaMes > 0 ? { falta: faltaMes.toFixed(2) } : {}) })}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>Enviar cobrança</a>${notaCobranca()}`;
   el.hidden = false;
 }
 // E-mail de cobrança (28/12): dentro do painel, o pop-up abre por cima; fora dele, o link abre o painel (que pede a senha)
