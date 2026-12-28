@@ -2293,6 +2293,7 @@ function desenharVerba(d) {
       <div><span>${vb.fim ? "Veiculação" : "Dia do mês"}</span><b>${Math.min(vb.dia, vb.fimDia)} de ${vb.fimDia}</b><small>${vb.restantes > 0 ? `faltam ${vb.restantes}, contando hoje` : `acabou no dia ${vb.fimDia}`}${vb.fim ? ` · roda até dia ${vb.fimDia}` : ""}</small></div>
     </div>
     <div class="vb-barra${ok ? "" : ` ${st}`}" role="img" aria-label="Gasto ${fVb.format(vb.gasto)} de ${fVb.format(vb.v)}; a projeção ${ateTxt} chega a ${fVb.format(vb.proj)}"><i class="vb-proj" style="width:${pc(vb.proj)}"></i><i class="vb-gasto" style="width:${pc(vb.gasto)}"></i><i class="vb-ideal" style="left:${pc(vb.ideal)}"></i><i class="vb-alvo" style="left:calc(${pc(vb.v)} - 1px)"></i></div>
+    ${notaLeitura(vb)}
     <p class="vb-txt">Cor cheia: já gasto · listrado: a projeção ${ateTxt}, ${baseTxt} · traço grosso: a verba do mês · tracinho fino: onde o gasto deveria estar hoje para cravar. Cor: o que a projeção diz que vai gastar por dia × o que precisa por dia para bater a verba (vermelho abaixo, verde até 10% acima, laranja mais de 10% acima). Nos 3 últimos dias${vb.fim ? " da veiculação" : ""} aparece o aviso se a projeção fica mais de 1% abaixo ou mais de 5% acima da verba.</p>`;
 }
 // Painel externo (painel da agência antigo): ele manda a verba e abre as janelas. Com CONFIG.gestao = true, o próprio dash faz tudo.
@@ -2929,6 +2930,17 @@ function lerFimVb(txt, diasMes) {
 let GASTO_FALHOU = "", VERBA_TENTA = null;
 async function carregarVerba() {
   if (!LOCAL) return;
+  // A mesma leitura da Visão geral (28/12): um pedido só, guardado no worker; as duas telas partem dos mesmos números
+  const r = DEMO ? null : await gestaoGet("/gestao/resumo", FRESCO ? { fresco: "1" } : {}).catch(() => null);
+  if (r?.porDia && r.verba) { usarResumo(r); desenharProx(); desenharVerbaAtual(); avisarVerbaLida(); return; }
+  await carregarVerbaPartes(); avisarVerbaLida();
+}
+function usarResumo(r) { GASTO_FALHOU = ""; VERBA = { valor: r.verba.valor || null, porDia: new Map(Object.entries(r.porDia)), erro: "", info: r.verba, plano: r.plano?.itens || null, fora: r.plano?.fora || [], limitado: r.limitado || null, dir: r.diretoria?.valor > 0 ? +r.diretoria.valor : null }; }
+const desenharVerbaAtual = () => desenharVerba({ definida: !!VERBA.valor, verba: VERBA.valor && VERBA.porDia ? calcVerba(VERBA.valor, VERBA.porDia, { fim: VERBA.info?.fim, plano: VERBA.plano }) : null, info: VERBA.info, dir: VERBA.dir });
+const avisarVerbaLida = () => { try { if (window.parent !== window) parent.postMessage({ tipo: "verba-lida", codigo: CONFIG.cliente }, location.origin); } catch {} };
+const notaLeitura = (vb) => { const p = vbPlat() === "meta" ? "O Meta" : "O Google", h = VERBA.limitado?.desde ? new Date(VERBA.limitado.desde).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : ""; return !VERBA.limitado || !(vb.restantes > 0) ? "" : vb.base === "orcamento" ? `<p class="vb-txt">⏱️ ${p} limitou as leituras desta conta agora: usei a última leitura boa, das ${h}. Volta ao normal sozinho em alguns minutos.</p>` : `<p class="vb-txt">⚠️ <b>Projeção estimada</b> pela média dos últimos 3 dias: ${p.replace("O ", "o ")} não deixou ler os orçamentos agora.</p>`; };
+// Reserva: se o resumo não vier, lê as partes separadas (como era até 28/12)
+async function carregarVerbaPartes() {
   try {
     const hoje = hojeISO(), iniAnt = somaDias(hoje.slice(0, 8) + "01", -1).slice(0, 8) + "01";
     // verba aprovada pela diretoria no mês (rota aberta, sem senha); undefined = não deu para ler
@@ -3026,7 +3038,10 @@ async function abrirAjuste() {
   $("ajCorpo").innerHTML = `<p class="g-dica">Lendo os orçamentos de agora no ${vbPlat() === "meta" ? "Meta" : "Google"}…</p>`;
   if (!dlg.open) dlg.showModal();
   const hoje = hojeISO(), ini = `${hoje.slice(0, 8)}01`; let velho = false, fora = [];
-  try {
+  // a mesma leitura do bloco da verba e da Visão geral; se não vier, lê as partes separadas
+  const rs = DEMO ? null : await gestaoGet("/gestao/resumo", { fresco: "1" }).catch(() => null);
+  if (rs?.porDia && rs.verba && VERBA.valor) { usarResumo(rs); fora = VERBA.fora; velho = !!rs.limitado; avisarVerbaLida(); }
+  else try {
     const x = await buscar({ de: hoje, ate: hoje }, "previsao", { conta: true, fresco: true });
     if (x.erros?.previsao || !Array.isArray(x.previsao?.[0]?.itens)) throw new Error(x.erros?.previsao || "sem orçamentos");
     VERBA.plano = x.previsao[0].itens; fora = x.previsao[0].fora || [];
@@ -3095,7 +3110,7 @@ document.addEventListener("click", (e) => {
   if (e.target.closest?.("[data-vb-calc]")) return abrirAjuste();
   const c = e.target.closest?.("[data-aj-cp]"); if (c && AJ?.r) return ajCopiar(c, ajNum(AJ.r.novos[+c.dataset.ajCp]));
   if (e.target.id === "ajVolta") { AJ.itens = AJ.orig.map((x) => ({ ...x })); desenharAjuste(); return; }
-  if (e.target.closest?.("[data-aj-fechar]")) $("ajModal").close();
+  if (e.target.closest?.("[data-aj-fechar]")) { const leu = !!AJ?.feito; $("ajModal").close(); if (leu) carregarVerba(); }
 });
 
 // ---------- Aplicar na plataforma (28/12, 14h07, pedido do Murilo) ----------
