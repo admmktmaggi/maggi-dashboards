@@ -1244,6 +1244,7 @@ async function buscar(periodo, secoes, opcoes = {}) {
   const r = await fetch(`${CONFIG.api}?${p}`);
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.erro || Object.values(j.erros || {})[0] || `Erro ${r.status}`);
+  if (j.erros?.diario && (!secoes || String(secoes).includes("diario"))) throw new Error(j.erros.diario); // sem leitura não é R$ 0,00
   if (j.conversao) CONFIG.nomeConversao = j.conversao; // página única: como o Painel cadastrou este cliente
   if (j.empresa || j.cliente) document.title = `Resultados · ${j.empresa || j.cliente}`;
   return j;
@@ -1517,7 +1518,9 @@ function render(dados, anteriorDados, per) {
   // Avisos
   const avisos = [];
   if (!comp && t.temDados) avisos.push(`Ainda não há dados do ${nomeComp} (${$("datasComp").textContent.slice(1, -1)}) para comparar. As comparações aparecem assim que houver histórico suficiente.`);
-  if (dados.erros && Object.keys(dados.erros).length) avisos.push("Parte das informações não carregou agora. Os números principais estão corretos; tente atualizar em alguns minutos.");
+  const horaG = (iso) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: CONFIG.fuso }).replace(":", "h");
+  if (dados.guardado) avisos.push(`O Google limitou as leituras de hoje: estes são os números das ${horaG(dados.guardado.desde)}.${dados.guardado.volta ? ` Voltam a atualizar por volta das ${horaG(dados.guardado.volta)}.` : ""} Os anúncios não são afetados.`);
+  if (dados.erros && Object.keys(dados.erros).length) avisos.push("Alguns blocos não carregaram agora; tente atualizar em alguns minutos.");
   $("aviso").textContent = avisos.join(" ");
   $("aviso").classList.toggle("visivel", avisos.length > 0);
 
@@ -2755,9 +2758,10 @@ async function carregar() {
     console.error(e);
     if (FRESCO && $("conteudo").dataset.ok) { ATU_FALHOU = true; $("conteudo").classList.remove("carregando"); return; } // Atualizar falhou: fica o que já estava
     $("conteudo").hidden = true;
-    $("erroTexto").textContent = "Verifique sua conexão e tente de novo em alguns minutos. Se continuar, fale com seu gestor de tráfego.";
+    const lim = /limitou/.test(e.message);
+    $("erroTexto").textContent = lim ? `${e.message}. Os anúncios não são afetados: é só a leitura dos números aqui.` : "Verifique sua conexão e tente de novo em alguns minutos. Se continuar, fale com seu gestor de tráfego.";
     $("erroTela").classList.add("visivel");
-    $("atualizado").innerHTML = "Sem conexão com os dados";
+    $("atualizado").innerHTML = lim ? "Leitura limitada pelo Google" : "Sem conexão com os dados";
   }
 }
 
@@ -2922,7 +2926,7 @@ async function carregarVerba() {
 function usarResumo(r) { GASTO_FALHOU = ""; VERBA = { valor: r.verba.valor || null, porDia: new Map(Object.entries(r.porDia)), erro: "", info: r.verba, plano: r.plano?.itens || null, fora: r.plano?.fora || [], limitado: r.limitado || null, cobranca: r.cobranca || null, dir: r.diretoria?.valor > 0 ? +r.diretoria.valor : null }; }
 const desenharVerbaAtual = () => desenharVerba({ definida: !!VERBA.valor, verba: VERBA.valor && VERBA.porDia ? calcVerba(VERBA.valor, VERBA.porDia, { fim: VERBA.info?.fim, plano: VERBA.plano }) : null, info: VERBA.info, dir: VERBA.dir });
 const avisarVerbaLida = () => { try { if (window.parent !== window) parent.postMessage({ tipo: "verba-lida", codigo: CONFIG.cliente }, location.origin); } catch {} };
-const notaLeitura = (vb) => { const p = vbPlat() === "meta" ? "O Meta" : "O Google", h = VERBA.limitado?.desde ? new Date(VERBA.limitado.desde).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : ""; return !VERBA.limitado || !(vb.restantes > 0) ? "" : vb.base === "orcamento" ? `<p class="vb-txt">⏱️ ${p} limitou as leituras desta conta agora: usei a última leitura boa, das ${h}. Volta ao normal sozinho em alguns minutos.</p>` : `<p class="vb-txt">⚠️ <b>Projeção estimada</b> pela média dos últimos 3 dias: ${p.replace("O ", "o ")} não deixou ler os orçamentos agora.</p>`; };
+const notaLeitura = (vb) => { const p = vbPlat() === "meta" ? "O Meta" : "O Google", h = VERBA.limitado?.desde ? new Date(VERBA.limitado.desde).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : ""; return !VERBA.limitado || !(vb.restantes > 0) ? "" : vb.base === "orcamento" ? `<p class="vb-txt">⏱️ ${p} limitou as leituras desta conta agora: usei a última leitura boa, das ${h}. Volta ao normal sozinho ${VERBA.limitado.volta ? `por volta das ${new Date(VERBA.limitado.volta).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}` : "em alguns minutos"}.</p>` : `<p class="vb-txt">⚠️ <b>Projeção estimada</b> pela média dos últimos 3 dias: ${p.replace("O ", "o ")} não deixou ler os orçamentos agora.</p>`; };
 // Reserva: se o resumo não vier, lê as partes separadas (como era até 28/12)
 async function carregarVerbaPartes() {
   try {
