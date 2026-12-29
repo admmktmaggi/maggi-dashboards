@@ -580,17 +580,22 @@
   .lat-cont { font-size: 12px; color: var(--cinza); font-weight: 600; }
   .lat-seta { flex: none; width: 7px; height: 7px; border-right: 2px solid var(--cinza); border-bottom: 2px solid var(--cinza); transform: rotate(45deg); margin: -4px 4px 0 6px; transition: transform .15s; }
   .lat-item[aria-expanded="false"] .lat-seta { transform: rotate(-45deg); margin-top: 0; }
-  .lat-clientes { display: grid; gap: 6px; padding: 2px 0 6px 12px; }
-  .lat-sel { min-height: 34px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--linha); background: var(--sup2); font-size: 13px; font-weight: 600; }
-  .lat-lista { display: grid; gap: 2px; }
-  .lat-cli { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--texto); font-size: 14px; cursor: pointer; text-align: left; }
-  .lat-cli:hover { background: var(--sup2); }
-  .lat-cli.atual { background: var(--acento-suave); color: var(--acento); font-weight: 700; }
-  .lat-cor { flex: none; width: 8px; height: 8px; border-radius: 50%; }
-  .lat-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lat-clientes { display: grid; gap: 6px; padding: 6px 0; }
+  .lat-lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; padding: 2px 3px 4px; }
+  .lat-lg { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); height: 48px; padding: 4px; border: 0; border-radius: 13px; background: transparent; cursor: pointer; transition: transform .12s; }
+  .lat-lg .m-logo, .lat-lg .m-sigla { width: 100%; height: 100%; min-width: 0; min-height: 0; padding: 6px 7px; border-radius: 9px; overflow: hidden; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+  .lat-lg .m-logo img { width: 100%; height: 100%; min-height: 0; } .lat-lg .m-sigla { padding: 0; font-size: 15px; }
+  .lat-lg:hover { transform: translateY(-1px); } .lat-lg:hover .m-logo { filter: brightness(1.08); }
+  .lat-lg.tem { box-shadow: 0 0 0 2px var(--ruim); }
+  .lat-lg.atual { box-shadow: 0 0 0 2px var(--acento); background: var(--acento-suave); }
+  .lat-lg.tem.atual { box-shadow: 0 0 0 2px var(--ruim), 0 0 0 4.5px var(--acento); }
+  .lat-lg:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
   .lat-badge { flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: grid; place-items: center; font-size: 11.5px; font-weight: 800; background: #F5A623; color: #3D2600; }
   .lat-badge.er { background: var(--ruim); color: #fff; }
-  .lat-cli .estado { width: 8px; height: 8px; }
+  .lat-lg .lat-badge { position: absolute; top: -7px; right: -7px; min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; border: 1.5px solid var(--sup); }
+  .lat-dica { position: fixed; z-index: 46; max-width: 340px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--linha); background: var(--sup); box-shadow: 0 10px 28px rgba(16,24,40,.18); font-size: 13.5px; line-height: 1.4; pointer-events: none; }
+  .lat-dica[hidden] { display: none; }
+  .lat-dica b { display: block; } .lat-dica span { display: flex; gap: 8px; margin-top: 5px; } .lat-dica i { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: #F5A623; } .lat-dica i.er { background: var(--ruim); } .lat-dica small { display: block; margin-top: 5px; color: var(--cinza); }
   .lat-vazio { margin: 4px 10px; font-size: 13px; color: var(--cinza); }
   .lat-gerenciar { justify-self: start; margin-top: 4px; padding: 6px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--cinza); font-size: 13px; font-weight: 600; cursor: pointer; }
   .lat-gerenciar:hover, .lat-gerenciar[aria-current="page"] { color: var(--acento); background: var(--acento-suave); }
@@ -823,7 +828,6 @@
       <button type="button" class="lat-item" data-ir="leads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.6-.8L3 21l1.9-5.4a8.4 8.4 0 1 1 16.1-4.1z"/><path d="M8.5 11.5h7"/></svg><span class="lat-rot">Leads</span></button>
       <button type="button" class="lat-item" id="latClientes" aria-expanded="true" aria-controls="latClientesBox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="lat-rot">Clientes</span><span class="lat-cont" id="latCont"></span><span class="lat-seta" aria-hidden="true"></span></button>
       <div class="lat-clientes" id="latClientesBox">
-        <select class="lat-sel" id="latFiltro" aria-label="Quais clientes mostrar"><option value="ativas">Ativos</option><option value="todas">Todos</option><option value="fora">Fora do painel</option></select>
         <div class="lat-lista" id="latLista"></div>
         <button type="button" class="lat-gerenciar" data-ir="marcas">⚙ Gerenciar marcas</button>
       </div>
@@ -831,6 +835,7 @@
     <button type="button" class="lat-sair" id="sair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span>Sair</span></button>
   </aside>
   <div class="lat-fundo" id="latFundo" hidden></div>
+  <div class="lat-dica" id="latDica" role="tooltip" hidden></div>
 
   <div class="principal">
   <header class="topo">
@@ -1523,7 +1528,6 @@ $("formG").addEventListener("click", async (e) => {
 });
 
 /* ---------- Menu lateral: Visão geral e Clientes (com as pendências de cada um) ---------- */
-let filtroLat = "ativas";
 function desenharLateral() {
   // Aba do navegador: o número só aparece quando há pendência de verdade (verba, saldo), não pelo status do período
   const nPend = ativas().reduce((s, m) => s + pendencias(m).length, 0);
@@ -1532,17 +1536,36 @@ function desenharLateral() {
   const nDir = ativas().reduce((s, m) => s + pendencias(m).filter((a) => a.id === "verba_diretoria").length, 0);
   if ($("latDirN")) { $("latDirN").hidden = !nDir; $("latDirN").textContent = nDir; $("latDirN").title = `${nDir} divergência${nDir === 1 ? "" : "s"} com a diretoria`; }
   if (!$("latLista")) return;
-  const lista = marcas.filter((m) => filtroLat === "todas" || (filtroLat === "ativas" ? m.ativa : !m.ativa));
-  $("latCont").textContent = lista.length || "";
-  $("latLista").innerHTML = lista.length ? lista.map((m) => {
-    const pend = m.ativa ? pendencias(m) : [], er = pend.some((a) => a.nivel === "er"), est = m.ativa ? estadoMarca(m) : "", eh = tela === "marca" && atual?.id === m.id;
-    return `<button type="button" class="lat-cli${eh ? " atual" : ""}" data-cli="${esc(m.id)}"${eh ? ' aria-current="page"' : ""}><span class="lat-cor" style="background:${esc(m.cor || "#9AA4B2")}"></span><span class="lat-nome">${esc(m.nome)}</span>${pend.length ? `<span class="lat-badge${er ? " er" : ""}" title="${pend.length} pendência${pend.length > 1 ? "s" : ""}">${pend.length}</span>` : ""}${est ? `<span class="estado ${est}"></span>` : ""}</button>`;
-  }).join("") : `<p class="lat-vazio">${marcas.length ? "Nenhum cliente neste filtro." : "Nenhuma marca ainda."}</p>`;
+  // Um logo por marca: contorno vermelho e número quando há notificação; as fora do painel ficam em Gerenciar marcas
+  const lista = ativas(); $("latCont").textContent = lista.length || "";
+  const html = lista.length ? lista.map((m) => {
+    const n = pendencias(m).length, eh = tela === "marca" && atual?.id === m.id;
+    return `<button type="button" class="lat-lg${n ? " tem" : ""}${eh ? " atual" : ""}" data-cli="${esc(m.id)}" style="--cor:${esc(m.cor || "#4C5155")}" aria-label="${esc(m.nome)}${n ? `, ${n} notificaç${n > 1 ? "ões" : "ão"}` : ""}"${eh ? ' aria-current="page"' : ""}>${quadroLogo(m)}${n ? `<span class="lat-badge er">${n}</span>` : ""}</button>`;
+  }).join("") : `<p class="lat-vazio" style="grid-column:1/-1">${marcas.length ? "Nenhuma marca ligada no painel." : "Nenhuma marca ainda."}</p>`;
+  if ($("latLista")._h !== html) { $("latLista").innerHTML = html; $("latLista")._h = html; esconderDica(); } // só redesenha se mudou (os logos não piscam)
 }
 function abrirMenu() { $("lateral").classList.add("aberta"); $("latFundo").hidden = false; $("menuBtn").setAttribute("aria-expanded", "true"); }
 function fecharMenu() { $("lateral").classList.remove("aberta"); $("latFundo").hidden = true; $("menuBtn").setAttribute("aria-expanded", "false"); }
 $("latLista").addEventListener("click", (e) => { const b = e.target.closest("[data-cli]"); if (b) { fecharMenu(); abrirMarca(b.dataset.cli); } });
-$("latFiltro").addEventListener("change", (e) => { filtroLat = e.target.value; desenharLateral(); });
+// Passar o mouse (ou o Tab) no logo: nome da marca e as notificações dela, ao lado do menu para não cobrir os outros logos
+let dicaClicada = ""; // acabou de clicar: o aviso só volta quando o mouse sair do logo
+function esconderDica() { if ($("latDica")) $("latDica").hidden = true; }
+function mostrarDica(b) {
+  const m = marcas.find((x) => x.id === b.dataset.cli), d = $("latDica"); if (!m) return;
+  const L = pendencias(m).sort((x, y) => (y.nivel === "er") - (x.nivel === "er"));
+  d.innerHTML = `<b>${esc(m.nome)}</b>${L.slice(0, 6).map((a) => `<span><i class="${a.nivel === "er" ? "er" : ""}"></i>${esc(a.rotulo)}</span>`).join("")}${L.length > 6 ? `<small>e mais ${L.length - 6}</small>` : ""}`;
+  d.hidden = false;
+  const r = b.getBoundingClientRect(), y = r.top + r.height / 2 - d.offsetHeight / 2;
+  d.style.left = `${$("lateral").getBoundingClientRect().right + 8}px`; d.style.top = `${Math.max(8, Math.min(y, innerHeight - d.offsetHeight - 8))}px`;
+}
+if (matchMedia("(hover: hover)").matches) {
+  $("latLista").addEventListener("mouseover", (e) => { const b = e.target.closest("[data-cli]"); if (!b) return esconderDica(); if (b.dataset.cli !== dicaClicada) { dicaClicada = ""; mostrarDica(b); } });
+  $("latLista").addEventListener("mouseleave", () => { dicaClicada = ""; esconderDica(); });
+}
+$("latLista").addEventListener("focusin", (e) => { if (e.target.matches("[data-cli]:focus-visible") && innerWidth > 900) mostrarDica(e.target); });
+$("latLista").addEventListener("focusout", esconderDica);
+$("latLista").addEventListener("click", (e) => { dicaClicada = e.target.closest("[data-cli]")?.dataset.cli || ""; esconderDica(); }, true);
+$("lateral").addEventListener("scroll", esconderDica, { passive: true });
 $("latClientes").addEventListener("click", () => { const box = $("latClientesBox"), abrir = box.hidden; box.hidden = !abrir; $("latClientes").setAttribute("aria-expanded", String(abrir)); });
 $("menuBtn").addEventListener("click", () => ($("lateral").classList.contains("aberta") ? fecharMenu() : abrirMenu()));
 $("latFundo").addEventListener("click", fecharMenu);
@@ -1659,7 +1682,7 @@ function mostrar(t) {
   document.querySelectorAll("[data-ir]").forEach((b) => b.toggleAttribute("aria-current", b.dataset.ir === t));
   document.querySelectorAll("[data-ir]").forEach((b) => b.dataset.ir === t && b.setAttribute("aria-current", "page"));
   if (t !== "marca") { if ($("dash")) $("dash").src = "about:blank"; atual = null; $("topoMarca").hidden = true; }
-  desenharSino(); desenharCampTopo();
+  desenharSino(); desenharCampTopo(); if (t !== "marca") desenharLateral(); // tira o destaque da marca que estava aberta
   window.scrollTo(0, 0);
 }
 /* ---------- Verba da diretoria (23/12) ----------
