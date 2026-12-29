@@ -555,6 +555,31 @@
   }
   .gst-barra .alvo { width: 2px; top: -3px; bottom: -3px; background: #171717; opacity: .7; border-radius: 2px; }
   .gst-barra .ideal { width: 2px; top: -2px; bottom: -2px; background: rgba(23,23,23,.35); border-radius: 2px; }
+  /* Funil de leads na Visão geral (29/12) */
+  .lf { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-width: 0; padding: 13px 18px 12px; background: var(--sup); border: 1px solid var(--linha); border-radius: var(--raio); box-shadow: var(--sombra); color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+  .lf:hover { border-color: var(--acento); } .lf:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+  .lf-cab { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; }
+  .lf-tit { margin-right: auto; color: var(--cinza); font-size: 13px; font-weight: 600; } .lf-tit small { font-size: inherit; } .lf-tit small::before { content: "· "; }
+  .lf-og { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font-size: 12.5px; color: var(--cinza); } .lf-og i { width: 8px; height: 8px; border-radius: 50%; } .lf-og b { color: var(--texto); font-weight: 700; }
+  .lf-ir { color: var(--acento); font-weight: 700; font-size: 13px; white-space: nowrap; }
+  .lf-fx { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 3px; }
+  .lf-et { position: relative; min-width: 0; } .lf-et b { display: block; font-size: 22px; line-height: 1.15; font-weight: 800; letter-spacing: -.02em; } .lf-et > span:last-child { font-size: 12.5px; color: var(--cinza); }
+  .lf-tx { position: absolute; right: calc(100% + 13px); top: 4px; padding: 2px 9px; border-radius: 99px; background: var(--acento-suave); color: var(--acento); font-size: 12px; font-weight: 700; }
+  .lf-bar { display: flex; gap: 3px; height: 5px; } .lf-bar i { flex: 1; border-radius: 3px; background: var(--acento-suave); overflow: hidden; } .lf-bar i::before { content: ""; display: block; width: var(--w); height: 100%; border-radius: 3px; background: var(--acento); }
+  .lf-msg { color: var(--cinza); font-size: 13px; }
+  @media (min-width: 1580px) {
+    .resumo.com-lf { grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 3fr) minmax(0, .95fr); }
+    .com-lf .bloco { padding: 15px 14px 14px 16px; } .com-lf .bloco b { margin-top: 7px; font-size: 22px; } .com-lf .bloco small { margin-top: 5px; }
+  }
+  @media (max-width: 1579px) { .lf { grid-column: 1 / -1; order: 1; } }
+  @media (max-width: 600px) { .lf-et { display: flex; flex-direction: column; } .lf-tx { position: static; order: 1; align-self: flex-start; margin-top: 4px; padding: 1px 7px; } }
+  @media (min-width: 1350px) and (max-width: 1449px) { .lf-ir { display: none; } }
+  @media (min-width: 1350px) and (max-width: 1579px) {
+    .lf { flex-direction: row; align-items: center; gap: 13px; padding: 11px 18px; }
+    .lf-cab { display: contents; } .lf-tit { order: 1; color: var(--texto); font-size: 13.5px; font-weight: 700; line-height: 1.25; white-space: nowrap; } .lf-tit small { display: block; color: var(--cinza); font-size: 12px; font-weight: 400; } .lf-tit small::before { content: none; }
+    .lf-fx { order: 2; display: flex; align-items: center; gap: 12px; } .lf-et { display: flex; align-items: center; gap: 6px; white-space: nowrap; } .lf-et b { font-size: 20px; } .lf-tx { position: static; margin-right: 6px; } .lf-tx::after { content: " →"; }
+    .lf-og { order: 3; } .lf-og:first-of-type { margin-left: auto; } .lf-ir { order: 4; } .lf-bar { display: none; } .lf-msg { order: 2; margin-right: auto; }
+  }
   .bloco.atencao { border-color: rgba(217,48,37,.45); }
   .bloco.atencao b { color: var(--ruim); }
   .opcoes-radio { display: grid; gap: 8px; }
@@ -775,6 +800,7 @@
     .conteudo { padding: 16px 14px; overflow-x: clip; }
     .resumo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .bloco { padding: 12px 14px; } .bloco b { font-size: 20px; }
+    .lf { padding: 12px 14px; } .lf-et b { font-size: 19px; }
     .grade { grid-template-columns: minmax(0, 1fr); }
     .fbar .rot, .fbar .rot.busca { flex: 1 1 140px; }
     .fbar .acoes { width: 100%; margin-left: 0; justify-content: space-between; }
@@ -1086,7 +1112,39 @@ async function buscar(m, p, n) {
     return { ok: false, erro: String(e.message || e), status: ["er", "Não carregou"] };
   }
 }
+// Funil de leads da Visão geral (29/12): periodo -> { em, partes }. Relê a cada 30 min ou no Atualizar.
+const LF = {}, LF_VALE = 30 * 60e3;
+async function lerFunil(n) {
+  const c = (LF[n] = LF[n] || { em: 0, partes: null, lendo: false });
+  if (c.lendo || Date.now() - c.em < LF_VALE) return;
+  c.lendo = true;
+  const [de, ate] = janelas(n).atual, ms = ativas(), antes = c.partes || [];
+  try {
+    const rs = await Promise.allSettled(ms.map((m) => (ld.sem.has(m.id) ? { ligado: false } : ldPedir(m.id, 0, false, { de, ate, origem: "todas", limite: 1, loja: "" }))));
+    // marca que falhou agora: fica o número que ela tinha
+    c.partes = ms.map((m, i) => { const j = rs[i].value; if (j) j.ligado ? ld.sem.delete(m.id) : ld.sem.add(m.id); return j ? { m, j } : antes.find((p) => p.m.id === m.id && p.j) || { m, erro: true }; });
+    c.em = rs.some((r) => r.status === "rejected") ? Date.now() - LF_VALE + 60e3 : Date.now(); // falhou alguma: tenta de novo na próxima leitura
+  } finally { c.lendo = false; }
+  if (n === periodo) desenharInicio();
+}
+function quadroFunil(lista) {
+  if (filtroPlat === "organico" || !lista.length) return "";
+  const c = LF[periodo], abre = (corpo, dica) => `<button type="button" class="lf" id="funilInicio" title="${dica || "Abrir a página Leads"}">${corpo}</button>`, tit = (x) => `<span class="lf-tit">Leads de tráfego pago${x ? ` <small>${x}</small>` : ""}</span>`, ir = `<span class="lf-ir">Ver →</span>`;
+  if (!c?.partes) return abre(`<span class="lf-cab">${tit("")}${ir}</span><span class="lf-msg">Carregando os leads…</span>`);
+  const ids = new Set(lista.map((m) => m.id)), ps = c.partes.filter((p) => ids.has(p.m.id)), com = ps.filter((p) => p.j?.ligado), erro = ps.filter((p) => p.erro).map((p) => p.m.nome);
+  if (!com.length) return abre(`<span class="lf-cab">${tit("")}${ir}</span><span class="lf-msg">${erro.length ? "Não carregou agora. Clique em Atualizar para tentar de novo." : lista.length === 1 ? "Esta marca ainda não tem rastreio de leads." : "Nenhuma destas marcas tem rastreio de leads ainda."}</span>`);
+  const lim = filtroPlat === "google" ? ["google"] : filtroPlat === "meta" ? ["meta_msg", "meta_site"] : null;
+  const x = ldSomar({ totais: com.flatMap((p) => p.j.totais || []), cliques: com.flatMap((p) => p.j.cliques || []) }, lim);
+  const et = [["Clicaram", x.pessoas + x.metaMsg], ["Chamaram", x.leads], ["Encerraram", x.encerradas], ["Compraram", x.vendas]], topo = Math.max(1, ...et.map((e) => e[1]));
+  const og = (cor, nome, n) => `<span class="lf-og"><i style="background:${cor}"></i>${nome} <b class="num">${fNum.format(n)}</b></span>`;
+  const quais = `${com.length} de ${lista.length} marca${lista.length === 1 ? "" : "s"}${erro.length ? ` · sem ${erro.map(esc).join(", ")}` : ""}`;
+  return abre(`<span class="lf-cab">${tit(quais)}${lim ? "" : og(LD_ORIG.google.cor, "Google", x.google) + og(LD_COR_META, "Meta", x.meta)}${ir}</span>
+    <span class="lf-fx">${et.map(([nome, n], i) => `<span class="lf-et">${i ? `<span class="lf-tx num">${et[i - 1][1] ? `${fNum.format(Math.min(100, Math.round((100 * n) / et[i - 1][1])))}%` : "—"}</span>` : ""}<b class="num">${fNum.format(n)}</b><span>${nome}</span></span>`).join("")}</span>
+    <span class="lf-bar" aria-hidden="true">${et.map(([, n]) => `<i style="--w:${n ? Math.max(3, (100 * n) / topo) : 0}%"></i>`).join("")}</span>`,
+    `Leads que chegaram na Duotalk em ${com.map((p) => esc(p.m.nome)).join(", ")}. Clique para abrir a página Leads neste período.`);
+}
 async function carregarPeriodo(n) {
+  lerFunil(n);
   const c = (cache[n] = cache[n] || {});
   desenharInicio();
   await Promise.all(ativas().flatMap((m) => platsDe(m).map(async (p) => {
@@ -1102,12 +1160,14 @@ async function atualizarTudo() {
   const b = $("atualizar"); if (b.disabled) return;
   b.disabled = true; b.textContent = "⏳ Atualizando…";
   for (const k of Object.keys(cache)) delete cache[k];
+  for (const c of Object.values(LF)) c.em = 0;
   fresco = true;
   try { await Promise.all([carregarPeriodo(periodo), carregarGestao(true)]); } finally { fresco = false; b.disabled = false; b.textContent = "↻ Atualizar"; }
 }
 $("atualizar").addEventListener("click", atualizarTudo);
 $("fPeriodo").addEventListener("change", (e) => { periodo = isNaN(+e.target.value) ? e.target.value : +e.target.value; carregarPeriodo(periodo); });
 $("fPlat").addEventListener("change", (e) => { filtroPlat = e.target.value; desenharInicio(); });
+$("resumo").addEventListener("click", (e) => { if (e.target.closest("#funilInicio")) irLeads(periodo); });
 let buscaT = 0; // redesenha os cards só quando a pessoa para de digitar (antes, a cada letra: digitação pesada)
 $("fBusca").addEventListener("input", (e) => { busca = e.target.value.trim().toLowerCase(); clearTimeout(buscaT); buscaT = setTimeout(desenharInicio, 150); });
 // Voltou para o painel depois de 10 min: busca de novo
@@ -1203,10 +1263,12 @@ function desenharInicio() {
     if (["at", "er"].includes(estadoMarca(m)) || pendencias(m).length) alerta++;
   }
   const rot = PERIODOS[periodo].rot, jan = janelas(periodo);
+  const funil = quadroFunil(lista); $("resumo").classList.toggle("com-lf", !!funil);
   $("resumo").innerHTML = `
     <div class="bloco"><span>Investimento ${rot}</span><b class="num">${fBRL.format(inv)}</b><small>Google + Meta</small></div>
     <div class="bloco"><span>Conversões ${rot}</span><b class="num">${fNum.format(conv)}</b><small>soma das marcas</small></div>
     <div class="bloco"><span>Custo por conversão</span><b class="num">${conv ? fBRL.format(inv / conv) : "—"}</b><small>média geral</small></div>
+    ${funil}
     <div class="bloco${alerta ? " atencao" : ""}"><span>Pedem atenção</span><b class="num">${alerta}</b><small>${lista.length} marca${lista.length === 1 ? "" : "s"} no painel${alerta ? "" : " · tudo em dia"}</small></div>`;
   $("notaPeriodo").textContent = `${PERIODOS[periodo].desc} (${dataBR(jan.atual[0])}${jan.atual[0] !== jan.atual[1] ? ` a ${dataBR(jan.atual[1])}` : ""})${faltam ? ` · buscando ${faltam} dash${faltam > 1 ? "es" : ""}…` : ""}`;
   desenharSitesGeral();
@@ -3121,11 +3183,13 @@ function ldIntervalo() {
   }
 }
 // Página "Leads" do menu: todas as marcas, sempre abre em Este mês
-function irLeads() {
+function irLeads(n) {
+  // veio do funil da Visão geral: mesmo período (7, 15 e 30 dias lá não contam hoje, então vão com as datas)
+  const per = { 0: "hoje", 1: "ontem", mes: "mes", mesant: "mesant" }[n] || (n ? "datas" : "mes"), [de, ate] = per === "datas" ? janelas(n).atual : ["", ""], origem = n !== undefined && filtroPlat === "google" ? "google" : "todas";
   mostrar("leads"); $("telaLeads").append($("leads")); $("leads").hidden = false;
   $("titulo").textContent = "Leads"; $("subtitulo").textContent = "Tráfego pago de todas as marcas";
   history.replaceState(null, "", "#leads");
-  Object.assign(ld, { geral: true, marca: "", per: "mes", loja: "", origem: "todas", dados: null, itens: [], partes: [], tudoLojas: false, tudoCamps: false }); ld.abertas.clear();
+  Object.assign(ld, { geral: true, marca: "", per, de, ate, loja: "", origem, dados: null, itens: [], partes: [], tudoLojas: false, tudoCamps: false }); ld.abertas.clear();
   desenharLeadsBase(); carregarLeads(true);
 }
 function ldFiltrarMarca(id) {
@@ -3154,9 +3218,9 @@ function desenharLeadsBase() {
     </div>
     <div id="ldCorpo"><div class="vazio">Carregando os leads…</div></div>`;
 }
-async function ldPedir(marca, offset, fresco) {
-  const [de, ate] = ldIntervalo(), q = new URLSearchParams({ marca, de, ate, origem: ld.origem, offset, limite: LD_POR_PAGINA });
-  if (ld.loja) q.set("loja", ld.loja);
+async function ldPedir(marca, offset, fresco, outro) {
+  const { de, ate, origem, limite, loja } = outro || { de: ldIntervalo()[0], ate: ldIntervalo()[1], origem: ld.origem, limite: LD_POR_PAGINA, loja: ld.loja }, q = new URLSearchParams({ marca, de, ate, origem, offset, limite });
+  if (loja) q.set("loja", loja);
   if (fresco) q.set("fresco", "1");
   const r = await fetch(`${CONFIG.apiLeads}/leads?${q}`, { headers: { Authorization: `Bearer ${token.get() || ""}` } });
   const j = await r.json().catch(() => ({}));
@@ -3215,8 +3279,8 @@ async function carregarLeads(doZero, fresco) {
     if ($("ldCorpo")) $("ldCorpo").innerHTML = `<div class="vazio">Não carregou: ${esc(e.message)}</div>`;
   } finally { if (meu === ld.pedido) { ld.carregando = false; if ($("ldAtualizar")) { $("ldAtualizar").disabled = false; $("ldAtualizar").textContent = "↻ Atualizar"; } } }
 }
-function ldSomar() {
-  const d = ld.dados, ok = (o) => LD_ORDEM.includes(o) && (!LD_FILTRO_ORIG[ld.origem] || LD_FILTRO_ORIG[ld.origem].includes(o));
+function ldSomar(d = ld.dados, lim = LD_FILTRO_ORIG[ld.origem]) {
+  const ok = (o) => LD_ORDEM.includes(o) && (!lim || lim.includes(o));
   const t = { leads: 0, google: 0, meta: 0, metaMsg: 0, metaSite: 0, encerradas: 0, vendas: 0, perdas: 0, valor: 0, soma_ms: 0, n_tempo: 0, toques: 0, pessoas: 0, chamaram: 0, porOrig: {}, porLoja: {}, porMarca: {} };
   for (const o of LD_ORDEM) t.porOrig[o] = { leads: 0, toques: 0, pessoas: 0, chamaram: 0, encerradas: 0, vendas: 0 };
   for (const r of d.totais || []) {
