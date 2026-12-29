@@ -711,31 +711,31 @@
 
 
   /* Plataformas no cabeçalho fixo da marca (28/12): cor própria para saber onde está mesmo rolando a página */
-  .topo:has(.plats:not([hidden])) .topo-tit { flex: 0 1 auto; }
-  .plats { flex: none; display: flex; gap: 8px; align-items: stretch; margin: 0 auto 0 10px; } .plats[hidden] { display: none; }
-  .plats button { display: flex; align-items: center; gap: 9px; min-height: 48px; padding: 5px 14px 5px 7px; border-radius: 14px; border: 1px solid var(--linha); background: #fff; color: var(--cinza); text-align: left; cursor: pointer; position: relative; overflow: hidden; transition: border-color .15s, box-shadow .15s; }
-  .plats .pl-ico { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--pl-suave); color: var(--pl); }
-  .plats .pl-ico svg { width: 19px; height: 19px; }
-  .plats .pl-tx { display: grid; gap: 3px; }
-  .plats b { font-size: 14px; font-weight: 700; line-height: 1.15; white-space: nowrap; }
-  .plats .pl-camp { display: flex; gap: 9px; font-size: 11px; line-height: 1.2; justify-self: start; margin-left: -1px; padding: 1px 7px; border-radius: 999px; background: var(--pl-suave); color: var(--texto); } .plats .pl-camp:empty { display: none; }
-  .plats .pl-camp .camp-l { gap: 4px; font-size: 11px; color: inherit; cursor: inherit; justify-content: flex-start; } .plats .pl-camp .camp-pt { width: 8px; height: 8px; }
-  .plats .pl-meta { --pl: #0866FF; --pl-suave: #E7F0FF; } .plats .pl-google { --pl: #202733; --pl-suave: #EEF0F3; } .plats .pl-leads { --pl: #0B8043; --pl-suave: #E6F4EA; } .plats .pl-organico { --pl: #C2267A; --pl-suave: #FCE8F3; }
-  .plats button:hover { border-color: var(--pl); color: var(--pl); }
-  .plats button[aria-pressed="true"] { background: var(--pl); border-color: transparent; color: #fff; box-shadow: 0 4px 14px -4px var(--pl); }
-  .plats .pl-meta[aria-pressed="true"] { background: linear-gradient(120deg, #0866FF, #6A3DF0); }
-  .plats button[aria-pressed="true"] .pl-ico { background: rgba(255,255,255,.18); color: #fff; }
-  .plats button[aria-pressed="true"] .pl-camp { background: #fff; }
-  .plats .pl-google[aria-pressed="true"]::after, .topo[data-plat-topo="google"]::after { background: linear-gradient(90deg, #4285F4 0 25%, #EA4335 25% 50%, #FBBC04 50% 75%, #34A853 75%); }
-  .plats .pl-google[aria-pressed="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; }
+  .topo:has(.tplats:not([hidden])) .topo-tit { flex: 0 1 auto; }
+  .tplats { flex: none; display: flex; gap: 8px; align-items: stretch; margin: 0 auto 0 10px; } .tplats[hidden] { display: none; }
+  .tplats button { display: flex; align-items: center; gap: 9px; min-height: 48px; padding: 5px 14px 5px 7px; border-radius: 14px; border: 1px solid var(--linha); background: #fff; color: var(--cinza); text-align: left; cursor: pointer; position: relative; overflow: hidden; transition: border-color .15s, box-shadow .15s; }
+  .tplats .pl-ico { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--pl-suave); color: var(--pl); }
+  .tplats .pl-ico svg { width: 19px; height: 19px; }
+  .tplats .pl-tx { display: grid; gap: 3px; }
+  .tplats b { font-size: 14px; font-weight: 700; line-height: 1.15; white-space: nowrap; }
+  .tplats .pl-camp { display: flex; gap: 9px; font-size: 11px; line-height: 1.2; justify-self: start; margin-left: -1px; padding: 1px 7px; border-radius: 999px; background: var(--pl-suave); color: var(--texto); } .tplats .pl-camp:empty { display: none; }
+  .tplats .pl-camp .camp-l { gap: 4px; font-size: 11px; color: inherit; cursor: inherit; justify-content: flex-start; } .tplats .pl-camp .camp-pt { width: 8px; height: 8px; }
+  .tplats .pl-meta { --pl: #0866FF; --pl-suave: #E7F0FF; } .tplats .pl-google { --pl: #202733; --pl-suave: #EEF0F3; } .tplats .pl-leads { --pl: #0B8043; --pl-suave: #E6F4EA; } .tplats .pl-organico { --pl: #C2267A; --pl-suave: #FCE8F3; }
+  .tplats button:hover { border-color: var(--pl); color: var(--pl); }
+  .tplats button[aria-pressed="true"] { background: var(--pl); border-color: transparent; color: #fff; box-shadow: 0 4px 14px -4px var(--pl); }
+  .tplats .pl-meta[aria-pressed="true"] { background: linear-gradient(120deg, #0866FF, #6A3DF0); }
+  .tplats button[aria-pressed="true"] .pl-ico { background: rgba(255,255,255,.18); color: #fff; }
+  .tplats button[aria-pressed="true"] .pl-camp { background: #fff; }
+  .tplats .pl-google[aria-pressed="true"]::after, .topo[data-plat-topo="google"]::after { background: linear-gradient(90deg, #4285F4 0 25%, #EA4335 25% 50%, #FBBC04 50% 75%, #34A853 75%); }
+  .tplats .pl-google[aria-pressed="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; }
   .topo[data-plat-topo]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; pointer-events: none; }
   .topo[data-plat-topo="meta"]::after { background: linear-gradient(90deg, #0866FF, #6A3DF0); } .topo[data-plat-topo="leads"]::after { background: #0B8043; } .topo[data-plat-topo="organico"]::after { background: #C2267A; }
   @media (max-width: 1500px) { .atu-hora { max-width: 74px; text-align: right; line-height: 1.25; font-size: 12px; } }
   @media (max-width: 1120px) {
-    .topo:has(.plats:not([hidden])) { flex-wrap: wrap; row-gap: 10px; } .topo:has(.plats:not([hidden])) .topo-tit { flex: 1 1 0; }
-    .plats { order: 10; flex: 1 1 100%; margin: 0; } .plats button { flex: 1 1 0; } .plats .pl-leads { flex: 0 0 auto; }
+    .topo:has(.tplats:not([hidden])) { flex-wrap: wrap; row-gap: 10px; } .topo:has(.tplats:not([hidden])) .topo-tit { flex: 1 1 0; }
+    .tplats { order: 10; flex: 1 1 100%; margin: 0; } .tplats button { flex: 1 1 0; } .tplats .pl-leads { flex: 0 0 auto; }
   }
-  @media (max-width: 560px) { .plats { gap: 6px; } .plats .pl-ico { display: none; } .plats button { padding: 5px 9px; min-height: 46px; justify-content: center; } .plats b { font-size: 13.5px; } .plats .pl-camp { gap: 6px; padding: 1px 6px; } }
+  @media (max-width: 560px) { .tplats { gap: 6px; } .tplats .pl-ico { display: none; } .tplats button { padding: 5px 9px; min-height: 46px; justify-content: center; } .tplats b { font-size: 13.5px; } .tplats .pl-camp { gap: 6px; padding: 1px 6px; } }
 
   /* ===== Celular: tudo cabe na largura da tela, sem rolagem para o lado ===== */
   @media (max-width: 900px) {
@@ -820,7 +820,7 @@
     <button id="voltar" class="ico" type="button" aria-label="Voltar para a visão geral" hidden>←</button>
     <span class="topo-marca" id="topoMarca" hidden></span>
     <div class="topo-tit"><b id="titulo">Visão geral</b><small id="subtitulo"></small></div>
-    <div class="plats" id="abas" role="group" aria-label="Plataforma do dash" hidden></div>
+    <div class="tplats" id="abas" role="group" aria-label="Plataforma do dash" hidden></div>
     <div class="atu-box" id="atuBox" hidden><span class="atualizado atu-hora" id="atuHora"></span><button id="atuDash" class="btn-sec atu-bt" type="button" aria-label="Atualizar os números deste dash"><span aria-hidden="true">↻</span><span class="atu-rot">Atualizar</span></button></div>
     <div class="hist-box" id="histBox" hidden>
       <button id="hist" class="sino" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="histLista" aria-label="Histórico de alterações" title="Histórico de alterações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.5 2"/></svg></button>
