@@ -74,6 +74,11 @@
   .camp-lista li { padding: 10px 34px 10px 12px; border-radius: 9px; font-size: 14px; line-height: 1.4; font-weight: 500; cursor: pointer; overflow-wrap: anywhere; position: relative; }
   .camp-lista li.foco { background: #EEF3FA; } .camp-lista li[aria-selected="true"] { color: var(--ouro); font-weight: 700; } .camp-lista li[aria-selected="true"]::after { content: "✓"; position: absolute; right: 12px; top: 10px; }
   .camp-sel.filtrando .camp-bt { border-color: var(--ouro); background: rgba(20,115,230,.08); color: var(--ouro); } .camp-sel.filtrando .camp-bt::after { opacity: 1; }
+  /* Abrir as campanhas na plataforma, em outra aba (só na visão do gestor) */
+  .abrir-plat { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 40px; padding: 0 16px 0 13px; border-radius: 999px; border: 1px solid var(--linha); background: #fff; color: inherit; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; box-shadow: 0 1px 2px rgba(15,23,42,.06); } .abrir-plat[hidden] { display: none; }
+  .abrir-plat:hover { border-color: var(--ouro); color: var(--ouro); } .abrir-plat:focus-visible { outline: 2px solid var(--ouro); outline-offset: 2px; }
+  .abrir-plat i { width: 16px; height: 16px; border-radius: 5px; flex: none; background: conic-gradient(#4285F4 0 25%, #34A853 0 50%, #FBBC05 0 75%, #EA4335 0); } .abrir-plat svg { width: 14px; height: 14px; flex: none; opacity: .65; }
+  @media (max-width: 600px) { .abrir-plat { width: 100%; } }
   .camp-nota { font-size: 12.5px; margin: 6px 0 0; }
   .saudacao p.camp-nota { color: var(--ouro); }
   @media (max-width: 600px) { .camp-sel, .camp-bt { width: 100%; max-width: 100%; } .camp-lista { width: 100%; max-width: 100%; } }
@@ -752,6 +757,7 @@
         <div class="camp-sel" id="campSel" hidden><select hidden id="selCampanha" aria-label="Filtrar por campanha"><option value="">Visão geral · todas as campanhas</option></select></div>
         <!-- Grupo de anúncios: aparece quando a campanha escolhida tem 2 ou mais grupos ativos -->
         <div class="camp-sel" id="grupoSel" hidden><select hidden id="selGrupo" aria-label="Filtrar por grupo de anúncios"><option value="">Campanha inteira · todos os grupos</option></select></div>
+        <a class="abrir-plat" id="abrirPlat" href="https://ads.google.com/aw/campaigns" target="_blank" rel="noopener" title="Abrir as campanhas desta conta no Google Ads, em outra aba" hidden><i aria-hidden="true"></i>Abrir no Google Ads<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></a>
       </div>
       <p id="periodoTexto">Resultados do Google Ads</p>
       <p class="camp-nota" id="campNota" hidden>Mostrando só esta campanha. Saldo e verba do mês continuam sendo da conta toda.</p>
@@ -2309,7 +2315,7 @@ async function carregarSaldo() {
     $("dSaldo").textContent = "Registre o saldo atual para começar a contar";
     PROX_SALDO = null; desenharProx();
     $("aSaldo").hidden = !sd.cobranca;
-    if (sd.cobranca) $("aSaldo").href = sd.cobranca;
+    if (sd.cobranca) { $("aSaldo").href = sd.cobranca; linkPlat(sd.cobranca); }
     return;
   }
   if (!ok) return;
@@ -2794,6 +2800,7 @@ const LOCAL = GESTAO && (!NO_PAINEL || CONFIG.gestao === true); // gestão no pr
 const DEMO = new URLSearchParams(location.search).has("demo");
 const API_ORIGEM = (() => { try { return new URL(CONFIG.api).origin; } catch { return ""; } })();
 if (GESTAO) document.documentElement.classList.add("gestao");
+if (GESTAO && $("abrirPlat")) $("abrirPlat").hidden = false;
 const senhaGestao = {
   ler() { try { return localStorage.getItem("gestao-chave") || ""; } catch { return ""; } },
   gravar(v) { try { if (v) localStorage.setItem("gestao-chave", v); else localStorage.removeItem("gestao-chave"); } catch {} },
@@ -2943,7 +2950,12 @@ async function carregarVerba() {
   if (r?.porDia && r.verba) { usarResumo(r); desenharProx(); desenharVerbaAtual(); avisarVerbaLida(); return; }
   await carregarVerbaPartes(); avisarVerbaLida();
 }
-function usarResumo(r) { GASTO_FALHOU = ""; VERBA = { valor: r.verba.valor || null, porDia: new Map(Object.entries(r.porDia)), erro: "", info: r.verba, plano: r.plano?.itens || null, fora: r.plano?.fora || [], limitado: r.limitado || null, cobranca: r.cobranca || null, dir: r.diretoria?.valor > 0 ? +r.diretoria.valor : null }; }
+// Botão "Abrir no Google Ads": tira a conta do link de pagamento que o worker manda
+function linkPlat(cobranca) {
+  const a = $("abrirPlat"); if (!a || !/^https:/.test(cobranca || "")) return;
+  try { const u = new URL(cobranca); const e = u.searchParams.get("ocid") ? "ocid" : "__e", v = u.searchParams.get(e); if (v) a.href = `https://ads.google.com/aw/campaigns?${e}=${encodeURIComponent(v)}`; } catch {}
+}
+function usarResumo(r) { linkPlat(r.saldo?.cobranca); GASTO_FALHOU = ""; VERBA = { valor: r.verba.valor || null, porDia: new Map(Object.entries(r.porDia)), erro: "", info: r.verba, plano: r.plano?.itens || null, fora: r.plano?.fora || [], limitado: r.limitado || null, cobranca: r.cobranca || null, dir: r.diretoria?.valor > 0 ? +r.diretoria.valor : null }; }
 const desenharVerbaAtual = () => desenharVerba({ definida: !!VERBA.valor, verba: VERBA.valor && VERBA.porDia ? calcVerba(VERBA.valor, VERBA.porDia, { fim: VERBA.info?.fim, plano: VERBA.plano }) : null, info: VERBA.info, dir: VERBA.dir });
 const avisarVerbaLida = () => { try { if (window.parent !== window) parent.postMessage({ tipo: "verba-lida", codigo: CONFIG.cliente }, location.origin); } catch {} };
 const notaLeitura = (vb) => { const p = vbPlat() === "meta" ? "O Meta" : "O Google", h = VERBA.limitado?.desde ? new Date(VERBA.limitado.desde).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : ""; return !VERBA.limitado || !(vb.restantes > 0) ? "" : vb.base === "orcamento" ? `<p class="vb-txt">⏱️ ${p} limitou as leituras desta conta agora: usei a última leitura boa, das ${h}. Volta ao normal sozinho ${VERBA.limitado.volta ? `por volta das ${new Date(VERBA.limitado.volta).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}` : "em alguns minutos"}.</p>` : `<p class="vb-txt">⚠️ <b>Projeção estimada</b> pela média dos últimos 3 dias: ${p.replace("O ", "o ")} não deixou ler os orçamentos agora.</p>`; };
