@@ -713,6 +713,18 @@
   .ld-gr { background: #FAFBFD; color: var(--cinza); font-size: 13px; padding-top: 7px; padding-bottom: 7px; }
   .ld-gr .ld-cp-nome { display: block; padding-left: 38px; color: var(--texto); }
   .ld-mais { align-items: center; gap: 12px; }
+  /* página Leads com todas as marcas (29/12) */
+  .ld-pilha { display: grid; gap: 14px; align-content: start; min-width: 0; }
+  .ld-de { color: var(--cinza); font-size: 12.5px; }
+  .ld-mk { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+  .ld-mk i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .ld-marca { display: inline-flex; align-items: center; gap: 10px; border: 0; padding: 0; background: transparent; color: var(--texto); font-weight: 700; font-size: 13.5px; text-align: left; cursor: pointer; }
+  .ld-marca:hover { color: var(--acento); text-decoration: underline; }
+  .ld-marca .m-logo, .ld-marca .m-sigla { flex: none; width: 46px; height: 26px; min-width: 0; padding: 4px 6px; border-radius: 7px; font-size: 11px; }
+  .ld-marca .m-logo img { max-width: 100%; max-height: 100%; }
+  .ld-tabm td { vertical-align: middle; }
+  .ld-sem { margin: 8px 0 0; color: var(--cinza); font-size: 12.5px; }
+  .ld-aviso { background: #FFF6E0; border: 1px solid #F3D38B; color: #6B4A00; border-radius: 12px; padding: 8px 12px; font-size: 13.5px; }
 
 
   /* Plataformas no cabeçalho fixo da marca (28/12): cor própria para saber onde está mesmo rolando a página */
@@ -766,7 +778,7 @@
     .ld-tab { font-size: 12.5px; } .ld-tab th, .ld-tab th.n { white-space: normal; } .ld-tab .ld-or { white-space: normal; } .ld-tab td, .ld-tab th { padding: 6px 4px; } .ld-tab .ld-sub { display: none; }
     .ld-caixa { padding: 12px 10px; }
     .ld-cp-l { grid-template-columns: minmax(0, 1fr) 48px 52px 52px; gap: 6px; padding: 9px 2px; }
-    .ld-cp-l .ld-enc { display: none; }
+    .ld-cp-l .ld-enc, .ld-tabm .ld-enc { display: none; }
     .ld-gr .ld-cp-nome { padding-left: 24px; }
     .ld-topo { grid-template-columns: minmax(0, 1fr); }
     .ld-hero-num { font-size: 40px; }
@@ -808,6 +820,7 @@
     <nav class="lat-nav" aria-label="Menu principal">
       <button type="button" class="lat-item" data-ir="inicio" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="lat-rot">Visão geral</span></button>
       <button type="button" class="lat-item" data-ir="diretoria"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 10h18"/><path d="m8.5 15 2 2 4-4"/></svg><span class="lat-rot">Verba da diretoria</span><span class="lat-badge" id="latDirN" hidden></span></button>
+      <button type="button" class="lat-item" data-ir="leads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.6-.8L3 21l1.9-5.4a8.4 8.4 0 1 1 16.1-4.1z"/><path d="M8.5 11.5h7"/></svg><span class="lat-rot">Leads</span></button>
       <button type="button" class="lat-item" id="latClientes" aria-expanded="true" aria-controls="latClientesBox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="lat-rot">Clientes</span><span class="lat-cont" id="latCont"></span><span class="lat-seta" aria-hidden="true"></span></button>
       <div class="lat-clientes" id="latClientesBox">
         <select class="lat-sel" id="latFiltro" aria-label="Quais clientes mostrar"><option value="ativas">Ativos</option><option value="todas">Todos</option><option value="fora">Fora do painel</option></select>
@@ -874,6 +887,9 @@
       <div class="dash-moldura" id="moldura"><iframe id="dash" title="Dash da marca" loading="lazy"></iframe></div>
       <div id="leads" hidden></div>
     </section>
+
+    <!-- Leads de todas as marcas (29/12): usa o mesmo quadro #leads da tela da marca -->
+    <section id="telaLeads" hidden></section>
 
     <!-- Verba aprovada pela diretoria (23/12) -->
     <section id="telaDiretoria" hidden></section>
@@ -1638,7 +1654,7 @@ $("formMarca").addEventListener("keydown", (e) => {
 let tela = "inicio", atual = null, platAtual = null;
 function mostrar(t) {
   tela = t;
-  $("telaInicio").hidden = t !== "inicio"; $("telaMarca").hidden = t !== "marca"; $("telaMarcas").hidden = t !== "marcas"; $("telaDiretoria").hidden = t !== "diretoria";
+  $("telaInicio").hidden = t !== "inicio"; $("telaMarca").hidden = t !== "marca"; $("telaMarcas").hidden = t !== "marcas"; $("telaDiretoria").hidden = t !== "diretoria"; $("telaLeads").hidden = t !== "leads";
   $("voltar").hidden = t !== "marca";
   document.querySelectorAll("[data-ir]").forEach((b) => b.toggleAttribute("aria-current", b.dataset.ir === t));
   document.querySelectorAll("[data-ir]").forEach((b) => b.dataset.ir === t && b.setAttribute("aria-current", "page"));
@@ -2538,7 +2554,7 @@ async function renovarInicio() {
 }
 setInterval(renovarInicio, 30e3);
 $("voltar").addEventListener("click", irInicio);
-document.querySelectorAll("[data-ir]").forEach((b) => b.addEventListener("click", () => (b.dataset.ir === "marcas" ? irMarcas() : b.dataset.ir === "diretoria" ? irDiretoria() : irInicio())));
+document.querySelectorAll("[data-ir]").forEach((b) => b.addEventListener("click", () => (b.dataset.ir === "marcas" ? irMarcas() : b.dataset.ir === "diretoria" ? irDiretoria() : b.dataset.ir === "leads" ? irLeads() : irInicio())));
 
 // ---------- Pop-up aberto: a página de trás fica parada (28/12, 14h30, pedido do Murilo) ----------
 // Vale para as janelas do painel, o sininho, o histórico e as janelas abertas dentro do dash (quem rola a página é o painel).
@@ -3053,7 +3069,8 @@ const LD_ORDEM = ["google", "meta_msg", "meta_site"];
 const LD_FILTRO_ORIG = { todas: null, google: ["google"], meta_msg: ["meta_msg"], meta_site: ["meta_site"] };
 const LD_PERIODOS = [["hoje", "Hoje"], ["ontem", "Ontem"], ["7", "Últimos 7 dias"], ["30", "Últimos 30 dias"], ["mes", "Este mês"], ["mesant", "Mês passado"], ["datas", "Escolher datas"]];
 const LD_POR_PAGINA = 10;
-const ld = { marca: null, per: "mes", de: "", ate: "", loja: "", origem: "todas", dados: null, itens: [], carregando: false, pedido: 0, abertas: new Set() };
+const ld = { marca: null, per: "mes", de: "", ate: "", loja: "", origem: "todas", dados: null, itens: [], carregando: false, pedido: 0, abertas: new Set(), geral: false, partes: [], sem: new Set(), tudoLojas: false, tudoCamps: false };
+const ldTodas = () => ld.geral && !ld.marca, ldMarca = (id) => marcas.find((m) => m.id === id) || {};
 const fHora = new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const ldData = (ms) => (ms ? fHora.format(new Date(ms)).replace(",", "") : "");
 const ldTempo = (min) => { if (min == null) return ""; if (min < 60) return `${min} min`; if (min < 1440) return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`; return `${Math.floor(min / 1440)} d ${Math.floor((min % 1440) / 60)} h`; };
@@ -3071,8 +3088,21 @@ function ldIntervalo() {
     default: return [somaDias(hoje, -6), hoje];
   }
 }
+// Página "Leads" do menu: todas as marcas, sempre abre em Este mês
+function irLeads() {
+  mostrar("leads"); $("telaLeads").append($("leads")); $("leads").hidden = false;
+  $("titulo").textContent = "Leads"; $("subtitulo").textContent = "Tráfego pago de todas as marcas";
+  history.replaceState(null, "", "#leads");
+  Object.assign(ld, { geral: true, marca: "", per: "mes", loja: "", origem: "todas", dados: null, itens: [], partes: [], tudoLojas: false, tudoCamps: false }); ld.abertas.clear();
+  desenharLeadsBase(); carregarLeads(true);
+}
+function ldFiltrarMarca(id) {
+  Object.assign(ld, { marca: id, loja: "", dados: null, itens: [], partes: [], tudoLojas: false, tudoCamps: false }); ld.abertas.clear();
+  desenharLeadsBase(); carregarLeads(true); window.scrollTo(0, 0);
+}
 function abrirLeads() {
-  if (ld.marca !== atual.id) { ld.marca = atual.id; ld.loja = ""; ld.dados = null; ld.itens = []; }
+  if (!$("telaMarca").contains($("leads"))) $("telaMarca").append($("leads"));
+  if (ld.geral || ld.marca !== atual.id) { ld.geral = false; ld.marca = atual.id; ld.loja = ""; ld.dados = null; ld.itens = []; }
   desenharLeadsBase();
   carregarLeads(true);
 }
@@ -3083,6 +3113,7 @@ function desenharLeadsBase() {
     <div class="fbar">
       <label class="rot">Período<select id="ldPer" class="campo">${LD_PERIODOS.map(([v, t]) => `<option value="${v}"${v === ld.per ? " selected" : ""}>${t}</option>`).join("")}</select></label>
       <div class="ld-datas"${ld.per === "datas" ? "" : " hidden"} id="ldDatas"><label class="rot">De<input id="ldDe" class="campo" type="date" value="${de}"></label><label class="rot">Até<input id="ldAte" class="campo" type="date" value="${ate}"></label></div>
+      ${ld.geral ? `<label class="rot">Marca<select id="ldMarca" class="campo"><option value="">Todas as marcas</option>${ativas().map((m) => `<option value="${esc(m.id)}"${m.id === ld.marca ? " selected" : ""}>${esc(m.nome)}${ld.sem.has(m.id) ? " (sem rastreio)" : ""}</option>`).join("")}</select></label>` : ""}
       <label class="rot">Loja<select id="ldLoja" class="campo"><option value="">Todas as lojas</option>${(ld.dados?.lojas || []).map((l) => `<option${l === ld.loja ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
       <div class="acoes"><span class="atualizado" id="ldEm"></span><button class="btn-sec" type="button" id="ldAtualizar">↻ Atualizar</button></div>
     </div>
@@ -3091,32 +3122,70 @@ function desenharLeadsBase() {
     </div>
     <div id="ldCorpo"><div class="vazio">Carregando os leads…</div></div>`;
 }
-async function carregarLeads(doZero, fresco) {
-  const [de, ate] = ldIntervalo();
-  const q = new URLSearchParams({ marca: ld.marca, de, ate, origem: ld.origem, offset: doZero ? 0 : ld.itens.length, limite: LD_POR_PAGINA });
+async function ldPedir(marca, offset, fresco) {
+  const [de, ate] = ldIntervalo(), q = new URLSearchParams({ marca, de, ate, origem: ld.origem, offset, limite: LD_POR_PAGINA });
   if (ld.loja) q.set("loja", ld.loja);
   if (fresco) q.set("fresco", "1");
-  const meu = ++ld.pedido; ld.carregando = true;
-  if (doZero && $("ldCorpo") && !ld.dados) $("ldCorpo").innerHTML = `<div class="vazio">Carregando os leads…</div>`;
+  const r = await fetch(`${CONFIG.apiLeads}/leads?${q}`, { headers: { Authorization: `Bearer ${token.get() || ""}` } });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { sair(); throw new Error(j.erro || "Sessão expirada"); }
+  if (!r.ok) throw new Error(j.erro || `Erro ${r.status}`);
+  return j;
+}
+// Todas as marcas: uma leitura por marca, somadas aqui. fila = leads já lidos e ainda não mostrados de cada marca.
+async function ldLerTodas(doZero, fresco) {
+  if (doZero) {
+    const ms = ativas(), rs = await Promise.allSettled(ms.map((m) => ldPedir(m.id, 0, fresco && !ld.sem.has(m.id))));
+    if (rs.length && rs.every((r) => r.status === "rejected")) throw rs[0].reason;
+    return ms.map((m, i) => { const j = rs[i].value; return { m, j, erro: rs[i].reason?.message || "", fila: [...(j?.itens || [])], lidos: j?.itens?.length || 0, total: j?.total_itens || 0 }; });
+  }
+  return Promise.all(ld.partes.map(async (p) => {
+    if (p.fila.length >= LD_POR_PAGINA || p.lidos >= p.total) return { ...p, fila: [...p.fila] };
+    const mais = (await ldPedir(p.m.id, p.lidos)).itens || [];
+    return { ...p, fila: p.fila.concat(mais), lidos: mais.length ? p.lidos + mais.length : p.total };
+  }));
+}
+function ldTirar(partes, n) { // os n mais recentes entre as marcas
+  const saida = [];
+  while (saida.length < n) {
+    const p = partes.reduce((x, y) => (y.fila.length && (!x || y.fila[0].entrada > x.fila[0].entrada) ? y : x), null);
+    if (!p) break;
+    saida.push({ ...p.fila.shift(), marca: p.m.id });
+  }
+  return saida;
+}
+function ldJuntar(partes) {
+  const [de, ate] = ldIntervalo(), ok = partes.filter((p) => p.j?.ligado), junta = (c) => ok.flatMap((p) => (p.j[c] || []).map((r) => ({ ...r, marca: p.m.id })));
+  return {
+    ligado: true, periodo: { de, ate }, marcas: ok.map((p) => p.m.id), falhou: partes.filter((p) => p.erro).map((p) => p.m.nome), semRastreio: partes.filter((p) => p.j && !p.j.ligado).map((p) => p.m.nome),
+    lojas: [...new Set(ok.flatMap((p) => p.j.lojas || []))].sort((x, y) => x.localeCompare(y, "pt-BR")),
+    totais: junta("totais"), cliques: junta("cliques"), por_loja: junta("por_loja"), por_campanha: junta("por_campanha").sort((x, y) => y.n - x.n), total_itens: ok.reduce((n, p) => n + p.total, 0),
+  };
+}
+async function carregarLeads(doZero, fresco) {
+  const meu = ++ld.pedido, todas = ldTodas(); ld.carregando = true;
+  if (doZero && $("ldCorpo") && !ld.dados) $("ldCorpo").innerHTML = `<div class="vazio">Carregando os leads${todas ? " de todas as marcas" : ""}…</div>`;
   if ($("ldMais")) $("ldMais").disabled = true;
+  if (fresco && $("ldAtualizar")) { $("ldAtualizar").disabled = true; $("ldAtualizar").textContent = "Atualizando…"; }
   try {
-    const r = await fetch(`${CONFIG.apiLeads}/leads?${q}`, { headers: { Authorization: `Bearer ${token.get() || ""}` } });
-    const j = await r.json().catch(() => ({}));
-    if (r.status === 401) { sair(); throw new Error(j.erro || "Sessão expirada"); }
-    if (!r.ok) throw new Error(j.erro || `Erro ${r.status}`);
-    if (meu !== ld.pedido || tela !== "marca" || platAtual !== "leads") return;
-    const lojasAntes = (ld.dados?.lojas || []).join("|");
-    ld.dados = j; ld.itens = doZero ? j.itens || [] : ld.itens.concat(j.itens || []);
-    if ((j.lojas || []).join("|") !== lojasAntes) desenharLeadsBase();
+    const r = todas ? await ldLerTodas(doZero, fresco) : await ldPedir(ld.marca, doZero ? 0 : ld.itens.length, fresco);
+    if (meu !== ld.pedido || !(tela === "leads" || (tela === "marca" && platAtual === "leads"))) return;
+    const chave = () => `${(ld.dados?.lojas || []).join("|")}#${[...ld.sem].join("|")}`, antes = chave();
+    if (todas) {
+      ld.partes = r; for (const p of r) if (p.j) p.j.ligado ? ld.sem.delete(p.m.id) : ld.sem.add(p.m.id);
+      const novos = ldTirar(r, LD_POR_PAGINA); ld.itens = doZero ? novos : ld.itens.concat(novos);
+      if (doZero) ld.dados = ldJuntar(r);
+    } else { ld.dados = r; ld.itens = doZero ? r.itens || [] : ld.itens.concat(r.itens || []); }
+    if (chave() !== antes) desenharLeadsBase();
     desenharLeads();
   } catch (e) {
     if (meu !== ld.pedido) return;
     if ($("ldCorpo")) $("ldCorpo").innerHTML = `<div class="vazio">Não carregou: ${esc(e.message)}</div>`;
-  } finally { if (meu === ld.pedido) ld.carregando = false; }
+  } finally { if (meu === ld.pedido) { ld.carregando = false; if ($("ldAtualizar")) { $("ldAtualizar").disabled = false; $("ldAtualizar").textContent = "↻ Atualizar"; } } }
 }
 function ldSomar() {
   const d = ld.dados, ok = (o) => LD_ORDEM.includes(o) && (!LD_FILTRO_ORIG[ld.origem] || LD_FILTRO_ORIG[ld.origem].includes(o));
-  const t = { leads: 0, google: 0, meta: 0, metaMsg: 0, metaSite: 0, encerradas: 0, vendas: 0, perdas: 0, valor: 0, soma_ms: 0, n_tempo: 0, toques: 0, pessoas: 0, chamaram: 0, porOrig: {}, porLoja: {} };
+  const t = { leads: 0, google: 0, meta: 0, metaMsg: 0, metaSite: 0, encerradas: 0, vendas: 0, perdas: 0, valor: 0, soma_ms: 0, n_tempo: 0, toques: 0, pessoas: 0, chamaram: 0, porOrig: {}, porLoja: {}, porMarca: {} };
   for (const o of LD_ORDEM) t.porOrig[o] = { leads: 0, toques: 0, pessoas: 0, chamaram: 0, encerradas: 0, vendas: 0 };
   for (const r of d.totais || []) {
     if (!ok(r.origem)) continue;
@@ -3125,6 +3194,7 @@ function ldSomar() {
     t.encerradas += +r.encerradas || 0; t.vendas += +r.vendas || 0; t.perdas += +r.perdas || 0; t.valor += +r.valor || 0;
     t.soma_ms += +r.soma_ms || 0; t.n_tempo += +r.n_tempo || 0;
     const po = t.porOrig[r.origem]; po.leads += n; po.encerradas += +r.encerradas || 0; po.vendas += +r.vendas || 0;
+    if (r.marca) { const pm = (t.porMarca[r.marca] ||= { leads: 0, google: 0, meta: 0, encerradas: 0, vendas: 0 }); pm.leads += n; pm[r.origem === "google" ? "google" : "meta"] += n; pm.encerradas += +r.encerradas || 0; pm.vendas += +r.vendas || 0; }
   }
   for (const r of d.cliques || []) {
     if (!ok(r.origem)) continue;
@@ -3135,7 +3205,7 @@ function ldSomar() {
   }
   for (const r of d.por_loja || []) {
     if (!ok(r.origem)) continue;
-    const l = (t.porLoja[r.loja || "—"] ||= { leads: 0, google: 0, meta: 0, vendas: 0 });
+    const l = (t.porLoja[`${r.marca || ""}|${r.loja || "—"}`] ||= { nome: r.loja || "—", marca: r.marca, leads: 0, google: 0, meta: 0, vendas: 0 });
     l.leads += +r.n || 0; l.vendas += +r.vendas || 0;
     if (r.origem === "google") l.google += +r.n || 0; else l.meta += +r.n || 0;
   }
@@ -3205,8 +3275,8 @@ function ldComoLigou(i) {
 }
 function desenharLeads() {
   const d = ld.dados; if (!d || !$("ldCorpo")) return;
-  if (!d.ligado) { $("ldCorpo").innerHTML = `<div class="vazio">O rastreio de leads ainda não está ligado em <b>${esc(d.marca?.nome || "")}</b>. Hoje ele funciona na Toyota.</div>`; return; }
-  const t = ldSomar();
+  if (!d.ligado) { $("ldCorpo").innerHTML = `<div class="vazio">O rastreio de leads ainda não está ligado em <b>${esc(d.marca?.nome || "")}</b>.</div>`; return; }
+  const t = ldSomar(), todas = ldTodas();
   $("ldEm").textContent = `${dataBR(d.periodo.de)}${d.periodo.de !== d.periodo.ate ? ` a ${dataBR(d.periodo.ate)}` : ""}`;
   const tempoMedio = t.n_tempo ? ldTempo(Math.round(t.soma_ms / t.n_tempo / 60000)) : "—";
   const blocos = ldTopo(t, tempoMedio);
@@ -3218,24 +3288,26 @@ function desenharLeads() {
       <td class="n">${temClique ? ldPct(Math.min(p.chamaram, p.pessoas), p.pessoas) : "—"}</td>
       <td class="n">${fNum.format(p.encerradas)}</td><td class="n">${fNum.format(p.vendas)}</td></tr>`;
   }).join("");
-  const lojas = Object.entries(t.porLoja).sort((a, b) => b[1].leads - a[1].leads);
-  const tabLojas = lojas.length ? `<div class="ld-caixa"><h3>Por loja</h3><div class="ld-rolar"><table class="ld-tab"><thead><tr><th>Loja</th><th class="n">Leads</th><th class="n">Google</th><th class="n">Meta</th><th class="n">Vendas</th></tr></thead><tbody>${lojas.map(([l, v]) => `<tr><td>${esc(l)}</td><td class="n">${fNum.format(v.leads)}</td><td class="n">${fNum.format(v.google)}</td><td class="n">${fNum.format(v.meta)}</td><td class="n">${fNum.format(v.vendas)}</td></tr>`).join("")}</tbody></table></div></div>` : "";
-  const camps = d.por_campanha || [];
+  const LIM = 12, lojasTodas = Object.values(t.porLoja).sort((a, b) => b.leads - a.leads), lojas = todas && !ld.tudoLojas ? lojasTodas.slice(0, LIM) : lojasTodas;
+  const tabLojas = lojas.length ? `<div class="ld-caixa"><div class="ld-cab-caixa"><h3>Por loja</h3>${todas && lojasTodas.length > LIM ? `<button type="button" class="ld-mini" data-ld-tudo="tudoLojas">${ld.tudoLojas ? `Mostrar só ${LIM}` : `Mostrar todas (${lojasTodas.length})`}</button>` : ""}</div><div class="ld-rolar"><table class="ld-tab"><thead><tr><th>Loja</th><th class="n">Leads</th><th class="n">Google</th><th class="n">Meta</th><th class="n">Vendas</th></tr></thead><tbody>${lojas.map((v) => `<tr><td>${esc(v.nome)}${todas ? ` <span class="ld-de">· ${esc(ldMarca(v.marca).nome || "")}</span>` : ""}</td><td class="n">${fNum.format(v.leads)}</td><td class="n">${fNum.format(v.google)}</td><td class="n">${fNum.format(v.meta)}</td><td class="n">${fNum.format(v.vendas)}</td></tr>`).join("")}</tbody></table></div></div>` : "";
+  const pmarcas = todas ? d.marcas.map((id) => [ldMarca(id), t.porMarca[id] || { leads: 0, google: 0, meta: 0, encerradas: 0, vendas: 0 }]).sort((a, b) => b[1].leads - a[1].leads) : [];
+  const tabMarcas = todas ? `<div class="ld-caixa"><h3>Por marca</h3>${pmarcas.length ? `<div class="ld-rolar"><table class="ld-tab ld-tabm"><thead><tr><th>Marca</th><th class="n">Leads</th><th class="n">Google</th><th class="n">Meta</th><th class="n ld-enc">Encerradas</th><th class="n">Vendas</th></tr></thead><tbody>${pmarcas.map(([m, v]) => `<tr><td><button type="button" class="ld-marca" data-ld-marca="${esc(m.id)}" title="Ver só ${esc(m.nome)}">${quadroLogo(m)}<span>${esc(m.nome)}</span></button></td><td class="n"><b>${fNum.format(v.leads)}</b></td><td class="n">${fNum.format(v.google)}</td><td class="n">${fNum.format(v.meta)}</td><td class="n ld-enc">${fNum.format(v.encerradas)}</td><td class="n">${fNum.format(v.vendas)}</td></tr>`).join("")}</tbody></table></div>` : ""}${d.semRastreio.length ? `<p class="ld-sem">Ainda sem rastreio de leads: ${d.semRastreio.map(esc).join(", ")}.</p>` : ""}</div>` : "";
+  const campsTodas = d.por_campanha || [], camps = todas && !ld.tudoCamps ? campsTodas.slice(0, LIM) : campsTodas, ck = (c) => `${c.marca ? `${c.marca}|` : ""}${c.plataforma}|${c.campanha}`;
   const pctDe = (a, b) => (b ? `${fPct.format((100 * a) / b)}%` : "—");
   const tabCamps = `<div class="ld-caixa">
-      <div class="ld-cab-caixa"><h3>Por campanha</h3>${camps.length ? `<button type="button" class="ld-mini" id="ldAbrirTodas">${camps.every((c) => ld.abertas.has(c.plataforma + "|" + c.campanha)) ? "Fechar todas" : "Abrir todas"}</button>` : ""}</div>
+      <div class="ld-cab-caixa"><h3>Por campanha</h3>${camps.length ? `<button type="button" class="ld-mini" id="ldAbrirTodas">${camps.every((c) => ld.abertas.has(ck(c))) ? "Fechar todas" : "Abrir todas"}</button>` : ""}</div>
       ${camps.length ? `<div class="ld-camps">
         <div class="ld-cp-l ld-cp-cab"><span>Campanha · clique para ver os ${ld.origem === "google" ? "grupos" : ld.origem.startsWith("meta") ? "conjuntos" : "grupos e conjuntos"}</span><span class="n">Leads</span><span class="n">% do total</span><span class="n ld-enc">Encerradas</span><span class="n">Vendas</span></div>
         ${camps.map((c) => {
-          const k = c.plataforma + "|" + c.campanha, cor = c.plataforma === "google" ? LD_ORIG.google.cor : LD_ORIG.meta_msg.cor;
+          const k = ck(c), cor = c.plataforma === "google" ? LD_ORIG.google.cor : LD_ORIG.meta_msg.cor;
           const nomeG = c.plataforma === "google" ? ["grupo", "grupos"] : ["conjunto", "conjuntos"];
           return `<details class="ld-cp" data-k="${esc(k)}"${ld.abertas.has(k) ? " open" : ""}>
-            <summary class="ld-cp-l"><span class="ld-cp-nome"><span class="ld-seta" aria-hidden="true">▸</span><span class="ld-or" style="--c:${cor}"><i></i></span><span><b>${esc(c.campanha)}</b><small>${c.plataforma === "google" ? "Google Ads" : "Meta"} · ${c.grupos.length} ${c.grupos.length === 1 ? nomeG[0] : nomeG[1]}</small></span></span>
+            <summary class="ld-cp-l"><span class="ld-cp-nome"><span class="ld-seta" aria-hidden="true">▸</span><span class="ld-or" style="--c:${cor}"><i></i></span><span><b>${esc(c.campanha)}</b><small>${todas ? `${esc(ldMarca(c.marca).nome || "")} · ` : ""}${c.plataforma === "google" ? "Google Ads" : "Meta"} · ${c.grupos.length} ${c.grupos.length === 1 ? nomeG[0] : nomeG[1]}</small></span></span>
               <span class="n"><b>${fNum.format(c.n)}</b></span><span class="n">${pctDe(c.n, t.leads)}</span><span class="n ld-enc">${fNum.format(c.encerradas)}</span><span class="n">${fNum.format(c.vendas)}</span></summary>
             ${c.grupos.map((g) => `<div class="ld-cp-l ld-gr"><span class="ld-cp-nome">${esc(g.grupo)}<small>${pctDe(g.n, c.n)} da campanha</small></span><span class="n">${fNum.format(g.n)}</span><span class="n">${pctDe(g.n, t.leads)}</span><span class="n ld-enc">${fNum.format(g.encerradas)}</span><span class="n">${fNum.format(g.vendas)}</span></div>`).join("")}
           </details>`;
         }).join("")}
-      </div>` : `<div class="vazio">Nenhuma campanha com leads no período.</div>`}
+      </div>${todas && campsTodas.length > LIM ? `<div class="ld-mais"><button class="btn-sec" type="button" data-ld-tudo="tudoCamps">${ld.tudoCamps ? `Mostrar só as ${LIM} maiores` : `Mostrar todas as ${campsTodas.length} campanhas`}</button></div>` : ""}` : `<div class="vazio">Nenhuma campanha com leads no período.</div>`}
     </div>`;
   const lista = ld.itens.map((i) => {
     const c = LD_ORIG[i.origem] || LD_ORIG.sem;
@@ -3244,7 +3316,7 @@ function desenharLeads() {
       : `<small>Campanha não identificada</small>`;
     return `<div class="ld-lin">
       <div class="a-ent"><b class="num">${esc(ldData(i.entrada))}</b></div>
-      <div class="a-loj">${esc(i.loja || "—")}${i.intencao ? `<small>${esc(i.intencao)}</small>` : ""}</div>
+      <div class="a-loj">${todas ? `<span class="ld-mk"><i style="background:${esc(ldMarca(i.marca).cor || "#9AA4B2")}"></i>${esc(ldMarca(i.marca).nome || "")}</span>` : ""}${esc(i.loja || "—")}${i.intencao ? `<small>${esc(i.intencao)}</small>` : ""}</div>
       <div class="a-ori"><span class="ld-or" style="--c:${c.cor}"><i></i>${c.nome}</span>${ldComoLigou(i) ? `<small>${esc(ldComoLigou(i))}</small>` : ""}</div>
       <div class="a-cmp">${camp}</div>
       <div class="a-res">${ldResultado(i)}</div>
@@ -3253,22 +3325,25 @@ function desenharLeads() {
   }).join("");
   const falta = (d.total_itens || 0) - ld.itens.length;
   $("ldCorpo").innerHTML = `<div class="leads">
+    ${d.falhou?.length ? `<div class="ld-aviso"><b>${d.falhou.map(esc).join(", ")}</b> não carreg${d.falhou.length > 1 ? "aram" : "ou"} agora, então os totais abaixo estão sem ${d.falhou.length > 1 ? "essas marcas" : "essa marca"}. Clique em Atualizar para tentar de novo.</div>` : ""}
     ${blocos}
     <div class="ld-dupla">
-      <div class="ld-caixa"><h3>Por origem</h3><div class="ld-rolar"><table class="ld-tab"><thead><tr><th>Origem</th><th class="n">Leads</th><th class="n">Clicaram no WhatsApp</th><th class="n">Chamaram</th><th class="n">Encerradas</th><th class="n">Vendas</th></tr></thead><tbody>${linhasOrig}</tbody></table></div></div>
+      ${todas ? `<div class="ld-pilha">${tabMarcas}` : ""}<div class="ld-caixa"><h3>Por origem</h3><div class="ld-rolar"><table class="ld-tab"><thead><tr><th>Origem</th><th class="n">Leads</th><th class="n">Clicaram no WhatsApp</th><th class="n">Chamaram</th><th class="n">Encerradas</th><th class="n">Vendas</th></tr></thead><tbody>${linhasOrig}</tbody></table></div></div>${todas ? "</div>" : ""}
       ${tabLojas}
     </div>
     ${tabCamps}
     <div class="ld-caixa"><h3>Leads de tráfego pago (${fNum.format(d.total_itens || 0)})</h3>
-      ${ld.itens.length ? `<div class="ld-lista"><div class="ld-cab"><div>Entrada</div><div>Loja</div><div>Origem</div><div>Campanha</div><div>Resultado</div><div></div></div>${lista}</div>` : `<div class="vazio">Nenhum lead de tráfego pago com esses filtros no período.</div>`}
+      ${ld.itens.length ? `<div class="ld-lista"><div class="ld-cab"><div>Entrada</div><div>${todas ? "Marca e loja" : "Loja"}</div><div>Origem</div><div>Campanha</div><div>Resultado</div><div></div></div>${lista}</div>` : `<div class="vazio">Nenhum lead de tráfego pago com esses filtros no período.</div>`}
       ${falta > 0 ? `<div class="ld-mais"><span class="ld-sub">Mostrando ${fNum.format(ld.itens.length)} de ${fNum.format(d.total_itens || 0)}</span><button class="btn-sec" type="button" id="ldMais">Mostrar mais ${fNum.format(Math.min(falta, LD_POR_PAGINA))}</button></div>` : ""}
     </div>
-    <p class="ld-nota">Só leads de tráfego pago que chegaram na Duotalk: Google Ads (clique no WhatsApp do site com UTM do Google ou gclid), Meta · mensagem (anúncio que abre o WhatsApp, pelo ID do anúncio) e Meta · site (clique no WhatsApp do site com UTM do Meta, utm_medium=paid). Formulário do Meta ainda não entra. O clique do site é ligado à conversa pelo código no fim da mensagem ou, se o cliente apagou o código, pelo horário e pela loja. Sem nome e sem telefone: para ver a conversa, abra na Duotalk. Rastreio desde 17/12/2026 (Meta mensagem) e 22/12/2026 (site).</p>
+    <p class="ld-nota">Só leads de tráfego pago que chegaram na Duotalk: Google Ads (clique no WhatsApp do site com UTM do Google ou gclid), Meta · mensagem (anúncio que abre o WhatsApp, pelo ID do anúncio) e Meta · site (clique no WhatsApp do site com UTM do Meta, utm_medium=paid). Formulário do Meta ainda não entra. O clique do site é ligado à conversa pelo código no fim da mensagem ou, se o cliente apagou o código, pelo horário e pela loja. Sem nome e sem telefone: para ver a conversa, abra na Duotalk. ${todas ? "Cada marca conta a partir do dia em que o rastreio dela foi ligado (a primeira foi a Toyota, em 17/12/2026)." : "Rastreio desde 17/12/2026 (Meta mensagem) e 22/12/2026 (site)."}</p>
   </div>`;
 }
 $("leads").addEventListener("click", (e) => {
   const o = e.target.closest("[data-ld-origem]");
   if (o) { ld.origem = o.dataset.ldOrigem; desenharLeadsBase(); desenharLeads(); carregarLeads(true); }
+  else if (e.target.closest("[data-ld-marca]")) ldFiltrarMarca(e.target.closest("[data-ld-marca]").dataset.ldMarca);
+  else if (e.target.closest("[data-ld-tudo]")) { const k = e.target.closest("[data-ld-tudo]").dataset.ldTudo; ld[k] = !ld[k]; desenharLeads(); }
   else if (e.target.closest("#ldMais")) carregarLeads(false);
   else if (e.target.closest("#ldAbrirTodas")) {
     const todas = [...document.querySelectorAll("#leads details.ld-cp")], abrir = !todas.every((x) => x.open);
@@ -3280,6 +3355,7 @@ $("leads").addEventListener("click", (e) => {
 $("leads").addEventListener("change", (e) => {
   if (e.target.id === "ldPer") { const [a, b] = ldIntervalo(); ld.per = e.target.value; if (ld.per === "datas") { ld.de = a; ld.ate = b; } desenharLeadsBase(); desenharLeads(); carregarLeads(true); }
   else if (e.target.id === "ldDe" || e.target.id === "ldAte") { ld.de = $("ldDe").value; ld.ate = $("ldAte").value; if (ld.de && ld.ate && ld.de <= ld.ate) carregarLeads(true); }
+  else if (e.target.id === "ldMarca") ldFiltrarMarca(e.target.value);
   else if (e.target.id === "ldLoja") { ld.loja = e.target.value; carregarLeads(true); }
 });
 $("leads").addEventListener("toggle", (e) => {
@@ -3298,6 +3374,7 @@ async function iniciar() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (h === "marcas") return irMarcas();
   if (h === "diretoria") return irDiretoria();
+  if (h === "leads") return irLeads();
   if (h.startsWith("diretoria?")) return irDiretoriaHash(h);
   if (h.startsWith("cobranca?")) return irCobrancaHash(h);
   if (h.startsWith("marca/")) { const [, id, p] = h.split("/"); return abrirMarca(id, p); }
