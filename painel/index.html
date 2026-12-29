@@ -564,13 +564,13 @@
   .link-sec { border: 0; background: none; padding: 0; color: var(--acento); font: inherit; font-weight: 700; cursor: pointer; justify-self: start; }
 
   /* ===== Menu lateral (Visão geral e Clientes) ===== */
-  #app:not([hidden]) { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100dvh; }
+  #app:not([hidden]) { display: grid; grid-template-columns: 222px minmax(0, 1fr); min-height: 100dvh; }
   .principal { min-width: 0; }
   .lateral { position: sticky; top: 0; height: 100dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; padding: 20px 14px 16px; background: var(--sup); border-right: 1px solid var(--linha); border-top: 3px solid var(--acento); }
   .lat-topo { display: grid; gap: 10px; padding: 0 8px; }
   .lat-logo { height: 46px; width: auto; justify-self: start; }
   .lat-sub { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--cinza); }
-  .lat-nav { display: grid; gap: 4px; align-content: start; flex: 1; }
+  .lat-nav { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; align-content: start; flex: 1; }
   .lat-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--texto); font-weight: 600; cursor: pointer; text-align: left; }
   .lat-item svg { flex: none; width: 18px; height: 18px; color: var(--cinza); }
   .lat-item:hover { background: var(--sup2); }
@@ -581,9 +581,9 @@
   .lat-seta { flex: none; width: 7px; height: 7px; border-right: 2px solid var(--cinza); border-bottom: 2px solid var(--cinza); transform: rotate(45deg); margin: -4px 4px 0 6px; transition: transform .15s; }
   .lat-item[aria-expanded="false"] .lat-seta { transform: rotate(-45deg); margin-top: 0; }
   .lat-clientes { display: grid; gap: 6px; padding: 6px 0; }
-  .lat-lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; padding: 2px 3px 4px; }
-  .lat-lg { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); height: 48px; padding: 4px; border: 0; border-radius: 13px; background: transparent; cursor: pointer; transition: transform .12s; }
-  .lat-lg .m-logo, .lat-lg .m-sigla { width: 100%; height: 100%; min-width: 0; min-height: 0; padding: 6px 7px; border-radius: 9px; overflow: hidden; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+  .lat-lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 4px 4px 6px; } /* a altura do logo se ajusta à tela para o menu caber sem rolar (--lin = linhas de logos) */
+  .lat-lg { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); height: clamp(46px, calc((100dvh - 428px) / var(--lin, 7) - 12px), 64px); padding: 4px; border: 0; border-radius: 13px; background: transparent; cursor: pointer; transition: transform .12s; }
+  .lat-lg .m-logo, .lat-lg .m-sigla { width: 100%; height: 100%; min-width: 0; min-height: 0; padding: 7px 12px; border-radius: 10px; overflow: hidden; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
   .lat-lg .m-logo img { width: 100%; height: 100%; min-height: 0; } .lat-lg .m-sigla { padding: 0; font-size: 15px; }
   .lat-lg:hover { transform: translateY(-1px); } .lat-lg:hover .m-logo { filter: brightness(1.08); }
   .lat-lg.tem { box-shadow: 0 0 0 2px var(--ruim); }
@@ -596,6 +596,15 @@
   .lat-dica { position: fixed; z-index: 46; max-width: 340px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--linha); background: var(--sup); box-shadow: 0 10px 28px rgba(16,24,40,.18); font-size: 13.5px; line-height: 1.4; pointer-events: none; }
   .lat-dica[hidden] { display: none; }
   .lat-dica b { display: block; } .lat-dica span { display: flex; gap: 8px; margin-top: 5px; } .lat-dica i { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: #F5A623; } .lat-dica i.er { background: var(--ruim); } .lat-dica small { display: block; margin-top: 5px; color: var(--cinza); }
+  @media (min-width: 901px) {
+    .lateral { padding-left: 11px; padding-right: 11px; }
+    .lat-item { padding: 0 9px; gap: 8px; font-size: 14.5px; white-space: nowrap; } .lat-item svg { width: 17px; height: 17px; }
+    .lat-item .lat-badge { min-width: 18px; padding: 0 5px; font-size: 11px; }
+  }
+  @media (max-height: 840px) {
+    .lateral { gap: 12px; padding-top: 14px; padding-bottom: 10px; } .lat-logo { height: 38px; }
+    .lat-lista { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .lat-lg { height: 42px; padding: 3px; } .lat-lg .m-logo { padding: 5px 7px; }
+  }
   .lat-vazio { margin: 4px 10px; font-size: 13px; color: var(--cinza); }
   .lat-gerenciar { justify-self: start; margin-top: 4px; padding: 6px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--cinza); font-size: 13px; font-weight: 600; cursor: pointer; }
   .lat-gerenciar:hover, .lat-gerenciar[aria-current="page"] { color: var(--acento); background: var(--acento-suave); }
@@ -1537,7 +1546,7 @@ function desenharLateral() {
   if ($("latDirN")) { $("latDirN").hidden = !nDir; $("latDirN").textContent = nDir; $("latDirN").title = `${nDir} divergência${nDir === 1 ? "" : "s"} com a diretoria`; }
   if (!$("latLista")) return;
   // Um logo por marca: contorno vermelho e número quando há notificação; as fora do painel ficam em Gerenciar marcas
-  const lista = ativas(); $("latCont").textContent = lista.length || "";
+  const lista = ativas(); $("latCont").textContent = lista.length || ""; $("latLista").style.setProperty("--lin", Math.max(1, Math.ceil(lista.length / 2)));
   const html = lista.length ? lista.map((m) => {
     const n = pendencias(m).length, eh = tela === "marca" && atual?.id === m.id;
     return `<button type="button" class="lat-lg${n ? " tem" : ""}${eh ? " atual" : ""}" data-cli="${esc(m.id)}" style="--cor:${esc(m.cor || "#4C5155")}" aria-label="${esc(m.nome)}${n ? `, ${n} notificaç${n > 1 ? "ões" : "ão"}` : ""}"${eh ? ' aria-current="page"' : ""}>${quadroLogo(m)}${n ? `<span class="lat-badge er">${n}</span>` : ""}</button>`;
