@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" type="image/png" href="../assets/favicon.png">
 <link rel="apple-touch-icon" href="../assets/favicon.png">
-<title>Painel de Performance · Maggi</title>
+<title>Painel de Mídias Pagas · Maggi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -882,7 +882,7 @@
 <div id="login" class="login" hidden>
   <form id="formLogin" class="login-caixa">
     <img class="login-logo" src="logo.png" alt="Empresas Maggi" onerror="this.remove()">
-    <h1 class="nomePainel">Painel de Performance</h1>
+    <h1 class="nomePainel">Painel de Mídias Pagas</h1>
     <p>Resultados de Google Ads e Meta Ads das marcas que a gente cuida.</p>
     <label class="rot">Senha<input id="senha" class="campo" type="password" autocomplete="current-password" required autofocus></label>
     <button class="btn" type="submit" id="entrar">Entrar</button>
@@ -893,7 +893,7 @@
 <div id="app" hidden>
   <!-- Menu lateral: Visão geral e Clientes (no celular abre pelo ☰) -->
   <aside class="lateral" id="lateral" aria-label="Menu">
-    <div class="lat-topo"><img class="lat-logo" src="logo.png" alt="Empresas Maggi" onerror="this.remove()"><span class="lat-sub nomePainel">Painel de Performance</span></div>
+    <div class="lat-topo"><img class="lat-logo" src="logo.png" alt="Empresas Maggi" onerror="this.remove()"><span class="lat-sub nomePainel">Painel de Mídias Pagas</span></div>
     <nav class="lat-nav" aria-label="Menu principal">
       <button type="button" class="lat-item" data-ir="inicio" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="lat-rot">Visão geral</span></button>
       <button type="button" class="lat-item" data-ir="comparativo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V10"/><path d="M12 20V4"/><path d="M19 20v-7"/></svg><span class="lat-rot">Comparativo</span></button>
@@ -1014,7 +1014,7 @@
 const CONFIG = {
   api: "https://maggi-painel.adm-maggi.workers.dev", // worker do painel no Cloudflare da Maggi
   apiLeads: "https://maggi-whats-rastreio.adm-maggi.workers.dev", // aba Leads: conversas da Duotalk (pede o login do painel)
-  nome: "Painel de Performance",                      // nome que aparece no login e no topo
+  nome: "Painel de Mídias Pagas",                      // nome que aparece no login e no topo
   // Workers dos dashes: saldo, verba do mês e pendências de cada marca (rota /gestao/resumo)
   dashes: {
     google: "https://maggi-dash-google.adm-maggi.workers.dev",
