@@ -361,6 +361,7 @@
   .fbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 18px; }
   .fbar .rot { flex: 0 1 190px; }
   .fbar .rot.busca { flex: 1 1 220px; }
+  @media (min-width: 1200px) and (max-width: 1560px) { .fbar:has(#fComp) .rot { flex: 0 1 136px; min-width: 0; } .fbar:has(#fComp) .rot.busca { flex: 1 1 150px; } }
   .fbar .acoes { display: flex; gap: 8px; align-items: center; margin-left: auto; }
   .atualizado { color: var(--cinza); font-size: 13px; }
 
@@ -852,6 +853,12 @@
             <option value="mesant">Mês passado</option>
           </select>
         </label>
+        <label class="rot">Comparar com
+          <select id="fComp" class="campo">
+            <option value="ant" selected>Mês anterior</option>
+            <option value="ano">Ano anterior</option>
+          </select>
+        </label>
         <label class="rot">Plataforma
           <select id="fPlat" class="campo">
             <option value="todas">Todas</option>
@@ -996,6 +1003,15 @@ const PERIODOS = {
   mes: { rot: "neste mês", desc: "Do dia 1 até hoje, comparado com os mesmos dias do mês passado." },
   mesant: { rot: "no mês passado", desc: "Mês passado inteiro, comparado com o mês retrasado inteiro." },
 };
+// Comparar com (29/12): "ant" = como sempre foi (nome conforme o período) · "ano" = mesmas datas do ano passado
+const COMP_ANT = { 0: "Ontem", 1: "Média de 7 dias", 7: "7 dias anteriores", 15: "15 dias anteriores", 30: "30 dias anteriores", mes: "Mês anterior", mesant: "Mês retrasado" };
+const umAnoAntes = (iso) => { const [y, m, d] = iso.split("-").map(Number), fim = (a) => new Date(Date.UTC(a, m, 0)).getUTCDate(); return `${y - 1}-${iso.slice(5, 7)}-${String(d === fim(y) ? fim(y - 1) : Math.min(d, fim(y - 1))).padStart(2, "0")}`; };
+const janelaAno = (n) => janelas(n).atual.map(umAnoAntes);
+function descPeriodo(n) {
+  if (comparar !== "ano") return PERIODOS[n].desc;
+  const [a, b] = janelaAno(n), br = (d) => d.split("-").reverse().join("/");
+  return `${PERIODOS[n].desc.split(", comparad")[0]}, comparado com ${a === b ? `o mesmo dia do ano passado${n === 0 ? " inteiro" : ""}, ${br(a)}` : `as mesmas datas do ano passado, ${br(a)} a ${br(b)}`}.`;
+}
 function janelas(n) {
   const hoje = hojeISO(), ontem = somaDias(hoje, -1);
   if (n === "mes") { const m1 = mesAntes(hoje), dia = Math.min(+hoje.slice(8), +ultimoDia(`${m1}-01`).slice(8)); return { atual: [`${hoje.slice(0, 7)}-01`, hoje], base: [`${m1}-01`, `${m1}-${String(dia).padStart(2, "0")}`], div: 1 }; }
@@ -1009,6 +1025,7 @@ function janelas(n) {
 // A Visão geral abre sempre em "Este mês" (23/12)
 let marcas = [], platsLigadas = [], periodo = "mes", filtroPlat = "todas", busca = "";
 const cache = {}; // periodo -> { "marca:plat": resultado }
+let comparar = "ant"; const cacheAno = {}; // "marca:plat|de|ate" -> { media } | { erro } (período fechado: não precisa reler)
 let fresco = false, ultimaBusca = 0;
 const ativas = () => marcas.filter((m) => m.ativa);
 const platsDe = (m) => PLATS.filter((p) => m[p]);
@@ -1056,7 +1073,35 @@ async function buscar(m, p, n) {
     return { ok: false, erro: String(e.message || e), status: ["er", "Não carregou"] };
   }
 }
+// Números do ano passado, só quando a comparação está ligada. O status da marca continua pela comparação de sempre.
+const chaveAno = (m, p, n = periodo) => `${m.id}:${p}|${janelaAno(n).join("|")}`;
+async function carregarAno(n = periodo) {
+  if (comparar !== "ano") return;
+  const [de, ate] = janelaAno(n);
+  await Promise.all(ativas().flatMap((m) => platsDe(m).map(async (p) => {
+    const k = chaveAno(m, p, n); if (cacheAno[k] && !cacheAno[k].erro) return;
+    cacheAno[k] = { lendo: true };
+    try {
+      const j = await emFila(() => api(`/dados?${new URLSearchParams({ marca: m.id, plat: p, de, ate })}`));
+      if (j.erros?.diario) throw new Error(j.erros.diario);
+      const s = (c) => (j.diario || []).reduce((t, l) => t + (+l[c] || 0), 0), invest = s("spend"), conv = s("conversions");
+      cacheAno[k] = { media: p === "organico" ? { alcance: s("reach"), inter: s("total_interactions") } : { invest, conv, cpa: conv && invest ? invest / conv : null } };
+    } catch (e) { cacheAno[k] = { erro: String(e.message || e) }; }
+    if (n === periodo && comparar === "ano") desenharInicio();
+  })));
+}
+// Variação do card: contra a comparação de sempre ou contra o ano passado
+function varCard(m, p, campo, atual, padrao, bom, fmt) {
+  if (comparar !== "ano") return variacao(atual, padrao, bom);
+  const r = cacheAno[chaveAno(m, p)];
+  if (!r || r.lendo) return `<span class="var">buscando…</span>`;
+  if (r.erro) return `<span class="var" title="${esc(r.erro)}">não carregou</span>`;
+  const v = r.media[campo], inv = r.media.invest;
+  if (!v) return inv ? `<span class="var" title="Nestas datas do ano passado a conta investiu ${esc(fBRL.format(inv))}, mas não tem conversões registradas (a medição pode não existir ainda)">sem registro</span>` : `<span class="var" title="Sem números nas mesmas datas do ano passado">sem ano anterior</span>`;
+  return (variacao(atual, v, bom) || `<span class="var">—</span>`).replace('<span class="var', `<span title="Ano anterior: ${esc(fmt.format(v))}" class="var`);
+}
 async function carregarPeriodo(n) {
+  carregarAno(n);
   const c = (cache[n] = cache[n] || {});
   desenharInicio();
   await Promise.all(ativas().flatMap((m) => platsDe(m).map(async (p) => {
@@ -1076,7 +1121,8 @@ async function atualizarTudo() {
   try { await Promise.all([carregarPeriodo(periodo), carregarGestao(true)]); } finally { fresco = false; b.disabled = false; b.textContent = "↻ Atualizar"; }
 }
 $("atualizar").addEventListener("click", atualizarTudo);
-$("fPeriodo").addEventListener("change", (e) => { periodo = isNaN(+e.target.value) ? e.target.value : +e.target.value; carregarPeriodo(periodo); });
+$("fPeriodo").addEventListener("change", (e) => { periodo = isNaN(+e.target.value) ? e.target.value : +e.target.value; $("fComp").options[0].textContent = COMP_ANT[periodo]; carregarPeriodo(periodo); });
+$("fComp").addEventListener("change", (e) => { comparar = e.target.value; carregarAno(); desenharInicio(); });
 $("fPlat").addEventListener("change", (e) => { filtroPlat = e.target.value; desenharInicio(); });
 let buscaT = 0; // redesenha os cards só quando a pessoa para de digitar (antes, a cada letra: digitação pesada)
 $("fBusca").addEventListener("input", (e) => { busca = e.target.value.trim().toLowerCase(); clearTimeout(buscaT); buscaT = setTimeout(desenharInicio, 150); });
@@ -1112,14 +1158,14 @@ function linhaPlat(m, p) {
   if (!r.ok) return `<div class="plat" data-abre-plat="${p}">${cab}<div class="carregando" title="${esc(r.erro)}">${esc(r.erro).slice(0, 120)}</div>${p === "organico" ? "" : blocoGestao(m, p)}</div>`;
   const a = r.atual, md = r.media;
   if (r.organico) return `<div class="plat" data-abre-plat="${p}">${cab}<div class="p-nums num">
-      <div><span>Alcance</span><b>${fNum.format(a.alcance)}</b>${variacao(a.alcance, md.alcance, true)}</div>
-      <div><span>Interações</span><b>${fNum.format(a.inter)}</b>${variacao(a.inter, md.inter, true)}</div>
+      <div><span>Alcance</span><b>${fNum.format(a.alcance)}</b>${varCard(m, p, "alcance", a.alcance, md.alcance, true, fNum)}</div>
+      <div><span>Interações</span><b>${fNum.format(a.inter)}</b>${varCard(m, p, "inter", a.inter, md.inter, true, fNum)}</div>
       <div><span>Seguidores</span><b>${a.seg >= 0 ? "+" : ""}${fNum.format(a.seg)}</b></div></div></div>`;
   const conv = esc(m.conversao || "conversões");
   return `<div class="plat" data-abre-plat="${p}">${cab}<div class="p-nums num">
-      <div><span>Investimento</span><b>${fBRL.format(a.invest)}</b>${variacao(a.invest, md.invest, null)}</div>
-      <div><span>${conv[0].toUpperCase() + conv.slice(1)}</span><b>${fNum.format(a.conv)}</b>${variacao(a.conv, md.conv, true)}</div>
-      <div><span>Custo por ${esc(singular(m.conversao))}</span><b>${a.cpa ? fBRL.format(a.cpa) : "—"}</b>${variacao(a.cpa, md.cpa, false)}</div></div>${blocoGestao(m, p)}</div>`;
+      <div><span>Investimento</span><b>${fBRL.format(a.invest)}</b>${varCard(m, p, "invest", a.invest, md.invest, null, fBRL)}</div>
+      <div><span>${conv[0].toUpperCase() + conv.slice(1)}</span><b>${fNum.format(a.conv)}</b>${varCard(m, p, "conv", a.conv, md.conv, true, fNum)}</div>
+      <div><span>Custo por ${esc(singular(m.conversao))}</span><b>${a.cpa ? fBRL.format(a.cpa) : "—"}</b>${varCard(m, p, "cpa", a.cpa, md.cpa, false, fBRL)}</div></div>${blocoGestao(m, p)}</div>`;
 }
 function singular(c) { const s = String(c || "conversão").trim().toLowerCase(); return { "conversões": "conversão", leads: "lead", contatos: "contato", vendas: "venda", agendamentos: "agendamento", "visitas": "visita" }[s] || s.replace(/s$/, ""); }
 // Cor clara (ex.: amarelo da Renault): letra escura na sigla
@@ -1178,7 +1224,7 @@ function desenharInicio() {
     <div class="bloco"><span>Conversões ${rot}</span><b class="num">${fNum.format(conv)}</b><small>soma das marcas</small></div>
     <div class="bloco"><span>Custo por conversão</span><b class="num">${conv ? fBRL.format(inv / conv) : "—"}</b><small>média geral</small></div>
     <div class="bloco${alerta ? " atencao" : ""}"><span>Pedem atenção</span><b class="num">${alerta}</b><small>${lista.length} marca${lista.length === 1 ? "" : "s"} no painel${alerta ? "" : " · tudo em dia"}</small></div>`;
-  $("notaPeriodo").textContent = `${PERIODOS[periodo].desc} (${dataBR(jan.atual[0])}${jan.atual[0] !== jan.atual[1] ? ` a ${dataBR(jan.atual[1])}` : ""})${faltam ? ` · buscando ${faltam} dash${faltam > 1 ? "es" : ""}…` : ""}`;
+  $("notaPeriodo").textContent = `${descPeriodo(periodo)} (${dataBR(jan.atual[0])}${jan.atual[0] !== jan.atual[1] ? ` a ${dataBR(jan.atual[1])}` : ""})${faltam ? ` · buscando ${faltam} dash${faltam > 1 ? "es" : ""}…` : ""}`;
   desenharSitesGeral();
   if (!marcas.length) { $("grade").innerHTML = `<div class="vazio">Nenhuma marca cadastrada ainda. Vá em <b>Marcas</b> e clique em <b>+ Nova marca</b>.</div>`; return; }
   if (!lista.length) { $("grade").innerHTML = `<div class="vazio">Nenhuma marca com esse filtro.</div>`; return; }
@@ -2530,7 +2576,7 @@ window.addEventListener("message", (e) => {
 let RENOVANDO = false;
 async function renovarInicio() {
   if (RENOVANDO || document.hidden || $("app").hidden || tela !== "inicio" || $("atualizar").disabled || Date.now() - ultimaBusca < 15 * 60e3) return;
-  RENOVANDO = true; const n = periodo, c = (cache[n] = cache[n] || {});
+  RENOVANDO = true; const n = periodo, c = (cache[n] = cache[n] || {}); carregarAno(n);
   try {
     await Promise.all([carregarGestao(), ...ativas().flatMap((m) => platsDe(m).map(async (p) => { const r = await buscar(m, p, n); if (r.ok) c[`${m.id}:${p}`] = r; }))]);
     if (n === periodo) await carregarPeriodo(n);
@@ -3034,6 +3080,7 @@ $("formMarca").addEventListener("submit", async (e) => {
     const j = await api("/marcas", { method: "POST", body: JSON.stringify({ marca: m }) });
     marcas = j.marcas;
     for (const k of Object.keys(cache)) for (const c of Object.keys(cache[k])) if (c.startsWith(`${j.marca.id}:`)) delete cache[k][c];
+    for (const k of Object.keys(cacheAno)) if (k.startsWith(`${j.marca.id}:`)) delete cacheAno[k];
     const cob = COB_VOLTA; fecharForm(); desenharMarcas(); aviso(`${j.marca.nome} salva ✓`);
     if (cob && j.marca[cob.p]) abrirCobranca(j.marca[cob.p].codigo, cob.p, cob.mes, cob.valor, cob.falta); // veio do pop-up de cobrança: volta para ele
     for (const p of ["meta", "google"]) { delete GEST[`${j.marca.id}:${p}`]; if (j.marca[p]) buscarGestao(j.marca, p); }
