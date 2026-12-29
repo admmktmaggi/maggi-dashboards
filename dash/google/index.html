@@ -88,15 +88,15 @@
   .chip[aria-pressed="true"] { background: var(--ouro); border-color: var(--ouro); color: var(--noite); font-weight: 600; }
   .comparar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 12px; font-size: 12px; color: var(--cinza); }
   .alternar { display: inline-flex; padding: 3px; border: 1px solid var(--linha); background: var(--grafite); border-radius: 999px; }
-  .alternar button { border: 0; background: none; color: var(--cinza); padding: 5px 12px; border-radius: 999px; cursor: pointer; font-size: 12px; font-weight: 500; }
+  .alternar button { border: 0; background: none; color: var(--cinza); padding: 5px 10px; border-radius: 999px; cursor: pointer; font-size: 12px; font-weight: 500; }
   .alternar button:hover { color: var(--branco); }
   .alternar button[aria-pressed="true"] { background: var(--grafite-2); color: var(--ouro-claro); box-shadow: inset 0 0 0 1px rgba(25,120,235,.45); }
   .comparar .datas-comp { font-weight: 300; }
   /* Período e comparação numa linha só, embaixo do Olá (no celular, quebra) */
   .saudacao > .periodo-bloco { flex: 1 1 100%; min-width: 0; }
-  .periodo-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
+  .periodo-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 10px; }
   .periodo-linha .periodos { flex: 0 1 auto; min-width: 0; }
-  .periodo-linha .comparar { margin-top: 0; flex: 0 0 auto; flex-wrap: nowrap; white-space: nowrap; }
+  .periodo-linha .comparar { margin-top: 0; gap: 6px; flex: 0 0 auto; flex-wrap: nowrap; white-space: nowrap; }
   .periodo-bloco .personalizado { justify-content: flex-start; }
   @media (max-width: 760px) { .periodo-linha .comparar { flex: 1 1 auto; flex-wrap: wrap; white-space: normal; } }
   .personalizado { display: none; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; justify-content: flex-end; }
@@ -771,6 +771,7 @@
         <div class="alternar" role="group" aria-label="Comparar com">
           <button type="button" data-c="mes" aria-pressed="true">Mês anterior</button>
           <button type="button" data-c="periodo" aria-pressed="false">Período anterior</button>
+          <button type="button" data-c="ano" aria-pressed="false">Ano anterior</button>
         </div>
         <span class="datas-comp" id="datasComp"></span>
       </div>
@@ -1092,7 +1093,7 @@ const GLOSSARIO = [
   ["Anúncio", "O texto que aparece no Google. Cada anúncio tem vários títulos e descrições, e o próprio Google escolhe a melhor combinação para cada pesquisa. Os números de contatos, cliques e impressões são do anúncio como um todo. Cada texto recebe uma nota do Google: Melhor, Boa, Baixa, Aprendendo (ainda coletando dados) ou Pendente."],
   ["Palavra-chave", "O termo que usamos para o anúncio aparecer quando alguém pesquisa algo parecido no Google."],
   ["Evolução dia a dia", "Gráfico com até 4 indicadores ao mesmo tempo. Cada linha tem sua própria escala, então o gráfico mostra a tendência de cada um (subiu, caiu); os valores exatos aparecem ao passar o mouse. As faixas mais claras marcam os fins de semana."],
-  ["Comparação (mês anterior ou período anterior)", "Mês anterior compara com as mesmas datas do mês passado (ex.: 1 a 7 de outubro com 1 a 7 de setembro). Período anterior compara com os dias logo antes (ex.: 1 a 7 de outubro com 24 a 30 de setembro). Embaixo de cada número aparece a variação em %, a diferença real entre parênteses e quanto foi no período comparado. Verde é melhora, vermelho é piora."],
+  ["Comparação (mês, período ou ano anterior)", "Mês anterior compara com as mesmas datas do mês passado (ex.: 1 a 7 de outubro com 1 a 7 de setembro). Período anterior compara com os dias logo antes (ex.: 1 a 7 de outubro com 24 a 30 de setembro). Ano anterior compara com as mesmas datas do ano passado, bom para meses que têm um movimento próprio (ex.: janeiro com janeiro). Embaixo de cada número aparece a variação em %, a diferença real entre parênteses e quanto foi no período comparado. Verde é melhora, vermelho é piora."],
 ];
 
 /* ---------- Formatação ---------- */
@@ -1125,6 +1126,12 @@ function umMesAntes(iso) {
   const ultimoAnt = new Date(Date.UTC(y, m - 1, 0)).getUTCDate();
   const dia = d === ultimoDoMes ? ultimoAnt : Math.min(d, ultimoAnt);
   return paraISO(new Date(Date.UTC(y, m - 2, dia)));
+}
+
+// Mesma data no ano anterior; o fim de fevereiro acompanha o ano (28 ou 29)
+function umAnoAntes(iso) {
+  const [y, m, d] = iso.split("-").map(Number), fim = new Date(Date.UTC(y, m, 0)).getUTCDate(), fimAnt = new Date(Date.UTC(y - 1, m, 0)).getUTCDate();
+  return paraISO(new Date(Date.UTC(y - 1, m - 1, d === fim ? fimAnt : Math.min(d, fimAnt))));
 }
 
 function calcularPeriodo(tipo, de, ate, comparar = "mes") {
@@ -1161,7 +1168,9 @@ function calcularPeriodo(tipo, de, ate, comparar = "mes") {
   let anterior;
   const nDias = diasEntre(atual.de, atual.ate);
   const mesCheio = atual.de.endsWith("-01") && somaDias(atual.ate, 1).endsWith("-01");
-  if (comparar === "mes" && mesCheio) {
+  if (comparar === "ano") {
+    anterior = { de: umAnoAntes(atual.de), ate: umAnoAntes(atual.ate) }; // mesmas datas do ano passado (29/12)
+  } else if (comparar === "mes" && mesCheio) {
     anterior = { de: umMesAntes(atual.de), ate: umMesAntes(atual.ate) }; // mês inteiro -> mês anterior inteiro
   } else if (comparar === "mes") {
     const ini = umMesAntes(atual.de);                                   // mesma data de início, mesmo número de dias
@@ -1171,11 +1180,18 @@ function calcularPeriodo(tipo, de, ate, comparar = "mes") {
     anterior = { de: somaDias(atual.de, -n), ate: somaDias(atual.de, -1) };
   }
   const mesmoMes = anterior.de.slice(0, 7) === anterior.ate.slice(0, 7);
-  const textoComp = anterior.de === anterior.ate ? dataCurta(anterior.de)
+  const textoComp = comparar === "ano" ? textoAno(anterior) : anterior.de === anterior.ate ? dataCurta(anterior.de)
     : mesmoMes ? `${paraData(anterior.de).getUTCDate()} a ${dataCurta(anterior.ate)}`
     : `${dataCurta(anterior.de)} a ${dataCurta(anterior.ate)}`;
-  const nomeComp = comparar === "mes" ? "mês anterior" : "período anterior";
+  const nomeComp = comparar === "mes" ? "mês anterior" : comparar === "ano" ? "ano anterior" : "período anterior";
   return { atual, anterior, rotulo, nomeCurto, textoComp, nomeComp };
+}
+
+// "1 a 29 de dez/25": no ano anterior a data sempre leva o ano
+function textoAno({ de, ate }) {
+  const c = (iso) => `${dataCurta(iso)}/${iso.slice(2, 4)}`;
+  if (de === ate) return c(de);
+  return de.slice(0, 7) === ate.slice(0, 7) ? `${paraData(de).getUTCDate()} a ${c(ate)}` : `${de.slice(0, 4) === ate.slice(0, 4) ? dataCurta(de) : c(de)} a ${c(ate)}`;
 }
 
 /* ---------- Dados ---------- */
@@ -1283,7 +1299,8 @@ function agrupar(linhas, chave, extra = () => ({})) {
 /* ---------- Render ---------- */
 let graficos = {};
 let estado = { tipo: "este_mes" };
-let comparar = "mes"; // "mes" = mesmas datas do mês anterior · "periodo" = dias logo antes
+let comparar = "mes"; // "mes" = mesmas datas do mês anterior · "periodo" = dias logo antes · "ano" = mesmas datas do ano passado
+let COMP_FALHOU = false;
 let nomeComp = "mês anterior";
 
 // fmt: como mostrar o número (dinheiro, quantidade, %). dif: como mostrar a diferença.
@@ -1302,6 +1319,10 @@ function variacao(el, atual, anterior, menorEhMelhor = false, temComparacao = tr
     return;
   }
   const antes = `<span class="antes">${nomeComp[0].toUpperCase() + nomeComp.slice(1)}: <b>${fmt.v(anterior)}</b></span>`;
+  if (anterior === 0 && atual > 0 && comparar === "ano") { // em 2025 muita conta não media leads: não é crescimento
+    el.classList.add("neutro"); el.innerHTML = `<small>sem registro no ${nomeComp}</small>`;
+    return;
+  }
   if (anterior === 0) {
     el.classList.add(atual > 0 && !menorEhMelhor ? "bom" : "neutro");
     el.innerHTML = `<span class="linha-pct">${atual > 0 ? `▲ <span class="dif">+${fmt.d(atual)}</span>` : "="} <small>vs. ${nomeComp}</small></span>${antes}`;
@@ -1517,7 +1538,10 @@ function render(dados, anteriorDados, per) {
 
   // Avisos
   const avisos = [];
-  if (!comp && t.temDados) avisos.push(`Ainda não há dados do ${nomeComp} (${$("datasComp").textContent.slice(1, -1)}) para comparar. As comparações aparecem assim que houver histórico suficiente.`);
+  if (comp && comparar === "ano" && a.invest > 0 && !a.conv && t.conv) avisos.push(`Nestas datas do ano passado a conta investiu ${fBRL.format(a.invest)}, mas não tem ${nomeConv} registrados (a medição pode não existir ainda). Compare por investimento, cliques e impressões.`);
+  if (!comp && t.temDados && COMP_FALHOU) avisos.push(`Não consegui ler agora os números do ${nomeComp} para comparar. Tente atualizar em alguns minutos.`);
+  else if (!comp && t.temDados && comparar === "ano") avisos.push(`Esta conta não tem números neste mesmo período do ano passado (${$("datasComp").textContent.slice(1, -1)}), por isso não dá para comparar com o ano anterior.`);
+  else if (!comp && t.temDados) avisos.push(`Ainda não há dados do ${nomeComp} (${$("datasComp").textContent.slice(1, -1)}) para comparar. As comparações aparecem assim que houver histórico suficiente.`);
   const horaG = (iso) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: CONFIG.fuso }).replace(":", "h");
   if (dados.guardado) avisos.push(`O Google limitou as leituras de hoje: estes são os números das ${horaG(dados.guardado.desde)}.${dados.guardado.volta ? ` Voltam a atualizar por volta das ${horaG(dados.guardado.volta)}.` : ""} Os anúncios não são afetados.`);
   if (dados.erros && Object.keys(dados.erros).length) avisos.push("Alguns blocos não carregaram agora; tente atualizar em alguns minutos.");
@@ -2517,7 +2541,7 @@ function graficoDiario() {
               let txt = ` ${evNome(m)}: ${v != null ? m.fmt(v) : "–"}`;
               if (mostrarAnt && diasAnt[c.dataIndex]) {
                 const va = m.dia(porDiaAnt.get(diasAnt[c.dataIndex]) || vazio);
-                txt += `   (${dataCurta(diasAnt[c.dataIndex])}: ${va != null ? m.fmt(va) : "–"})`;
+                txt += `   (${dataCurta(diasAnt[c.dataIndex])}${comparar === "ano" ? `/${diasAnt[c.dataIndex].slice(2, 4)}` : ""}: ${va != null ? m.fmt(va) : "–"})`;
               }
               return txt;
             },
@@ -2744,9 +2768,10 @@ async function carregar() {
   $("erroTela").classList.remove("visivel");
   $("conteudo").hidden = false;
   try {
+    COMP_FALHOU = false;
     const [dados, ant] = await Promise.all([
       buscar(per.atual),
-      buscar(per.anterior, "diario").catch(() => null),
+      buscar(per.anterior, "diario").catch(() => { COMP_FALHOU = true; return null; }),
     ]);
     render(dados, ant, per);
     carregarValidados(dados, per.atual); // só no painel: WhatsApp que chegou na Duotalk
