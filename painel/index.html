@@ -1555,7 +1555,7 @@ function blocoGestao(m, p) {
         <div><span>Gasto até agora</span><b>${fBRL.format(vb.gasto)}</b></div>
         <div><span>Verba de ${mesN} ${at("verba", "✏️", `Ajustar a verba de ${mesN}`)}</span><b>${fBRL.format(vb.valor)}</b>${vb.fim ? `<small class="gst-fim">roda até dia ${vb.fim}</small>` : ""}</div>
       </div>
-      <div class="gst-ritmo ${st === "bate" ? "bom" : st === "abaixo" ? "ruim" : "alto"}"${dica}>Projeção${ateTxt}: <b>${fBRL.format(vb.proj)}</b> · ${ritmo}</div>${notaLeitura(d, vb, p)}
+      <div class="gst-ritmo ${st === "bate" ? "bom" : st === "abaixo" ? "ruim" : "alto"}"${dica}>Projeção${ateTxt}: <b>${fBRL.format(vb.proj)}</b> · ${ritmo}</div>${notaLeitura(d, vb, p)}${vb.restantes > 0 && d.plano?.sem_orcamento?.length ? `<small>⚠️ Fora da projeção, não li o orçamento: ${d.plano.sem_orcamento.map(esc).join(", ")}</small>` : ""}
       <div class="gst-barra ${st}" role="img" aria-label="Gasto ${fBRL.format(vb.gasto)} de ${fBRL.format(vb.valor)}; a projeção${ateTxt} chega a ${fBRL.format(vb.proj)}"><i class="proj" style="width:${pc(vb.proj)}"></i><i class="gasto" style="width:${pc(vb.gasto)}"></i><i class="alvo" style="left:calc(${pc(vb.valor)} - 1px)"></i></div>
       ${saldo}
     </div>`;
