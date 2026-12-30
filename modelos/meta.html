@@ -1493,7 +1493,7 @@ function render(dados, anteriorDados, per) {
     if (sd.cobranca) { $("aSaldo").href = sd.cobranca; linkPlat(sd.cobranca); }
     // Ritmo: orçamento diário do que está no ar; sem orçamento, a média gasta nos últimos 7 dias
     const porDia = sd.orcamento_dia > 0 ? sd.orcamento_dia : (sd.media_7d || 0);
-    const resta = porDia > 0 ? valorSaldo / porDia : null;
+    const resta = sd.dias ?? (porDia > 0 ? valorSaldo / porDia : null);
     const baixo = resta != null && resta < 3;
     $("cSaldo").classList.toggle("baixo", baixo);
     $("dSaldo").textContent = resta == null ? "" : resta < 1 ? "⚠️ Acaba hoje no ritmo atual — hora de recarregar"
@@ -2355,7 +2355,7 @@ function desenharVerba(d) {
       <div><span>${vb.fim ? "Veiculação" : "Dia do mês"}</span><b>${Math.min(vb.dia, vb.fimDia)} de ${vb.fimDia}</b><small>${vb.restantes > 0 ? `faltam ${vb.restantes}, contando hoje` : `acabou no dia ${vb.fimDia}`}${vb.fim ? ` · roda até dia ${vb.fimDia}` : ""}</small></div>
     </div>
     <div class="vb-barra${ok ? "" : ` ${st}`}" role="img" aria-label="Gasto ${fVb.format(vb.gasto)} de ${fVb.format(vb.v)}; a projeção ${ateTxt} chega a ${fVb.format(vb.proj)}"><i class="vb-proj" style="width:${pc(vb.proj)}"></i><i class="vb-gasto" style="width:${pc(vb.gasto)}"></i><i class="vb-ideal" style="left:${pc(vb.ideal)}"></i><i class="vb-alvo" style="left:calc(${pc(vb.v)} - 1px)"></i></div>
-    ${notaLeitura(vb)}
+    ${notaLeitura(vb)}${vb.restantes > 0 ? avisoSemOrc() + avisoFora() : ""}
     <p class="vb-txt">Cor cheia: já gasto · listrado: a projeção ${ateTxt}, ${baseTxt} · traço grosso: a verba do mês · tracinho fino: onde o gasto deveria estar hoje para cravar. Cor: o que a projeção diz que vai gastar por dia × o que precisa por dia para bater a verba (vermelho abaixo, verde até 10% acima, laranja mais de 10% acima). Nos 3 últimos dias${vb.fim ? " da veiculação" : ""} aparece o aviso se a projeção fica mais de 1% abaixo ou mais de 5% acima da verba.</p>`;
 }
 // Painel externo (painel da agência antigo): ele manda a verba e abre as janelas. Com CONFIG.gestao = true, o próprio dash faz tudo.
@@ -2964,17 +2964,19 @@ function calcVerba(v, porDia, op = {}) {
   let base = "media3", proj = gasto, orcDia = null;
   if (restantes > 0 && Array.isArray(op.plano)) {
     base = "orcamento"; orcDia = 0;
-    let hojeDia = 0, depois = 0, total = 0;
+    let hojeDia = 0, depois = 0, total = 0, hojeTot = 0;
+    // 30/12: hoje = o que cada orçamento total já gastou hoje (não se mistura com o dia das diárias); de = campanha que ainda vai começar
     for (const it of op.plano) {
-      const ate = it.ate && it.ate < fimISO ? it.ate : fimISO;
-      if (ate < hoje) continue;
-      const n = diasEntre(hoje, ate) + 1;
+      if (it.tipo === "total") hojeTot += (+it.hoje || 0);
+      const ate = it.ate && it.ate < fimISO ? it.ate : fimISO, ini = it.de && it.de > hoje ? it.de : hoje;
+      if (ate < ini) continue;
+      const n = diasEntre(ini, ate) + 1, ja = ini === hoje;
       if (it.tipo === "total") {
-        const tot = Math.max(1, it.ate ? diasEntre(hoje, it.ate) + 1 : n);
-        total += (+it.resta || 0) * Math.min(1, n / tot); orcDia += (+it.resta || 0) / tot;
-      } else { hojeDia += +it.valor || 0; depois += (+it.valor || 0) * (n - 1); orcDia += +it.valor || 0; }
+        const tot = Math.max(1, it.ate ? diasEntre(ini, it.ate) + 1 : n);
+        total += (+it.resta || 0) * Math.min(1, n / tot); if (ja) orcDia += ((+it.resta || 0) + (+it.hoje || 0)) / tot;
+      } else { if (ja) { hojeDia += (+it.valor || 0); orcDia += (+it.valor || 0); } depois += (+it.valor || 0) * (n - (ja ? 1 : 0)); }
     }
-    proj = ateOntem + Math.max(deHoje, hojeDia) + depois + total;
+    proj = ateOntem + hojeTot + Math.max(deHoje - hojeTot, hojeDia) + depois + total;
   } else if (restantes > 0) proj = ateOntem + Math.max(deHoje, media3) + media3 * (restantes - 1);
   const ritmoDia = restantes > 0 ? (proj - ateOntem) / restantes : 0;
   const precisaDia = restantes > 0 ? Math.max(0, (v - ateOntem) / restantes) : 0;
@@ -3004,9 +3006,12 @@ function linkPlat(cobranca) {
   const a = $("abrirPlat"); if (!a || !/^https:/.test(cobranca || "")) return;
   try { const u = new URL(cobranca); const v = u.searchParams.get("asset_id"); if (v) a.href = `https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=${encodeURIComponent(v)}`; } catch {}
 }
-function usarResumo(r) { linkPlat(r.saldo?.cobranca); GASTO_FALHOU = ""; VERBA = { valor: r.verba.valor || null, porDia: new Map(Object.entries(r.porDia)), erro: "", info: r.verba, plano: r.plano?.itens || null, fora: r.plano?.fora || [], limitado: r.limitado || null, cobranca: r.cobranca || null, dir: r.diretoria?.valor > 0 ? +r.diretoria.valor : null }; }
+function usarResumo(r) { linkPlat(r.saldo?.cobranca); GASTO_FALHOU = ""; VERBA = { valor: r.verba.valor || null, porDia: new Map(Object.entries(r.porDia)), erro: "", info: r.verba, plano: r.plano?.itens || null, fora: r.plano?.fora || [], semOrc: r.plano?.sem_orcamento || [], limitado: r.limitado || null, cobranca: r.cobranca || null, dir: r.diretoria?.valor > 0 ? +r.diretoria.valor : null }; }
 const desenharVerbaAtual = () => desenharVerba({ definida: !!VERBA.valor, verba: VERBA.valor && VERBA.porDia ? calcVerba(VERBA.valor, VERBA.porDia, { fim: VERBA.info?.fim, plano: VERBA.plano }) : null, info: VERBA.info, dir: VERBA.dir });
 const avisarVerbaLida = () => { try { if (window.parent !== window) parent.postMessage({ tipo: "verba-lida", codigo: CONFIG.cliente }, location.origin); } catch {} };
+// Nenhuma campanha ativa some da conta sem aviso (30/12)
+const avisoSemOrc = () => (VERBA.semOrc?.length ? `<p class="vb-txt">⚠️ <b>Não consegui ler o orçamento de:</b> ${VERBA.semOrc.map(esc).join(", ")}. A projeção não conta com ela${VERBA.semOrc.length > 1 ? "s" : ""}.</p>` : "");
+const avisoFora = () => (VERBA.fora?.length ? `<p class="vb-txt">Ativa${VERBA.fora.length > 1 ? "s" : ""}, mas sem veicular, por isso fora da projeção: ${VERBA.fora.map((n) => `<b>${esc(n)}</b>`).join(", ")}.</p>` : "");
 const notaLeitura = (vb) => { const p = vbPlat() === "meta" ? "O Meta" : "O Google", h = VERBA.limitado?.desde ? new Date(VERBA.limitado.desde).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : ""; return !VERBA.limitado || !(vb.restantes > 0) ? "" : vb.base === "orcamento" ? `<p class="vb-txt">⏱️ ${p} limitou as leituras desta conta agora: usei a última leitura boa, das ${h}. Volta ao normal sozinho em alguns minutos.</p>` : `<p class="vb-txt">⚠️ <b>Projeção estimada</b> pela média dos últimos 3 dias: ${p.replace("O ", "o ")} não deixou ler os orçamentos agora.</p>`; };
 // Reserva: se o resumo não vier, lê as partes separadas (como era até 28/12)
 async function carregarVerbaPartes() {
@@ -3076,23 +3081,26 @@ let AJ = null;
 function calcAjuste(v, { ateOntem, deHoje, hoje, fimISO }, itens) {
   const dias = (x, y) => Math.round((Date.parse(`${y}T12:00:00Z`) - Date.parse(`${x}T12:00:00Z`)) / 864e5), c2 = (n) => Math.round(n * 100) / 100;
   let H = 0, D = 0, T = 0, Hf = 0, Df = 0, Tf = 0; // f = já aplicadas hoje, não mudam mais
+  // 30/12: o que os orçamentos totais já gastaram hoje sai da conta do dia; de = ainda vai começar
+  const hojeT = itens.reduce((t, it) => t + (it.tipo === "total" ? +it.hoje || 0 : 0), 0); ateOntem += hojeT; deHoje = Math.max(0, deHoje - hojeT);
   const L = itens.map((it) => {
-    const ate = it.ate && it.ate < fimISO ? it.ate : fimISO, n = Math.max(0, dias(hoje, ate) + 1);
-    if (it.tipo === "total") { const tot = Math.max(1, it.ate ? dias(hoje, it.ate) + 1 : n), vai = n ? it.resta * Math.min(1, n / tot) : 0; if (it.fixo) Tf += vai; else T += vai; return { n, vai }; }
-    if (n && it.fixo) { Hf += it.valor; Df += it.valor * (n - 1); } else if (n) { H += it.valor; D += it.valor * (n - 1); }
-    return { n, vai: it.valor * n };
+    const ate = it.ate && it.ate < fimISO ? it.ate : fimISO, ini = it.de && it.de > hoje ? it.de : hoje, n = Math.max(0, dias(ini, ate) + 1), d0 = ini === hoje ? 1 : 0;
+    if (it.tipo === "total") { const tot = Math.max(1, it.ate ? dias(ini, it.ate) + 1 : n), vai = n ? it.resta * Math.min(1, n / tot) : 0; if (it.fixo) Tf += vai; else T += vai; return { n, vai }; }
+    if (n && it.fixo) { Hf += it.valor * d0; Df += it.valor * (n - d0); } else if (n) { H += it.valor * d0; D += it.valor * (n - d0); }
+    return { n, d0, vai: it.valor * n };
   });
   const vaiGastar = H + D + T + Hf + Df + Tf, soltas = H + D + T; if (!(vaiGastar > 0)) return null;
   // com orçamento total, o que falta já desconta o gasto de hoje; o diário conta o dia de hoje inteiro (igual ao "Para cravar")
   let k = soltas > 0 ? (v - ateOntem - Hf - Df - Tf) / soltas : 1;
-  if (soltas > 0 && T + Tf > 0 && k * H + Hf < deHoje) k = (v - ateOntem - deHoje - Df - Tf) / (D + T);
+  if (soltas > 0 && T + Tf > 0 && D + T > 0 && k * H + Hf < deHoje) k = (v - ateOntem - deHoje - Df - Tf) / (D + T);
   if (!Number.isFinite(k)) return null;
   k = Math.max(0, k);
   const novos = itens.map((it) => (it.fixo ? c2(it.tipo === "total" ? it.total : it.valor) : it.tipo === "total" ? c2(it.total - it.resta + it.resta * k) : c2(it.valor * k)));
   // centavos do arredondamento: na maior, quando todas são diárias e rodam os mesmos dias
-  if (!T && !Tf && soltas > 0 && L.every((x) => x.n === L[0].n)) { const dif = c2(Math.ceil(((v - ateOntem) / L[0].n) * 100 - 1e-6) / 100 - novos.reduce((a, b) => a + b, 0)); // para cima: no mínimo cravar
+  const soDiaria = itens.every((x) => x.tipo !== "total");
+  if (soDiaria && soltas > 0 && L.every((x) => x.n === L[0].n && x.d0)) { const dif = c2(Math.ceil(((v - ateOntem) / L[0].n) * 100 - 1e-6) / 100 - novos.reduce((a, b) => a + b, 0)); // para cima: no mínimo cravar
     if (k > 0 && Math.abs(dif) < 0.5) { let m = itens.findIndex((x) => !x.fixo); novos.forEach((x, i) => { if (!itens[i].fixo && x > novos[m]) m = i; }); novos[m] = c2(novos[m] + dif); } }
-  return { k, novos, pct: L.map((x) => (x.vai / vaiGastar) * 100), vaiGastar, hojeDia: H + Hf, soTotal: !H && !D && !Hf && !Df, soDiaria: !T && !Tf };
+  return { k, novos, pct: L.map((x) => (x.vai / vaiGastar) * 100), vaiGastar, hojeDia: H + Hf, deHojeD: deHoje, soTotal: !H && !D && !Hf && !Df, soDiaria };
 }
 const ajNum = (x) => (Number.isFinite(x) ? x.toFixed(2).replace(".", ",") : "");
 const ajPct = (x) => `${(Math.round(x * 10) / 10).toLocaleString("pt-BR")}%`;
@@ -3129,7 +3137,7 @@ async function abrirAjuste() {
 const ajPosicao = () => { try { if (window.parent !== window) window.parent.dispatchEvent(new Event("resize")); } catch {} };
 function desenharAjuste() {
   const b = ajBase(), { c } = b, meta = vbPlat() === "meta", el = $("ajCorpo"), ate = `${String(c.fimDia).padStart(2, "0")}/${b.hoje.slice(5, 7)}`;
-  if (!AJ.itens.length) { el.innerHTML = `<p class="aj-alerta">${AJ.velho ? "Não consegui ler os orçamentos agora. Feche e tente de novo em alguns minutos." : "Nenhuma campanha rodando com orçamento nesta conta agora."}</p>`; return; }
+  if (!AJ.itens.length) { el.innerHTML = `<p class="aj-alerta">${AJ.velho ? "Não consegui ler os orçamentos agora. Feche e tente de novo em alguns minutos." : "Nenhuma campanha rodando com orçamento nesta conta agora."}</p>${avisoSemOrc()}`; return; }
   const so = AJ.itens.every((x) => x.tipo === "total") ? "total" : AJ.itens.every((x) => x.tipo !== "total") ? "diaria" : "misto";
   const grupos = AJ_SEG.map((s) => ({ ...s, idx: AJ.itens.map((x, i) => i).filter((i) => ajSegDe(AJ.itens[i].nomes) === s.id) })).filter((g) => g.idx.length);
   const curta = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
@@ -3137,11 +3145,11 @@ function desenharAjuste() {
     ${AJ.feito ? `<p class="aj-feito" role="status">${esc(AJ.feito)}</p>` : ""}<div id="ajAlerta"></div>
     <div><div class="aj-lin aj-cab aj-corpo-lin"><span>${meta && AJ.itens.some((x) => x.conjunto) ? "Campanha e conjunto" : "Campanha"}</span><span title="Quanto cada uma pesa no que ainda vai gastar. O ajuste mantém essa divisão.">%</span><span>${so === "total" ? "Total hoje" : so === "diaria" ? "Por dia hoje" : "Hoje"}</span><span>${so === "total" ? "Total novo" : so === "diaria" ? "Por dia novo" : "Novo"}</span><span></span></div>
     ${grupos.map((g) => `<div class="aj-lin aj-seg" data-aj-seg="${g.idx.join(",")}"><span class="aj-nome">${g.rot}</span><span class="aj-pct"></span><span class="aj-hoje"></span><span class="aj-novo"></span><span></span></div>
-      ${g.idx.map((i) => { const x = AJ.itens[i], nome = x.conjunto || x.nomes.join(" + "), sub = [x.conjunto ? x.nomes[0] : "", x.nomes.length > 1 ? "orçamento compartilhado" : "", so === "misto" ? (x.tipo === "total" ? "orçamento total" : "por dia") : "", x.tipo === "total" ? `já gastou ${fVb.format(x.total - x.resta)}` : "", x.ate && x.ate < AJ.fimISO ? `termina em ${curta(x.ate)}` : ""].filter(Boolean).join(" · ");
+      ${g.idx.map((i) => { const x = AJ.itens[i], nome = x.conjunto || x.nomes.join(" + "), sub = [x.conjunto ? x.nomes[0] : "", x.nomes.length > 1 ? "orçamento compartilhado" : "", so === "misto" ? (x.tipo === "total" ? "orçamento total" : "por dia") : "", x.tipo === "total" ? `já gastou ${fVb.format(x.total - x.resta)}` : "", x.de ? `começa em ${curta(x.de)}` : "", x.ate && x.ate < AJ.fimISO ? `termina em ${curta(x.ate)}` : ""].filter(Boolean).join(" · ");
         return `<div class="aj-lin aj-corpo-lin" data-aj="${i}"><span class="aj-nome">${esc(nome)}${sub ? `<small>${esc(sub)}</small>` : ""}</span><span class="aj-pct"></span><input type="text" inputmode="decimal" autocomplete="off" data-aj-v="${i}" value="${ajNum(x.tipo === "total" ? x.total : x.valor)}" aria-label="Valor de hoje: ${esc(nome)}"><span class="aj-novo"></span><span class="aj-bts"><button type="button" class="aj-cp" data-aj-cp="${i}" aria-label="Copiar o valor novo: ${esc(nome)}">Copiar</button><button type="button" class="aj-ap" data-aj-ap="${i}" aria-label="Aplicar o valor novo: ${esc(nome)}">Aplicar</button></span></div>`; }).join("")}`).join("")}</div>
     <button type="button" class="aj-volta" id="ajVolta" hidden>Voltar aos valores lidos do ${meta ? "Meta" : "Google"}</button>
-    ${AJ.fora.length ? `<p class="g-dica">Fora da conta, porque está ativa mas não está veiculando: ${AJ.fora.map((n) => `<b>${esc(n)}</b>`).join(", ")}.</p>` : ""}
-    <p class="g-dica">${so === "total" ? "O total novo já inclui o que cada uma gastou: é só colar no lugar do orçamento total." : "Conta o dia de hoje inteiro."} Todas mudam na mesma proporção, então a divisão entre elas continua igual.${AJ_PODE === false ? (meta ? " <b>Aplicar no Meta ainda não está ligado:</b> o token só tem permissão de leitura. Por enquanto, copie e cole." : " <b>Aplicar não está disponível agora:</b> copie e cole na campanha.") : ""}</p>`;
+    ${AJ.fora.length ? `<p class="g-dica">Fora da conta, porque está ativa mas não está veiculando: ${AJ.fora.map((n) => `<b>${esc(n)}</b>`).join(", ")}.</p>` : ""}${avisoSemOrc()}
+    <p class="g-dica">${so === "total" ? "O total novo já inclui o que cada uma gastou: é só colar no lugar do orçamento total." : so === "misto" ? "Nas de orçamento total, o valor novo é o total da campanha, já com o que ela gastou. Nas diárias, conta o dia de hoje inteiro." : "Conta o dia de hoje inteiro."} Todas mudam na mesma proporção, então a divisão entre elas continua igual.${AJ_PODE === false ? (meta ? " <b>Aplicar no Meta ainda não está ligado:</b> o token só tem permissão de leitura. Por enquanto, copie e cole." : " <b>Aplicar não está disponível agora:</b> copie e cole na campanha.") : ""}</p>`;
   recalcAjuste();
 }
 function recalcAjuste() {
@@ -3149,7 +3157,7 @@ function recalcAjuste() {
   const hojeDe = (x) => (x.tipo === "total" ? x.total : x.valor), soma = (I, g) => I.reduce((t, i) => t + g(i), 0), mesmo = (I) => I.every((i) => AJ.itens[i].tipo === AJ.itens[I[0]].tipo);
   const precisa = Math.max(0, v - b.ateOntem - (r?.soDiaria ? 0 : b.deHoje));
   if (!r || r.soDiaria) { $("ajR1t").textContent = "Hoje, somando todas"; $("ajR1").textContent = `${f(r ? r.hojeDia : 0)}/dia`; $("ajR2t").textContent = "Precisa para cravar"; $("ajR2").textContent = `${f(b.c.precisaDia)}/dia`; }
-  else { $("ajR1t").textContent = "Ainda vão gastar"; $("ajR1").textContent = f(r.soTotal ? r.vaiGastar : Math.max(0, r.vaiGastar - Math.min(b.deHoje, r.hojeDia))); $("ajR2t").textContent = "Precisa gastar"; $("ajR2").textContent = f(precisa); }
+  else { $("ajR1t").textContent = "Ainda vão gastar"; $("ajR1").textContent = f(r.soTotal ? r.vaiGastar : Math.max(0, r.vaiGastar - Math.min(r.deHojeD, r.hojeDia))); $("ajR2t").textContent = "Precisa gastar"; $("ajR2").textContent = f(precisa); }
   $("ajR3").textContent = r ? f(v) : "—";
   const A = [];
   if (AJ.velho) A.push("Não consegui reler os orçamentos agora: estes são os da abertura do dash.");
