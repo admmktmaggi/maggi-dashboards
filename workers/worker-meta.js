@@ -286,27 +286,21 @@ const SECOES = {
 
   // Saldo da conta agora (não depende do período). Pré-paga (Pix/boleto): "Saldo disponível".
   async saldo(ctx) {
-    const [c, g7, camps0, sets0] = await Promise.all([
+    const [c, g7, pv] = await Promise.all([
       // "Saldo disponível" (funding_source_details) exige acesso total à conta de anúncios. Sem ele, lê o resto e avisa.
       graph(ctx, `act_${ctx.conta}`, { fields: "currency,is_prepay_account,amount_spent,spend_cap,funding_source_details" })
         .catch((e) => (/permission|permiss|\[código (10|200|294)\b/i.test(String(e.message || e))
           ? graph(ctx, `act_${ctx.conta}`, { fields: "currency,is_prepay_account,amount_spent,spend_cap" }).then((x) => ({ ...x, _semPermissao: true }))
           : Promise.reject(e))),
       graph(ctx, `act_${ctx.conta}/insights`, { fields: "spend", date_preset: "last_7d" }).catch(() => []),
-      graph(ctx, `act_${ctx.conta}/campaigns`, { fields: "id,daily_budget,stop_time", effective_status: ["ACTIVE"], limit: "500" }).catch(() => []),
-      graph(ctx, `act_${ctx.conta}/adsets`, { fields: "campaign_id,daily_budget,end_time", effective_status: ["ACTIVE"], limit: "500" }).catch(() => []),
+      lerPrevisao(ctx).catch(() => null),
     ]);
-    // Orçamento diário do que está no ar (CBO na campanha ou orçamento no conjunto)
-    // Só o que está no ar: conjunto sem término vencido, e campanha com pelo menos um desses
-    const setsNoAr = sets0.filter(naoTerminou), campsNoAr = new Set(setsNoAr.map((x) => String(x.campaign_id)));
-    const camps = camps0.filter((x) => naoTerminou(x) && campsNoAr.has(String(x.id))), sets = setsNoAr;
-    const cbo = new Set(camps.filter((x) => num(x.daily_budget) > 0).map((x) => x.id));
-    const orcamentoDia = (camps.reduce((t, x) => t + num(x.daily_budget), 0) + sets.filter((x) => !cbo.has(x.campaign_id)).reduce((t, x) => t + num(x.daily_budget), 0)) / 100;
     const texto = c.funding_source_details?.display_string || "";
     const m = texto.match(/(\d[\d.]*,\d{2})/);
     const disponivel = m ? num(m[1].replace(/\./g, "").replace(",", ".")) : null;
     const limite = num(c.spend_cap) > 0 ? (num(c.spend_cap) - num(c.amount_spent)) / 100 : null;
-    return [{ prepago: !!c.is_prepay_account, disponivel, limite_restante: limite, texto, sem_permissao: !!c._semPermissao, moeda: c.currency || "BRL", cobranca: `https://business.facebook.com/billing_hub/accounts/details?asset_id=${ctx.conta}`, media_7d: num((g7[0] || {}).spend) / 7, orcamento_dia: orcamentoDia, consultado_em: new Date().toISOString() }];
+    const media = num((g7[0] || {}).spend) / 7, dS = diasDeSaldo(disponivel ?? limite, pv?.[0]?.itens, 0, media); // orçamento diário e total do que está no ar
+    return [{ prepago: !!c.is_prepay_account, disponivel, limite_restante: limite, texto, sem_permissao: !!c._semPermissao, moeda: c.currency || "BRL", cobranca: `https://business.facebook.com/billing_hub/accounts/details?asset_id=${ctx.conta}`, media_7d: media, orcamento_dia: dS.orcamento, por_dia: dS.porDia, dias: dS.dias, consultado_em: new Date().toISOString() }];
   },
 
   // Totais da conta no período (alcance e frequência não podem ser somados dia a dia)
@@ -407,32 +401,46 @@ const SECOES = {
   // Orçamento total (campanha ou conjunto): o que falta (budget_remaining), até o término. Orçamento diário: por dia, até o término.
   // Só quando pedida (secoes=previsao) e no /gestao/resumo. Não depende do período.
   async previsao(ctx) {
-    const [camps0, sets0] = await Promise.all([
-      graph(ctx, `act_${ctx.conta}/campaigns`, { fields: "id,name,start_time,created_time,daily_budget,lifetime_budget,budget_remaining,stop_time", effective_status: ["ACTIVE"], limit: "500" }),
-      graph(ctx, `act_${ctx.conta}/adsets`, { fields: "id,name,campaign_id,daily_budget,lifetime_budget,budget_remaining,end_time", effective_status: ["ACTIVE"], limit: "500" }),
+    // 30/12: IN_PROCESS (alteração sendo processada) continua contando; WITH_ISSUES fica fora e a tela diz qual é
+    const ST = ["ACTIVE", "IN_PROCESS", "WITH_ISSUES"], [camps1, sets1] = await Promise.all([
+      graph(ctx, `act_${ctx.conta}/campaigns`, { fields: "id,name,effective_status,start_time,created_time,daily_budget,lifetime_budget,budget_remaining,stop_time", effective_status: ST, limit: "500" }),
+      graph(ctx, `act_${ctx.conta}/adsets`, { fields: "id,name,effective_status,campaign_id,daily_budget,lifetime_budget,budget_remaining,start_time,end_time", effective_status: ST, limit: "500" }),
     ]);
+    const filtroC = String(ctx.filtroCampanha || ""), ruim = (x) => x.effective_status === "WITH_ISSUES", passa = (c) => !filtroC || String(c.name || "").includes(filtroC);
+    const camps0 = camps1.filter((x) => !ruim(x)), sets0 = sets1.filter((x) => !ruim(x)), hoje = somaDiasSP(0);
     // Data (horário de Brasília) do último dia de veiculação: término à meia-noite conta o dia anterior
     const dataSP = (x) => (x && Date.parse(x) ? new Date(Date.parse(x) - 1 - 3 * 3600e3).toISOString().slice(0, 10) : null);
+    const dataIni = (x) => (x && Date.parse(x) ? new Date(Date.parse(x) - 3 * 3600e3).toISOString().slice(0, 10) : null);
+    const futuro = (...L) => { const m = L.filter(Boolean).sort().pop(); return m && m > hoje ? { de: m } : {}; }; // ainda vai começar
     const porCamp = new Map();
     for (const s of sets0.filter(naoTerminou)) { const k = String(s.campaign_id); porCamp.set(k, [...(porCamp.get(k) || []), s]); }
-    const itens = [];
-    const camps = camps0.filter((c) => naoTerminou(c) && porCamp.has(String(c.id)));
+    const itens = [], sem_orcamento = [];
+    const camps = camps0.filter((c) => naoTerminou(c) && porCamp.has(String(c.id)) && passa(c));
     for (const c of camps) {
-      const quem = { id: String(c.id), nomes: [c.name || ""] }; // nome e total: calculadora de ajuste do dash (28/12)
-      if (num(c.daily_budget) > 0) itens.push({ tipo: "diaria", valor: r2g(num(c.daily_budget) / 100), ate: dataSP(c.stop_time), ...quem });
-      else if (num(c.lifetime_budget) > 0) itens.push({ tipo: "total", resta: r2g(num(c.budget_remaining) / 100), total: r2g(num(c.lifetime_budget) / 100), ate: dataSP(c.stop_time), ...quem });
-      else for (const s of porCamp.get(String(c.id))) {
-        const ate = dataSP(s.end_time || c.stop_time), conj = { ...quem, id: String(s.id), conjunto: s.name || "" };
+      const S = porCamp.get(String(c.id)), quem = { id: String(c.id), nomes: [c.name || ""] }; // nome e total: calculadora de ajuste do dash (28/12)
+      // orçamento na campanha: vai até o término dela ou do último conjunto, o que vier antes; começa com o primeiro conjunto
+      const fimS = S.every((s) => s.end_time) ? S.map((s) => dataSP(s.end_time)).sort().pop() : null, ateC = [dataSP(c.stop_time), fimS].filter(Boolean).sort()[0] || null;
+      const deC = futuro(dataIni(c.start_time), S.map((s) => dataIni(s.start_time) || "").sort()[0]);
+      if (num(c.daily_budget) > 0) itens.push({ tipo: "diaria", valor: r2g(num(c.daily_budget) / 100), ate: ateC, ...deC, ...quem });
+      else if (num(c.lifetime_budget) > 0) itens.push({ tipo: "total", resta: r2g(num(c.budget_remaining) / 100), total: r2g(num(c.lifetime_budget) / 100), ate: ateC, ...deC, ...quem });
+      else for (const s of S) {
+        const ate = dataSP(s.end_time || c.stop_time), conj = { ...futuro(dataIni(c.start_time), dataIni(s.start_time)), ...quem, id: String(s.id), conjunto: s.name || "" };
         if (num(s.daily_budget) > 0) itens.push({ tipo: "diaria", valor: r2g(num(s.daily_budget) / 100), ate, ...conj });
         else if (num(s.lifetime_budget) > 0) itens.push({ tipo: "total", resta: r2g(num(s.budget_remaining) / 100), total: r2g(num(s.lifetime_budget) / 100), ate, ...conj });
+        else sem_orcamento.push(`${c.name || ""} · ${s.name || ""}`);
       }
     }
+    // Diário e total juntos na conta: separa o que as de total já gastaram hoje (uma leitura a mais, só nesse caso)
+    if (itens.some((x) => x.tipo === "total") && itens.some((x) => x.tipo !== "total")) {
+      const g = await insights({ token: ctx.token, conta: ctx.conta, filtroCampanha: ctx.filtroCampanha, periodo: { de: hoje, ate: hoje } }, { level: "adset", fields: "spend,campaign_id,adset_id" });
+      for (const x of itens) if (x.tipo === "total") x.hoje = r2g(g.filter((l) => String(x.conjunto != null ? l.adset_id : l.campaign_id) === x.id).reduce((t, l) => t + num(l.spend), 0));
+    }
+    const fora = [...camps1.filter((c) => ruim(c) && naoTerminou(c) && passa(c)).map((c) => c.name || ""), ...sets1.filter((s) => ruim(s) && naoTerminou(s) && camps.some((c) => String(c.id) === String(s.campaign_id))).map((s) => `${camps.find((c) => String(c.id) === String(s.campaign_id)).name || ""} · ${s.name || ""}`)];
     // 24/12: contínuas = campanha sem término com pelo menos um conjunto ativo sem término (respeita filtro_campanha)
     const conjSemFim = new Set(sets0.filter((s) => naoTerminou(s) && !s.end_time).map((s) => String(s.campaign_id)));
-    const filtroC = String(ctx.filtroCampanha || ""), dataIni = (x) => (x && Date.parse(x) ? new Date(Date.parse(x) - 3 * 3600e3).toISOString().slice(0, 10) : null);
-    const continuas = camps0.filter((c) => !c.stop_time && conjSemFim.has(String(c.id)) && (!filtroC || String(c.name || "").includes(filtroC)))
+    const continuas = camps0.filter((c) => !c.stop_time && conjSemFim.has(String(c.id)) && passa(c))
       .map((c) => ({ id: String(c.id), nome: c.name || "", inicio: dataIni(c.start_time || c.created_time) }));
-    return [{ itens, campanhas: camps.length, continuas }];
+    return [{ itens, campanhas: camps.length, continuas, fora, sem_orcamento }];
   },
 
   // Gasto por dia da conta, numa leitura só: é o que a verba do mês usa (só quando pedido: secoes=gasto)
@@ -671,6 +679,31 @@ const memoria = new Map();
 // O Meta deixa "ACTIVE" campanha/conjunto cuja data de término já passou: no ar = ativo e sem término vencido
 const naoTerminou = (x) => { const fim = x?.end_time || x?.stop_time; return !fim || Date.parse(fim) > Date.now(); };
 // Seções que só vêm quando pedidas (não entram no "todas")
+// Quantos dias o saldo dura (30/12): gasta dia a dia o que cada campanha tem de orçamento, diário ou total, até o término dela.
+// Sem nenhuma no ar (ou depois que todas terminam), segue pela média dos últimos 7 dias. porDia = o que está previsto para hoje.
+function diasDeSaldo(saldo, itens, deHoje, media) {
+  const L = itens || [], entre = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5), hoje = somaDiasSP(0);
+  const ini = (x) => (x.de && x.de > hoje ? x.de : hoje), roda = (x, d) => d >= ini(x) && (!x.ate || d <= x.ate);
+  const cota = (x) => (num(x.resta) + num(x.hoje)) / (x.ate ? Math.max(1, entre(ini(x), x.ate) + 1) : 30);
+  const dia = (d) => L.filter((x) => roda(x, d)).reduce((t, x) => t + (x.tipo === "total" ? cota(x) : num(x.valor)), 0);
+  const orcamento = dia(hoje), porDia = orcamento > 0 ? orcamento : num(media);
+  if (saldo == null) return { orcamento, porDia, dias: null };
+  let s = Math.max(0, saldo), n = 0, cheio = porDia;
+  for (let i = 0; i < 60; i++) {
+    const d = somaDiasSP(i); cheio = dia(d) || num(media); if (!(cheio > 0)) return { orcamento, porDia, dias: null };
+    let falta = cheio;
+    if (!i && orcamento > 0) {
+      const T = L.filter((x) => x.tipo === "total"), D = L.filter((x) => x.tipo !== "total" && roda(x, d)).reduce((t, x) => t + num(x.valor), 0);
+      falta = Math.max(0, D - Math.max(0, num(deHoje) - T.reduce((t, x) => t + num(x.hoje), 0))) + T.filter((x) => roda(x, d)).reduce((t, x) => t + Math.max(0, cota(x) - num(x.hoje)), 0);
+    }
+    if (s <= falta) return { orcamento, porDia, dias: n + s / cheio };
+    s -= falta; n += falta / cheio;
+  }
+  return { orcamento, porDia, dias: n + s / cheio };
+}
+// Uma leitura só dos orçamentos por pedido: serve a projeção e o saldo
+const lerPrevisao = (ctx) => (ctx._previsao ||= SECOES.previsao(ctx));
+
 const SO_SE_PEDIR = ["campanhas", "grupos", "gasto", "previsao"];
 // "15/12 09:30" no horário de Brasília
 const horaSP = (ms) => new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(ms));
@@ -753,7 +786,7 @@ async function sitesRodada(env, plat, linksDe) {
     try { orc.resta -= SITES_COLETA; res = await verificarSitesCliente(await linksDe(env, cliente), orc); }
     catch (e) { res = { erro: `Não consegui ler os anúncios: ${String(e?.message || e).slice(0, 160)}`, urls: [], total: 0, no_ar: 0, fora: 0, protecao: 0, sem_verificar: 0 }; }
     await kvGravar(env, `sites:${plat}:${c.codigo}`, { dia, em: new Date().toISOString(), ...res });
-    await apagarDash(env, `res2:${plat === "google" ? "g" : "m"}:${c.codigo}`).catch(() => {}); // o painel vê na próxima leitura
+    await apagarDash(env, `res3:${plat === "google" ? "g" : "m"}:${c.codigo}`).catch(() => {}); // o painel vê na próxima leitura
     feitos.push(c.codigo);
   }
   return { dia, feitos, resta: orc.resta };
@@ -982,7 +1015,7 @@ async function responderAplicar(env, plat, codigo, itens, executar) {
   if (certos.length) {
     try { await gravarHistorico(env, `historico:${plat}:${codigo}`, { origem: "painel", acao: "orcamento", itens: feitos.map(({ id, ...x }) => x) }); } catch { historico = false; }
     await ajustarPlano(env, plat, codigo, certos).catch(() => {});
-    await apagarDash(env, `res2:${plat === "google" ? "g" : "m"}:${codigo}`);
+    await apagarDash(env, `res3:${plat === "google" ? "g" : "m"}:${codigo}`);
   }
   return { ok: certos.length === feitos.length, feitos: certos.length, itens: feitos, historico };
 }
@@ -1325,14 +1358,16 @@ async function verbaGestao(env, base, post, corpo, mesPedido) {
 const maisMeses = (iso, n) => { const x = new Date(iso.slice(0, 8) + "01T12:00:00Z"); x.setUTCMonth(x.getUTCMonth() + n); return x.toISOString().slice(0, 10); };
 const diaDeSP = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(ms));
 const somaDesde = (porDia, ini) => Object.entries(porDia).reduce((t, [k, x]) => (k >= ini ? t + x : t), 0);
-function descontarGasto(itens, delta) {
+function descontarGasto(itens, delta, diaPlano = "", deHoje = 0) {
   const hoje = somaDiasSP(0), vale = (x) => !x.ate || x.ate >= hoje, dias = (x) => (x.ate ? Math.max(1, Math.round((Date.parse(x.ate) - Date.parse(hoje)) / 864e5) + 1) : 1);
   const T = itens.filter((x) => x.tipo === "total" && vale(x)), resta = T.reduce((t, x) => t + num(x.resta), 0);
   if (!(delta > 0) || !(resta > 0)) return itens;
+  const mesmoDia = !diaPlano || diaPlano === hoje;
   // com orçamento diário no meio, só a parte dos orçamentos totais é descontada
   const rT = T.reduce((t, x) => t + num(x.resta) / dias(x), 0), rD = itens.filter((x) => x.tipo !== "total" && vale(x)).reduce((t, x) => t + num(x.valor), 0);
   const fator = Math.max(0, 1 - (delta * (rT / (rT + rD))) / resta);
-  return itens.map((x) => (T.includes(x) ? { ...x, resta: r2g(num(x.resta) * fator) } : x));
+  // o que saiu do que falta entra no gasto de hoje dela (só do dia de hoje, se a leitura guardada é de ontem)
+  return itens.map((x) => { if (x.tipo !== "total") return x; const saiu = T.includes(x) ? num(x.resta) * (1 - fator) : 0, y = { ...x, resta: r2g(num(x.resta) - saiu) }; if (x.hoje != null) y.hoje = r2g(mesmoDia ? num(x.hoje) + saiu : saiu * Math.min(1, num(deHoje) / delta)); return y; });
 }
 async function leituraConta(env, plat, codigo, lerGasto, lerPlano, lerSaldo) {
   const chave = `cru:${plat}:${codigo}`, agora = Date.now(), g = (await lerDash(env, chave))?.corpo || {}, novo = { ...g }, velhos = [];
@@ -1345,13 +1380,13 @@ async function leituraConta(env, plat, codigo, lerGasto, lerPlano, lerSaldo) {
   let plano = null, emPlano = agora;
   if (planoOk) { plano = rp.value; if (gastoOk || !g.plano) Object.assign(novo, { plano, emP: agora, marco: { ini, soma: somaDesde(novo.porDia, ini) } }); }
   else if (g.plano && agora - g.emP < 24 * 3600e3) {
-    plano = { ...g.plano, itens: descontarGasto(g.plano.itens, somaDesde(novo.porDia, g.marco.ini) - g.marco.soma) }; emPlano = g.emP; velhos.push(g.emP);
+    plano = { ...g.plano, itens: descontarGasto(g.plano.itens, somaDesde(novo.porDia, g.marco.ini) - g.marco.soma, diaDeSP(g.emP), num(novo.porDia[somaDiasSP(0)])) }; emPlano = g.emP; velhos.push(g.emP);
   }
   let saldo = rs.status === "fulfilled" ? rs.value : { erro: String(rs.reason?.message || rs.reason) };
   if (saldo && !saldo.erro && saldo.disponivel != null) { novo.saldo = saldo; novo.emS = agora; }
   else if (saldo && g.saldo && agora - g.emS < 24 * 3600e3) { saldo = g.saldo; velhos.push(g.emS); }
   if (gastoOk || planoOk) await guardarDash(env, chave, novo);
-  const lido = { itens: plano?.itens || null, fora: plano?.fora || [], em: plano ? new Date(emPlano).toISOString() : null };
+  const lido = { itens: plano?.itens || null, fora: plano?.fora || [], sem_orcamento: plano?.sem_orcamento || [], em: plano ? new Date(emPlano).toISOString() : null };
   return { porDia: novo.porDia, plano, lido, saldo, limitado: velhos.length || !plano ? { desde: velhos.length ? new Date(Math.min(...velhos)).toISOString() : null } : null };
 }
 // Orçamento alterado pelo Aplicar: acerta também o guardado, para a reserva não voltar ao valor antigo
@@ -1377,7 +1412,7 @@ async function cobrancaGestao(env, plat, codigo, corpo) {
   if (corpo.acao === "enviado") {
     const valor = r2g(corpo.valor), mes = String(corpo.mes || "");
     if (!(valor > 0) || valor > 1e7 || !MES_REGEX.test(mes) || !MESES_PT[+mes.slice(5, 7) - 1]) throw new Error("Pedido inválido");
-    const s = (await lerDash(env, `res2:${plat === "google" ? "g" : "m"}:${codigo}`))?.corpo?.saldo;
+    const s = (await lerDash(env, `res3:${plat === "google" ? "g" : "m"}:${codigo}`))?.corpo?.saldo;
     c = { id: Date.now(), em: new Date().toISOString(), dia: hoje, valor, mes, status: "aguardando", menor: s && !s.erro && s.saldo != null ? s.saldo : null, adiado: null, caiu_em: null, ant: c?.status === "caiu" ? { ...c, ant: null } : c?.ant || null };
     await kvGravar(env, chave, c);
     await gravarHistorico(env, h, { id: c.id, origem: "painel", acao: "cobranca", titulo: "E-mail de cobrança enviado", texto: `PIX de ${brlG(valor)} · verba de ${MESES_PT[+mes.slice(5, 7) - 1]}${plat === "meta" ? ", já com os impostos" : ""}` });
@@ -1425,17 +1460,19 @@ function calcVerbaW(v, porDia, op = {}) {
   let baseProj = "media3", proj = gasto, orcDia = null;
   if (restantes > 0 && Array.isArray(op.plano)) {
     baseProj = "orcamento"; orcDia = 0;
-    let hojeDia = 0, depois = 0, total = 0;
+    let hojeDia = 0, depois = 0, total = 0, hojeTot = 0;
+    // 30/12: hoje = o que cada orçamento total já gastou hoje (não se mistura com o dia das diárias); de = campanha que ainda vai começar
     for (const it of op.plano) {
-      const ate = it.ate && it.ate < fimISO ? it.ate : fimISO;
-      if (ate < hoje) continue;
-      const n = diasEntre(hoje, ate) + 1;
+      if (it.tipo === "total") hojeTot += num(it.hoje);
+      const ate = it.ate && it.ate < fimISO ? it.ate : fimISO, ini = it.de && it.de > hoje ? it.de : hoje;
+      if (ate < ini) continue;
+      const n = diasEntre(ini, ate) + 1, ja = ini === hoje;
       if (it.tipo === "total") {
-        const tot = Math.max(1, it.ate ? diasEntre(hoje, it.ate) + 1 : n);
-        total += num(it.resta) * Math.min(1, n / tot); orcDia += num(it.resta) / tot;
-      } else { hojeDia += num(it.valor); depois += num(it.valor) * (n - 1); orcDia += num(it.valor); }
+        const tot = Math.max(1, it.ate ? diasEntre(ini, it.ate) + 1 : n);
+        total += num(it.resta) * Math.min(1, n / tot); if (ja) orcDia += (num(it.resta) + num(it.hoje)) / tot;
+      } else { if (ja) { hojeDia += num(it.valor); orcDia += num(it.valor); } depois += num(it.valor) * (n - (ja ? 1 : 0)); }
     }
-    proj = ateOntem + Math.max(deHoje, hojeDia) + depois + total;
+    proj = ateOntem + hojeTot + Math.max(deHoje - hojeTot, hojeDia) + depois + total;
   } else if (restantes > 0) proj = ateOntem + Math.max(deHoje, media3) + media3 * (restantes - 1);
   const ritmoDia = restantes > 0 ? (proj - ateOntem) / restantes : 0;
   const base = { gasto: r2g(gasto), media7: r2g(media7), media3: r2g(media3), dia, diasMes, fim, fimDia, restantes, base: baseProj, orcDia: orcDia == null ? null : r2g(orcDia), ritmoDia: r2g(ritmoDia) };
@@ -1700,7 +1737,7 @@ async function gestao(request, env, url, ctxCf) {
   let corpo = {};
   if (post) { try { corpo = await request.json(); } catch { return resposta({ erro: "Envie JSON" }, 400); } }
   // Editou a verba: o resumo do painel (guardado 10 min) é refeito na próxima leitura
-  if (post && (rota === "/gestao/verba" || rota === "/gestao/diretoria")) await apagarDash(env, `res2:m:${codigo}`);
+  if (post && (rota === "/gestao/verba" || rota === "/gestao/diretoria")) await apagarDash(env, `res3:m:${codigo}`);
   // Aplicar orçamento (28/12): GET diz se dá para alterar; POST { itens, confirmado } altera na plataforma e registra no histórico
   if (rota === "/gestao/aplicar") {
     if (!post) return resposta({ pode: env.GESTAO_CHAVE && env.META_TOKEN ? await podeAplicarMeta({ token: env.META_TOKEN }) : false }, 200, { "Cache-Control": "no-store" });
@@ -1731,7 +1768,7 @@ async function gestao(request, env, url, ctxCf) {
   if (rota === "/gestao/continuas") {
     if (!env.DASH_DB) return resposta({ erro: "Ligue o banco D1 como DASH_DB neste worker" }, 500);
     if (!post) return resposta((await kvLer(env, `continuas:meta:${codigo}`).catch(() => null)) || {}, 200, { "Cache-Control": "no-store" });
-    try { const r = await continuasGestao(env, `continuas:meta:${codigo}`, corpo); await apagarDash(env, `res2:m:${codigo}`); return resposta(r); }
+    try { const r = await continuasGestao(env, `continuas:meta:${codigo}`, corpo); await apagarDash(env, `res3:m:${codigo}`); return resposta(r); }
     catch (e) { return resposta({ erro: String(e.message || e) }, 400); }
   }
   try {
@@ -1739,7 +1776,7 @@ async function gestao(request, env, url, ctxCf) {
     if (rota === "/gestao/diretoria") return resposta(await diretoriaGestao(env, "meta", codigo, post, corpo, url.searchParams.get("mes")));
     if (rota === "/gestao/resumo") {
       if (!env.META_TOKEN) return resposta({ erro: "Secret META_TOKEN não encontrado no Cloudflare" }, 500);
-      const chaveR = `res2:m:${codigo}`;
+      const chaveR = `res3:m:${codigo}`;
       // fresco=1 (Atualizar): lê de novo, menos se acabou de ser lido (o painel e o dash pedem quase juntos). Leitura limitada vale só 3 min.
       const guardado = await lerDash(env, chaveR), vale = url.searchParams.get("fresco") === "1" ? 15e3 : guardado?.corpo?.limitado ? 3 * 60e3 : 10 * 60e3;
       if (guardado && Date.now() - guardado.em < vale) return resposta(await comFinalizados(env, `finalizados:meta:${codigo}`, guardado.corpo), 200, { "Cache-Control": "no-store" });
@@ -1751,13 +1788,12 @@ async function gestao(request, env, url, ctxCf) {
           const porDia = {};
           for (const l of await insights(ctx, { level: "account", time_increment: "1", fields: "spend" })) if (l.date_start) porDia[l.date_start] = (porDia[l.date_start] || 0) + num(l.spend);
           return porDia;
-        }, async () => (await SECOES.previsao(ctx))[0], async () => (await SECOES.saldo(ctx))[0] || {}),
+        }, async () => (await lerPrevisao(ctx))[0], async () => (await SECOES.saldo(ctx))[0] || {}),
       ]);
       const porDia = lt.porDia, pv = lt.plano, sd = lt.saldo;
       const vb = calcVerbaW(verba.valor, porDia, { fim: verba.fim, plano: pv?.itens || null });
-      const porDiaS = num(sd.orcamento_dia) > 0 ? num(sd.orcamento_dia) : num(sd.media_7d);
       const saldo = sd.erro || (sd.sem_permissao && sd.disponivel == null) ? { erro: sd.erro || "O Meta não liberou o saldo: o usuário do sistema precisa de acesso total à conta de anúncios", sem_permissao: !!sd.sem_permissao, cobranca: `https://business.facebook.com/billing_hub/accounts/details?asset_id=${ctx.conta}` }
-        : { manual: false, configurado: sd.disponivel != null, prepago: !!sd.prepago, saldo: sd.disponivel ?? null, dias: sd.disponivel != null && porDiaS > 0 ? Math.max(0, sd.disponivel) / porDiaS : null, por_dia: porDiaS || null, cobranca: sd.cobranca };
+        : { manual: false, configurado: sd.disponivel != null, prepago: !!sd.prepago, saldo: sd.disponivel ?? null, dias: sd.disponivel != null ? sd.dias ?? null : null, por_dia: sd.por_dia || null, cobranca: sd.cobranca };
       const dir = await kvLer(env, `verbadir:meta:${codigo}:${verba.mes}`).catch(() => null);
       const st = await kvLer(env, `sites:meta:${codigo}`).catch(() => null);
       const ct = continuasInfo(pv ? pv.continuas : null, await kvLer(env, `continuas:meta:${codigo}`).catch(() => null));
