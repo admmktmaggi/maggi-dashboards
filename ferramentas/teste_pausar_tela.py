@@ -38,6 +38,8 @@ async def main():
                     if u.path == "/gestao/historico": return await r.fulfill(json={"itens": list(reversed(HIST))}, headers=H)
                     c = json.loads(q.post_data or "{}"); PED.append([u.path, c, q.headers.get("x-gestao")])
                     if u.path == "/gestao/continuas":
+                        if c["acao"] == "desfazer":
+                            IGN[:] = [i for i in IGN if i[0] != c["id"]]; LISTA.append({"id": c["id"], "nome": c["nome"], "estado": "hoje"}); return await r.fulfill(json={"ok": True}, headers=H)
                         x = next(y for y in LISTA if y["id"] == c["id"]); LISTA.remove(x); IGN.append((x["id"], x["nome"])); return await r.fulfill(json={"ok": True}, headers=H)
                     if q.headers.get("x-gestao") != "certa": return await r.fulfill(status=401, json={"erro": "Senha da equipe incorreta"}, headers=H)
                     f = [dict(x, **({"erro": "Campanha travada"} if x["id"] in FALHA else {})) for x in c["itens"]]; certos = [x["id"] for x in f if not x.get("erro")]; LISTA[:] = [x for x in LISTA if x["id"] not in certos]
@@ -64,7 +66,8 @@ async def main():
                 await f.locator("#apSenha").fill("certa"); await f.locator("#apIr").click(); await pg.wait_for_timeout(700); s = await pg.evaluate(D); ok(not s["conf"] and s["ok"] == ["Pausada ✓"] and s["todas"] == "Pausar todas (16)" and "1 campanha pausada" in s["txt"], "individual: pausou uma, sobram 16", s)
                 await f.locator("[data-pz-ign='16']").click(); await pg.wait_for_timeout(500)
                 if await f.locator("#gSenhaModal[open]").count(): await f.locator("#gSenhaInput").fill("certa"); await f.locator("#gSenhaForm .g-pri").click(); await pg.wait_for_timeout(500)
-                s = await pg.evaluate(D); ok(len(IGN) == 1 and s["todas"] == "Pausar todas (15)", "É contínua: sai da lista e não avisa mais", [s, IGN])
+                s = await pg.evaluate(D); ok(len(IGN) == 1 and s["todas"] == "Pausar todas (15)", "Ignorar no pop-up: sai da lista e não avisa mais", [s, IGN])
+                await f.locator("[data-pz-volta='16']").click(); await pg.wait_for_timeout(400); s = await pg.evaluate(D); ok(not IGN and s["todas"] == "Pausar todas (16)", "desfazer no pop-up: volta para a lista", [s, IGN]); await f.locator("[data-pz-ign='16']").click(); await pg.wait_for_timeout(400); ok(len(IGN) == 1, "ignora de novo", IGN)
                 FALHA.add("103"); await f.locator("#pzTodas").click(); await pg.wait_for_timeout(300); await f.locator("#apSenha").fill("certa"); await f.locator("#apIr").click(); await pg.wait_for_timeout(900); s = await pg.evaluate(D); ok(len(PED[-1][1]["itens"]) == 15 and "14 campanhas pausadas" in s["txt"] and "1 não pausou" in s["txt"] and s["bt"] == 1 and s["todas"] is None, "Pausar todas: 14 pausadas, 1 falhou e continua na lista", s); await pg.screenshot(path=f"pz-feito-{w}.png")
                 await f.locator("#pzModal .g-sec").click(); await pg.wait_for_timeout(900); n = await pg.evaluate("SINO.filter(a => a.id === 'campanhas_continuas').flatMap(a => a.campanhas).length"); ok(n == 1, "sininho atualizou: sobrou 1", n)
                 await pg.click("#hist"); await pg.wait_for_timeout(500); await pg.click("[data-hist-p='google']"); await pg.wait_for_timeout(500); t = await pg.inner_text("#histLista"); ok("14 campanhas pausadas" in t and "Campanha pausada" in t and "pelo painel" in t, "histórico mostra as pausas", t); await pg.locator("#histLista summary").first.click(); await pg.wait_for_timeout(200); t = await pg.inner_text("#histLista"); ok("não pausou: Campanha travada" in t, "histórico diz a que não pausou", t[:600]); await pg.locator("#histLista").screenshot(path=f"pz-hist-{w}.png"); await pg.keyboard.press("Escape")
@@ -74,7 +77,15 @@ async def main():
                     try: s = await pg.evaluate(D)
                     except Exception: s = {}
                     if s.get("n"): break
-                ok(s.get("n") == 1 and s["todas"] is None, "Pendente do card também abre a janela", s); ok(not er, "sem erro na página", er); await ctx.close()
+                ok(s.get("n") == 1 and s["todas"] is None, "Pendente do card também abre a janela", s); 
+                # Ignorar direto na notificação
+                await f.locator("#pzModal .g-sec").click(); LISTA[:] = [{"id": str(300 + i), "nome": n, "estado": "hoje"} for i, n in enumerate(NOMES[:3])]; IGN.clear(); PED.clear(); await pg.click("#voltar"); await pg.wait_for_timeout(500); await pg.evaluate("Promise.all(marcas.filter(m => m.google).map(m => buscarGestao(m, 'google')))"); await pg.wait_for_timeout(500)
+                await pg.click("#sino"); await pg.wait_for_timeout(400); b1 = pg.locator("#sinoLista [data-ign-todas]").first; await b1.scroll_into_view_if_needed(); await pg.locator("#sinoLista").screenshot(path=f"pz-ign-sino-{w}.png"); await b1.click(); await pg.wait_for_timeout(300)
+                t = await pg.inner_text("#formG"); ok("Ignorar 3 campanhas" in t and NOMES[2] in t and not PED and await pg.evaluate("tela") == "inicio", "Ignorar na notificação: pede confirmação com os nomes, sem abrir o dash", t); await pg.screenshot(path=f"pz-ign-{w}.png")
+                if await pg.locator("#formG [name=senhaEquipe]").count(): await pg.fill("#formG [name=senhaEquipe]", "certa")
+                await pg.click("#gSalvar"); await pg.wait_for_timeout(1200); n = await pg.evaluate("SINO.filter(a => a.id === 'campanhas_continuas').length"); ok(len(IGN) == 3 and [x[1]["acao"] for x in PED] == ["ignorar"] * 3 and n == 0 and await pg.is_hidden("#modalG"), "as 3 ignoradas, notificação sumiu, nenhuma pausada", [IGN, PED, n])
+                await pg.evaluate("abrirMarca('byd', 'google')"); await pg.wait_for_timeout(800); await pg.click("#sino"); await pg.wait_for_timeout(500); t = await pg.inner_text("#sinoLista"); ok("Ignoradas" in t and "voltar a avisar" in t, "sininho da marca: dá para voltar a avisar", t[-300:]); ok(await pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "sem rolagem para o lado")
+                ok(not er, "sem erro na página", er); await ctx.close()
             await b.close()
     finally: srv.terminate()
     print("TUDO OK" if not ruim else f"{ruim} RUINS")
