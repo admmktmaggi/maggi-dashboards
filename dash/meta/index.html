@@ -742,6 +742,16 @@
   .ap-total { display: flex; justify-content: space-between; gap: 12px; margin: 0; font-size: 14px; font-weight: 700; }
   .ap-alto { margin: 0; padding: 10px 12px; border-radius: 10px; background: #FFF2F0; color: #8A1C12; font-size: 13px; line-height: 1.45; } .ap-alto label { display: flex; gap: 8px; align-items: flex-start; margin-top: 6px; font-weight: 700; cursor: pointer; }
   @media (max-width: 720px) { .aj-lin { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 52px; } .aj-corpo-lin .aj-bts { grid-column: 1 / -1; } .aj-seg > span:last-child { display: none; } #ajModal .g-acoes { margin: 0 -14px -16px; padding: 12px 14px; } }
+  /* Pausar campanhas pela notificação (31/12) */
+  #pzModal { width: min(640px, calc(100vw - 24px)); } #pzModal .g-pri { background: #1473E6; color: #fff; }
+  #pzModal .g-acoes { position: sticky; bottom: 0; margin: 0 -20px -20px; padding: 12px 20px 14px; background: #fff; border-top: 1px solid var(--linha); }
+  .pz-verba { margin: 0; padding: 9px 12px; border-radius: 10px; background: #F3F8FF; color: #1B3A63; font-size: 13px; line-height: 1.45; } .pz-verba b { font-variant-numeric: tabular-nums; }
+  .pz-lista { list-style: none; margin: 0; padding: 0; } .pz-lista li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--linha); font-size: 13.5px; } .pz-lista li:first-child { border-top: 0; }
+  .pz-nome { overflow-wrap: anywhere; line-height: 1.35; font-weight: 600; } .pz-nome small { display: block; font-size: 11.5px; font-weight: 400; color: #8A1C12; }
+  .pz-bts { display: flex; gap: 6px; } .pz-bts button { font: inherit; font-size: 12px; font-weight: 700; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--linha); background: #fff; color: #1473E6; cursor: pointer; white-space: nowrap; } .pz-bts button:hover { border-color: #1473E6; }
+  .pz-bts .pz-ir { background: #1473E6; border-color: #1473E6; color: #fff; } .pz-bts .pz-ir:hover { background: #0F5FC0; } .pz-bts button:disabled { background: #EEF1F5; border-color: #EEF1F5; color: #8A94A3; cursor: default; } .pz-bts button:focus-visible { outline: 2px solid #0B4FA8; outline-offset: 2px; }
+  .pz-ok { font-size: 12.5px; font-weight: 700; color: #11663A; white-space: nowrap; } .pz-ok.cinza { color: var(--cinza); }
+  @media (max-width: 720px) { .pz-lista li { grid-template-columns: 1fr; } .pz-bts button { flex: 1; } #pzModal .g-acoes { margin: 0 -14px -16px; padding: 12px 14px; } }
   .g-modal::backdrop { background: rgba(15,23,42,.45); }
   .g-campo input, .g-campo select, .g-campo textarea { color-scheme: light; background: #F7F9FC; }
   .qs.med { color: #A15C00; }
@@ -3241,15 +3251,17 @@ document.addEventListener("submit", async (e) => {
   const senha = $("apSenha").value.trim(), ok = $("apOk"), msg = $("apMsg");
   if (ok && !ok.checked) { msg.textContent = `Marque "Conferi, está certo" para continuar.`; ok.focus(); return; }
   if (!senha) { msg.textContent = "Digite a senha da equipe."; $("apSenha").focus(); return; }
-  AP.indo = true; msg.textContent = ""; $("apIr").disabled = true; $("apIr").textContent = "Aplicando…";
-  const volta = (t) => { msg.textContent = t; $("apIr").disabled = false; $("apIr").textContent = "Confirmar e aplicar"; if (AP) AP.indo = false; };
+  const pz = !!AP.pausar, rotulo = pz ? "Confirmar e pausar" : "Confirmar e aplicar";
+  AP.indo = true; msg.textContent = ""; $("apIr").disabled = true; $("apIr").textContent = pz ? "Pausando…" : "Aplicando…";
+  const volta = (t) => { msg.textContent = t; $("apIr").disabled = false; $("apIr").textContent = rotulo; if (AP) AP.indo = false; };
   let r, j;
   try {
-    r = await fetch(`${API_ORIGEM}/gestao/aplicar?cliente=${encodeURIComponent(CONFIG.cliente)}`, { method: "POST", headers: { "Content-Type": "application/json", "x-gestao": encodeURIComponent(senha) }, body: JSON.stringify({ itens: AP.itens, confirmado: !!ok?.checked }) });
+    r = await fetch(`${API_ORIGEM}/gestao/${pz ? "pausar" : "aplicar"}?cliente=${encodeURIComponent(CONFIG.cliente)}`, { method: "POST", headers: { "Content-Type": "application/json", "x-gestao": encodeURIComponent(senha) }, body: JSON.stringify({ itens: AP.itens, confirmado: !!ok?.checked }) });
     j = await r.json().catch(() => ({}));
-  } catch { return volta(`A conexão caiu antes da resposta. Feche, abra o Calcular de novo e veja se o valor mudou antes de repetir.`); }
+  } catch { return volta(pz ? `A conexão caiu antes da resposta. Confira no ${apPlat()} se já pausou antes de repetir.` : `A conexão caiu antes da resposta. Feche, abra o Calcular de novo e veja se o valor mudou antes de repetir.`); }
   if (r.status === 401) { $("apSenha").value = ""; $("apSenha").focus(); return volta("Senha da equipe incorreta."); }
   if (!r.ok || j.erro) return volta(j.erro || `Erro ${r.status}`);
+  if (pz) return pzPausou(j);
   const erros = (j.itens || []).filter((x) => x.erro);
   const texto = `✓ ${j.feitos === 1 ? "1 campanha alterada" : `${j.feitos} campanhas alteradas`} no ${apPlat()}.${j.historico === false ? " Só o registro no histórico falhou: anote esta alteração." : " Está no histórico."}${erros.length ? ` Não mudou: ${erros.map((x) => `${x.conjunto || x.nome} (${x.erro})`).join("; ")}.` : ""}`;
   AP = null; $("apModal").close(); avisarPainelSalvou("/gestao/aplicar");
@@ -3261,6 +3273,59 @@ document.addEventListener("click", (e) => {
   if (e.target.closest?.("[data-ap-fechar]") && !AP?.indo) $("apModal").close();
 });
 document.addEventListener("cancel", (e) => { if (e.target.id === "apModal" && AP?.indo) e.preventDefault(); }, true);
+
+// ---------- Pausar campanhas sem data final (31/12, pedido do Murilo) ----------
+// A notificação do painel abre esta janela. Pausar pede a senha da equipe toda vez, confere na plataforma e entra no histórico.
+let PZ = null;
+const pzVivas = () => (PZ?.itens || []).filter((x) => !x.feito);
+function desenharPausar() {
+  const L = PZ.itens, vivas = pzVivas(), v = PZ.verba, p = apPlat(), falta = v ? v.v - v.gasto : 0;
+  $("pzCorpo").innerHTML = `${PZ.dito ? `<p class="aj-feito">${esc(PZ.dito)}</p>` : ""}
+    ${!L.length ? `<p class="g-dica">Nenhuma campanha para pausar: não há campanha ativa sem data final esperando aviso no ${p}.</p>` : `<p class="g-dica">Estas campanhas não têm data final e continuam rodando até alguém pausar. A pausa vale na hora: a campanha para de gastar assim que você confirma.</p>`}
+    ${vivas.length && v?.v > 0 && v.restantes > 0 ? `<p class="pz-verba">Verba de ${nomeMesVb(hojeISO())}: gasto <b>${fVb.format(v.gasto)}</b> de <b>${fVb.format(v.v)}</b>. ${falta >= 1 ? `Ainda faltam <b>${fVb.format(falta)}</b>: se pausar agora, essa parte pode não ser gasta.` : "A verba já foi batida."}</p>` : ""}
+    ${PZ.velho && vivas.length ? `<p class="aj-alerta">O ${p} limitou as leituras: esta é a última lista que consegui ler. Antes de pausar, o painel confere cada uma.</p>` : ""}
+    ${PZ.pode === false && vivas.length ? `<p class="aj-alerta">Pausar pelo painel não está disponível agora. Pause direto no ${p}.</p>` : ""}
+    ${L.length ? `<ul class="pz-lista">${L.map((x, i) => `<li><span class="pz-nome">${esc(x.nome)}${x.erro ? `<small>Não pausou: ${esc(x.erro)}</small>` : !x.feito && x.estado !== "hoje" ? `<small>${x.estado === "ok_rodando" ? "Alguém marcou Ok e ela ainda está rodando" : "O mês virou e ela continua rodando"}</small>` : ""}</span>${x.feito ? `<span class="pz-ok${x.feito === "ignorada" ? " cinza" : ""}">${x.feito === "ignorada" ? "Contínua: não avisa mais" : x.feito === "ja" ? "Já estava pausada ✓" : "Pausada ✓"}</span>` : `<span class="pz-bts"><button type="button" class="pz-ir" data-pz="${i}"${PZ.pode === false ? " disabled" : ""} aria-label="Pausar ${esc(x.nome)}">Pausar</button><button type="button" data-pz-ign="${i}" title="Não avisa mais sobre esta campanha, em nenhum mês" aria-label="Ignorar ${esc(x.nome)}: é contínua">É contínua</button></span>`}</li>`).join("")}</ul>` : ""}`;
+  $("pzTodas").hidden = vivas.length < 2; $("pzTodas").disabled = PZ.pode === false; $("pzTodas").textContent = `Pausar todas (${vivas.length})`;
+}
+async function abrirPausar() {
+  const dlg = $("pzModal"); PZ = null; $("pzTodas").hidden = true;
+  $("pzCorpo").innerHTML = `<p class="g-dica">Lendo as campanhas de agora no ${apPlat()}…</p>`;
+  if (!dlg.open) dlg.showModal();
+  const [rs, pode] = await Promise.all([gestaoGet("/gestao/resumo", { fresco: "1" }).catch((e) => ({ erro: e.message })), fetch(`${API_ORIGEM}/gestao/aplicar?cliente=${encodeURIComponent(CONFIG.cliente)}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : { pode: false })).then((j) => j.pode).catch(() => false)]);
+  if (!dlg.open) return;
+  if (!rs?.continuas || rs.continuas.erro) { $("pzCorpo").innerHTML = `<p class="aj-alerta">Não consegui ler as campanhas agora${rs?.erro || rs?.continuas?.erro ? ` (${esc(rs.erro || rs.continuas.erro)})` : ""}. Feche e tente de novo em alguns minutos.</p>`; ajPosicao(); return; }
+  PZ = { itens: rs.continuas.itens.map((x) => ({ ...x })), verba: rs.verba, velho: !!rs.limitado, pode, dito: "" };
+  desenharPausar(); ajPosicao();
+}
+function confirmarPausa(L) {
+  if (!L.length) return;
+  const um = L.length === 1; AP = { pausar: true, itens: L.map((x) => ({ id: x.id, nome: x.nome })) };
+  $("apTitulo").textContent = `Pausar no ${apPlat()} Ads`;
+  $("apCorpo").innerHTML = `<p class="g-dica">${um ? "Esta campanha vai ser pausada" : `Estas ${L.length} campanhas vão ser pausadas`} agora, direto no ${apPlat()}. Para voltar a rodar, ative de novo na plataforma.</p>
+    <ul class="ap-lista">${L.map((x) => `<li><span>${esc(x.nome)}</span></li>`).join("")}</ul>
+    <label class="g-campo">Senha da equipe<input type="password" id="apSenha" autocomplete="off" required></label>
+    <p class="g-dica">Pedida toda vez, não fica guardada. A pausa entra no histórico, ao lado do sininho.</p>`;
+  $("apMsg").textContent = ""; $("apIr").textContent = "Confirmar e pausar"; $("apIr").disabled = false;
+  $("apModal").showModal(); $("apSenha").focus({ preventScroll: true });
+}
+function pzPausou(j) {
+  AP = null; $("apModal").close(); avisarPainelSalvou("/gestao/pausar");
+  if (!PZ) return;
+  for (const f of j.itens || []) { const x = PZ.itens.find((y) => String(y.id) === String(f.id)); if (x) { if (f.erro) x.erro = f.erro; else { x.erro = ""; x.feito = f.ja ? "ja" : "pausada"; } } }
+  const nao = (j.itens || []).filter((x) => x.erro).length;
+  PZ.dito = `${j.feitos ? `✓ ${j.feitos === 1 ? "1 campanha pausada" : `${j.feitos} campanhas pausadas`} no ${apPlat()}.${j.historico === false ? " Só o registro no histórico falhou: anote." : " Está no histórico."}` : "Nenhuma campanha nova foi pausada."}${nao ? ` ${nao === 1 ? "1 não pausou" : `${nao} não pausaram`}: veja o motivo na lista.` : ""}`;
+  PZ.mudou = true; desenharPausar(); ajPosicao(); $("pzCorpo").querySelector(".aj-feito")?.scrollIntoView({ block: "nearest" });
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest?.("[data-pz]"); if (b && PZ) return confirmarPausa([PZ.itens[+b.dataset.pz]]);
+  if (e.target.id === "pzTodas" && PZ) return confirmarPausa(pzVivas());
+  if (e.target.closest?.("[data-pz-fechar]")) { const leu = !!PZ?.mudou; $("pzModal").close(); if (leu) carregarVerba(); return; }
+  const g = e.target.closest?.("[data-pz-ign]"); if (!g || !PZ) return;
+  const x = PZ.itens[+g.dataset.pzIgn]; g.disabled = true;
+  try { await gestaoPost("/gestao/continuas", { id: x.id, nome: x.nome, acao: "ignorar" }); x.feito = "ignorada"; x.erro = ""; desenharPausar(); }
+  catch (er) { g.disabled = false; if (er?.message) { PZ.dito = `Não consegui salvar: ${er.message}`; desenharPausar(); } }
+});
 
 // ---------- Marcações do diário de otimizações (losango no gráfico de evolução) ----------
 let MARCAS_LISTA = [], CAMPANHAS_DASH = [];
@@ -3607,6 +3672,14 @@ iniciar();
     <div class="g-cab"><b id="ajTitulo">Quanto colocar em cada campanha</b><button type="button" class="g-x" data-aj-fechar aria-label="Fechar">✕</button></div>
     <div class="g-form" id="ajCorpo" style="padding:0" aria-live="off"></div>
     <div class="g-acoes"><button type="button" class="g-sec" data-aj-fechar>Fechar</button><button type="button" class="g-pri" id="ajTodas" hidden>Aplicar todas</button></div>
+  </div>
+</dialog>
+<!-- Pausar campanhas sem data final (31/12): aberta pela notificação do painel -->
+<dialog class="g-modal" id="pzModal" aria-labelledby="pzTitulo">
+  <div class="g-form">
+    <div class="g-cab"><b id="pzTitulo">Pausar campanhas sem data final</b><button type="button" class="g-x" data-pz-fechar aria-label="Fechar">✕</button></div>
+    <div class="g-form" id="pzCorpo" style="padding:0" aria-live="polite"></div>
+    <div class="g-acoes"><button type="button" class="g-sec" data-pz-fechar>Fechar</button><button type="button" class="g-pri" id="pzTodas" hidden>Pausar todas</button></div>
   </div>
 </dialog>
 <!-- Aplicar orçamento na plataforma (28/12) -->
