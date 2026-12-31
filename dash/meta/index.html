@@ -3281,11 +3281,11 @@ const pzVivas = () => (PZ?.itens || []).filter((x) => !x.feito);
 function desenharPausar() {
   const L = PZ.itens, vivas = pzVivas(), v = PZ.verba, p = apPlat(), falta = v ? v.v - v.gasto : 0;
   $("pzCorpo").innerHTML = `${PZ.dito ? `<p class="aj-feito">${esc(PZ.dito)}</p>` : ""}
-    ${!L.length ? `<p class="g-dica">Nenhuma campanha para pausar: não há campanha ativa sem data final esperando aviso no ${p}.</p>` : `<p class="g-dica">Estas campanhas não têm data final e continuam rodando até alguém pausar. A pausa vale na hora: a campanha para de gastar assim que você confirma.</p>`}
+    ${!L.length ? `<p class="g-dica">Nenhuma campanha para pausar: não há campanha ativa sem data final esperando aviso no ${p}.</p>` : `<p class="g-dica">Estas campanhas não têm data final e continuam rodando até alguém pausar. A pausa vale na hora: a campanha para de gastar assim que você confirma. <b>Ignorar</b> deixa a campanha rodando e não avisa mais dela no fim do mês.</p>`}
     ${vivas.length && v?.v > 0 && v.restantes > 0 ? `<p class="pz-verba">Verba de ${nomeMesVb(hojeISO())}: gasto <b>${fVb.format(v.gasto)}</b> de <b>${fVb.format(v.v)}</b>. ${falta >= 1 ? `Ainda faltam <b>${fVb.format(falta)}</b>: se pausar agora, essa parte pode não ser gasta.` : "A verba já foi batida."}</p>` : ""}
     ${PZ.velho && vivas.length ? `<p class="aj-alerta">O ${p} limitou as leituras: esta é a última lista que consegui ler. Antes de pausar, o painel confere cada uma.</p>` : ""}
     ${PZ.pode === false && vivas.length ? `<p class="aj-alerta">Pausar pelo painel não está disponível agora. Pause direto no ${p}.</p>` : ""}
-    ${L.length ? `<ul class="pz-lista">${L.map((x, i) => `<li><span class="pz-nome">${esc(x.nome)}${x.erro ? `<small>Não pausou: ${esc(x.erro)}</small>` : !x.feito && x.estado !== "hoje" ? `<small>${x.estado === "ok_rodando" ? "Alguém marcou Ok e ela ainda está rodando" : "O mês virou e ela continua rodando"}</small>` : ""}</span>${x.feito ? `<span class="pz-ok${x.feito === "ignorada" ? " cinza" : ""}">${x.feito === "ignorada" ? "Contínua: não avisa mais" : x.feito === "ja" ? "Já estava pausada ✓" : "Pausada ✓"}</span>` : `<span class="pz-bts"><button type="button" class="pz-ir" data-pz="${i}"${PZ.pode === false ? " disabled" : ""} aria-label="Pausar ${esc(x.nome)}">Pausar</button><button type="button" data-pz-ign="${i}" title="Não avisa mais sobre esta campanha, em nenhum mês" aria-label="Ignorar ${esc(x.nome)}: é contínua">É contínua</button></span>`}</li>`).join("")}</ul>` : ""}`;
+    ${L.length ? `<ul class="pz-lista">${L.map((x, i) => `<li><span class="pz-nome">${esc(x.nome)}${x.erro ? `<small>Não pausou: ${esc(x.erro)}</small>` : !x.feito && x.estado !== "hoje" ? `<small>${x.estado === "ok_rodando" ? "Alguém marcou Ok e ela ainda está rodando" : "O mês virou e ela continua rodando"}</small>` : ""}</span>${x.feito ? `<span class="pz-ok${x.feito === "ignorada" ? " cinza" : ""}">${x.feito === "ignorada" ? `Ignorada · <button type="button" class="aj-volta" data-pz-volta="${i}" aria-label="Voltar a avisar sobre ${esc(x.nome)}">desfazer</button>` : x.feito === "ja" ? "Já estava pausada ✓" : "Pausada ✓"}</span>` : `<span class="pz-bts"><button type="button" class="pz-ir" data-pz="${i}"${PZ.pode === false ? " disabled" : ""} aria-label="Pausar ${esc(x.nome)}">Pausar</button><button type="button" data-pz-ign="${i}" title="Deixa rodando e não avisa mais desta campanha no fim do mês" aria-label="Ignorar ${esc(x.nome)}: deixar rodando">Ignorar</button></span>`}</li>`).join("")}</ul>` : ""}`;
   $("pzTodas").hidden = vivas.length < 2; $("pzTodas").disabled = PZ.pode === false; $("pzTodas").textContent = `Pausar todas (${vivas.length})`;
 }
 async function abrirPausar() {
@@ -3321,9 +3321,9 @@ document.addEventListener("click", async (e) => {
   const b = e.target.closest?.("[data-pz]"); if (b && PZ) return confirmarPausa([PZ.itens[+b.dataset.pz]]);
   if (e.target.id === "pzTodas" && PZ) return confirmarPausa(pzVivas());
   if (e.target.closest?.("[data-pz-fechar]")) { const leu = !!PZ?.mudou; $("pzModal").close(); if (leu) carregarVerba(); return; }
-  const g = e.target.closest?.("[data-pz-ign]"); if (!g || !PZ) return;
-  const x = PZ.itens[+g.dataset.pzIgn]; g.disabled = true;
-  try { await gestaoPost("/gestao/continuas", { id: x.id, nome: x.nome, acao: "ignorar" }); x.feito = "ignorada"; x.erro = ""; desenharPausar(); }
+  const g = e.target.closest?.("[data-pz-ign], [data-pz-volta]"); if (!g || !PZ) return;
+  const volta = g.dataset.pzVolta != null, x = PZ.itens[+(volta ? g.dataset.pzVolta : g.dataset.pzIgn)]; g.disabled = true;
+  try { await gestaoPost("/gestao/continuas", { id: x.id, nome: x.nome, acao: volta ? "desfazer" : "ignorar" }); x.feito = volta ? "" : "ignorada"; x.erro = ""; PZ.dito = ""; desenharPausar(); }
   catch (er) { g.disabled = false; if (er?.message) { PZ.dito = `Não consegui salvar: ${er.message}`; desenharPausar(); } }
 });
 
