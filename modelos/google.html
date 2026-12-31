@@ -542,7 +542,7 @@
   @media (prefers-reduced-motion: reduce) { .kpi.saldo.baixo { animation: none; } }
   /* Verba do mês: só aparece dentro do painel da agência (o painel manda os números) */
   .vb-cartao { padding: 14px 18px; }
-  .vb-cartao.alerta { border-color: rgba(255,123,110,.55); animation: pulsoVermelho 2.2s infinite; }
+  .vb-cartao.cor-abaixo.alerta { animation: pulsoVermelho 2.2s infinite; }
   .vb-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; font-size: 14px; }
   .vb-editar { color: var(--ouro); font-size: 12.5px; font-weight: 600; text-decoration: none; }
   .vb-editar:hover { text-decoration: underline; }
@@ -589,7 +589,9 @@
   .vb-dir-ir { font-weight: 700; color: #1473E6; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
   .vb-dir-ir:hover { color: #0F5FC2; }
   .g-dica.vb-dir { display: block; }
-  .vb-cartao.alerta { background: rgba(217,48,37,.045); }
+  .vb-cartao.cor-abaixo { background: #FDECEA; border-color: rgba(217,48,37,.4); } .vb-cartao.cor-ok { background: #E9F7EF; border-color: rgba(24,128,56,.35); } .vb-cartao.cor-acima { background: #FFF1E0; border-color: rgba(198,90,0,.4); }
+  .vb-cartao.cor-ok .vb-aviso { color: var(--bom); } .vb-cartao.cor-acima .vb-aviso { color: #C65A00; }
+  .vb-cartao[class*="cor-"] .vb-dir { background: rgba(255,255,255,.75); }
   @media (max-width: 720px) { .vb-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (prefers-reduced-motion: reduce) { .vb-cartao.alerta { animation: none; } }
 
@@ -2399,6 +2401,8 @@ document.addEventListener("click", (e) => {
   // dentro do painel: o painel troca de tela sozinho (sem recarregar e sem pedir a senha de novo)
   e.preventDefault(); parent.postMessage({ tipo: "painel-ir-diretoria", cliente: CONFIG.cliente, plat: vbPlat(), aporte: +a.dataset.vbDirIr || 0 }, location.origin);
 });
+// Cor do bloco (31/12): projeção do mês × verba, igual à Visão geral. Abaixo vermelho · até 10% acima verde · mais que isso laranja; centavos não contam.
+const corVerba = (vb) => (vb.dif <= -1 ? "abaixo" : vb.dif <= vb.v * 0.1 ? "ok" : "acima");
 function desenharVerba(d) {
   const el = $("blocoVerba"), box = $("vbCartao");
   if (!el || !box) return;
@@ -2414,7 +2418,8 @@ function desenharVerba(d) {
     const aporte = v != null && v - d.dir >= 0.01 ? vbDirLink("Lançar a diferença como aporte →", Math.round((v - d.dir) * 100) / 100) : "";
     return `<p class="vb-dir ${igual ? "ok" : "dif"}"><span>Aprovado pela diretoria em ${mes}: <b>${fVb.format(d.dir)}</b> · ${igual ? "✓ igual à verba do dash" : v != null ? `diferença: ${fVb.format(Math.abs(v - d.dir))} a ${v > d.dir ? "mais" : "menos"} no dash` : "o dash ainda não tem verba"}</span><span class="vb-dir-atalhos">${aporte}${abrir}</span></p>`;
   })();
-  box.classList.toggle("alerta", !!(vb?.alerta || vb?.passou));
+  box.classList.remove("cor-abaixo", "cor-ok", "cor-acima"); if (d?.definida && vb) box.classList.add(`cor-${corVerba(vb)}`);
+  box.classList.toggle("alerta", !!vb?.alerta);
   box.classList.toggle("pedir", !d?.definida);
   // Mês sem verba: pergunta aqui mesmo, no topo do bloco (todo mês começa sem verba)
   if (!d?.definida) {
@@ -2433,14 +2438,12 @@ function desenharVerba(d) {
   const ant = (info.historico || []).slice(-1)[0];
   const meta = `<p class="vb-meta">Verba de ${mes}: <b>${fVb.format(vb.v)}</b>${ant && info.em ? ` · ajustada em ${diaMesVb(info.em)} (era ${fVb.format(ant.valor)})` : ""}</p>`;
   const esc0 = Math.max(vb.v, vb.proj, vb.gasto) || 1, pc = (x) => `${Math.min(100, Math.max(0, (x / esc0) * 100)).toFixed(1)}%`;
-  // Ritmo diário (22/12): o que a projeção diz que vai gastar por dia até o fim (orçamento das campanhas) × quanto precisa por dia.
-  // Abaixo = vermelho · bate até 10% acima = verde · mais de 10% acima = laranja. Veiculação já acabou: compara o gasto com a verba.
-  const st = vb.restantes > 0 ? (vb.ritmoDia < vb.precisaDia && vb.dif <= -1 ? "abaixo" : vb.ritmoDia <= vb.precisaDia * 1.1 ? "ok" : "acima") : (vb.gasto < vb.v ? "abaixo" : vb.gasto <= vb.v * 1.1 ? "ok" : "acima");
+  const st = corVerba(vb);
   const ateTxt = vb.fim ? `até dia ${vb.fimDia}` : "do mês", baseTxt = vb.base === "orcamento" ? "pelo orçamento das campanhas ativas, cada uma até o término dela" : "pela média dos últimos 3 dias (não deu para ler os orçamentos)";
   const ok = st === "ok", cor = ok ? "var(--bom)" : st === "abaixo" ? "var(--ruim)" : "#C65A00";
-  const curto = st === "abaixo" ? (vb.dif < 0 ? `sobram ${fVb.format(-vb.dif)}` : "ritmo diário abaixo do necessário") : vb.dif >= 1 ? `passa ${fVb.format(vb.dif)}` : "bate a verba";
-  const aviso = vb.passou ? `⚠️ Já passou a verba de ${mes} em ${fVb.format(vb.gasto - vb.v)}`
-    : vb.alerta ? `⚠️ Falta${vb.restantes === 1 ? " 1 dia" : `m ${vb.restantes} dias`} e o ritmo não crava a verba: ${vb.dif < 0 ? "aumente" : "reduza"} para ~${fVb.format(vb.precisaDia)}/dia` : "";
+  const curto = st === "abaixo" ? `sobram ${fVb.format(-vb.dif)}` : vb.dif >= 1 ? `passa ${fVb.format(vb.dif)}` : "bate a verba";
+  const aviso = vb.passou ? `${ok ? "" : "⚠️ "}Já passou a verba de ${mes} em ${fVb.format(vb.gasto - vb.v)}${ok ? ", dentro dos 10%" : ""}`
+    : vb.alerta ? `${ok ? "" : "⚠️ "}Falta${vb.restantes === 1 ? " 1 dia" : `m ${vb.restantes} dias`} e o ritmo não crava a verba: ${vb.dif < 0 ? "aumente" : "reduza"} para ~${fVb.format(vb.precisaDia)}/dia` : "";
   box.innerHTML = `${cab}${meta}${dirH}
     ${aviso ? `<p class="vb-aviso">${aviso}</p>` : ""}
     <div class="vb-nums">
@@ -2451,7 +2454,7 @@ function desenharVerba(d) {
     </div>
     <div class="vb-barra${ok ? "" : ` ${st}`}" role="img" aria-label="Gasto ${fVb.format(vb.gasto)} de ${fVb.format(vb.v)}; a projeção ${ateTxt} chega a ${fVb.format(vb.proj)}"><i class="vb-proj" style="width:${pc(vb.proj)}"></i><i class="vb-gasto" style="width:${pc(vb.gasto)}"></i><i class="vb-ideal" style="left:${pc(vb.ideal)}"></i><i class="vb-alvo" style="left:calc(${pc(vb.v)} - 1px)"></i></div>
     ${notaLeitura(vb)}${vb.restantes > 0 ? avisoSemOrc() + avisoFora() : ""}
-    <p class="vb-txt">Cor cheia: já gasto · listrado: a projeção ${ateTxt}, ${baseTxt} · traço grosso: a verba do mês · tracinho fino: onde o gasto deveria estar hoje para cravar. Cor: o que a projeção diz que vai gastar por dia × o que precisa por dia para bater a verba (vermelho abaixo, verde até 10% acima, laranja mais de 10% acima). Nos 3 últimos dias${vb.fim ? " da veiculação" : ""} aparece o aviso se a projeção fica mais de 1% abaixo ou mais de 5% acima da verba.</p>`;
+    <p class="vb-txt">Cor cheia: já gasto · listrado: a projeção ${ateTxt}, ${baseTxt} · traço grosso: a verba do mês · tracinho fino: onde o gasto deveria estar hoje para cravar. Cor do bloco: a projeção do mês comparada com a verba (vermelho: não bate; verde: bate ou passa até 10%; laranja: passa mais de 10%). Nos 3 últimos dias${vb.fim ? " da veiculação" : ""} aparece o aviso se a projeção fica mais de 1% abaixo ou mais de 5% acima da verba.</p>`;
 }
 // Painel externo (painel da agência antigo): ele manda a verba e abre as janelas. Com CONFIG.gestao = true, o próprio dash faz tudo.
 if (NO_PAINEL && CONFIG.gestao !== true) {
