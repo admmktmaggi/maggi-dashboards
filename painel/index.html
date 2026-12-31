@@ -499,7 +499,7 @@
   .pend button { border: 0; background: none; padding: 0; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; text-align: left; }
   .pend .sep { opacity: .6; }
   .gst { display: grid; gap: 7px; margin-top: 2px; padding: 10px 12px; border-radius: 10px; background: var(--sup2); border: 1px solid var(--linha); font-size: 13px; min-width: 0; }
-  .gst.alerta { background: #FDECEA; border-color: rgba(217,48,37,.4); }
+  .gst.cor-abaixo { background: #FDECEA; border-color: rgba(217,48,37,.4); } .gst.cor-bate { background: #E9F7EF; border-color: rgba(24,128,56,.35); } .gst.cor-acima { background: #FFF1E0; border-color: rgba(198,90,0,.4); }
   .gst-lin { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; justify-content: space-between; min-width: 0; }
   .gst b { font-weight: 700; }
   .gst .bom { color: var(--bom); } .gst .ruim { color: var(--ruim); } .gst .sobra { color: #B26A00; }
@@ -1544,15 +1544,14 @@ function blocoGestao(m, p) {
     saldo = `<small>Saldo na conta: <b class="${baixo ? "ruim" : ""}">${fBRL.format(sd.saldo)}</b>${dias != null ? ` · dá ~${dias} dia${dias === 1 ? "" : "s"}` : ""}</small>`;
   }
   if (!vb.valor) return `<div class="gst"><div class="gst-lin"><span>Verba de ${mesN}: <b class="sobra">não definida</b></span>${at("verba", "+ Definir verba")}</div>${saldo}</div>`;
-  // Ritmo diário (22/12): o que a projeção diz que vai gastar por dia até o fim (orçamento das campanhas) × quanto precisa por dia.
-  // Abaixo = vermelho · bate até 10% acima = verde · mais de 10% acima = laranja. Veiculação já acabou (ou sem os números do dia): vale o total.
+  // Desde 31/12 a cor (campo, texto e barra) compara a projeção do mês com a verba: abaixo vermelho · até 10% acima verde · mais que isso laranja.
   const dif = vb.proj - vb.valor, porDiaP = vb.ritmoDia ?? vb.media7, diaOk = porDiaP != null && vb.precisaDia != null && vb.restantes !== 0;
-  const st = diaOk ? (porDiaP < vb.precisaDia && dif <= -1 ? "abaixo" : porDiaP <= vb.precisaDia * 1.1 ? "bate" : "acima") : (dif < 0 ? "abaixo" : dif <= vb.valor * 0.1 ? "bate" : "acima");
+  const st = dif <= -1 ? "abaixo" : dif <= vb.valor * 0.1 ? "bate" : "acima";
   const ateTxt = vb.fim ? ` até dia ${vb.fimDia}` : "", baseTxt = vb.base === "orcamento" ? "pelo orçamento das campanhas" : vb.base === "media3" ? "pela média dos últimos 3 dias" : "pela média dos últimos 7 dias";
-  const ritmo = st === "abaixo" ? (dif < 0 ? `fica ${fBRL.format(-dif)} abaixo` : "ritmo diário abaixo do necessário") : dif >= 1 ? `passa ${fBRL.format(dif)}` : "bate a verba";
+  const ritmo = st === "abaixo" ? `fica ${fBRL.format(-dif)} abaixo` : dif >= 1 ? `passa ${fBRL.format(dif)}` : "bate a verba";
   const dica = diaOk ? ` title="Previsto ~${fBRL.format(porDiaP)}/dia ${baseTxt} · para bater a verba: ~${fBRL.format(vb.precisaDia)}/dia${vb.fim ? ` · roda até dia ${vb.fimDia}` : ""}"` : "";
   const esc0 = Math.max(vb.valor, vb.proj, vb.gasto) || 1, pc = (x) => `${Math.min(100, Math.max(0, (x / esc0) * 100)).toFixed(1)}%`;
-  return `<div class="gst${vb.alerta || vb.passou ? " alerta" : ""}">
+  return `<div class="gst cor-${st}">
       <div class="gst-nums">
         <div><span>Gasto até agora</span><b>${fBRL.format(vb.gasto)}</b></div>
         <div><span>Verba de ${mesN} ${at("verba", "✏️", `Ajustar a verba de ${mesN}`)}</span><b>${fBRL.format(vb.valor)}</b>${vb.fim ? `<small class="gst-fim">roda até dia ${vb.fim}</small>` : ""}</div>
