@@ -103,6 +103,7 @@
   .sino-item.com-marca { grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; }
   /* Campanhas contínuas (24/12): aviso no sininho com Ok / Ignorar */
   .sino-item .sino-camp-nota { display: block; margin-top: 2px; color: var(--cinza); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+  .ign-lista { margin: 0 0 10px; padding: 8px 12px 8px 28px; max-height: 220px; overflow-y: auto; border: 1px solid var(--linha); border-radius: 10px; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; overscroll-behavior: contain; }
   .sino-item.sino-cont { cursor: default; }
   .sino-item.sino-cont:hover { background: transparent; }
   .sino-camps { display: grid; gap: 6px; margin-top: 8px; }
@@ -2583,7 +2584,7 @@ const textoContinuas = (a) => { const n = (a.campanhas || []).length; return `${
 function itemContinuas(a, i, geral) {
   const L = a.campanhas || [], n = L.length, texto = textoContinuas(a);
   const nomes = `<span class="sino-camp-nota">${L.slice(0, 3).map((c) => esc(c.nome)).join(" · ")}${n > 3 ? ` e mais ${n - 3}` : ""}</span>`;
-  const bt = `<span class="sino-acoes"><button type="button" class="sino-ver" data-sino="${i}" aria-label="Ver e pausar: ${esc(texto)}, ${esc(a.m.nome)}, ${platNome(a.p)}">Pausar →</button></span>`;
+  const bt = `<span class="sino-acoes"><button type="button" class="sino-ver" data-sino="${i}" aria-label="Ver e pausar: ${esc(texto)}, ${esc(a.m.nome)}, ${platNome(a.p)}">Pausar →</button><button type="button" class="sino-fbt" data-ign-todas="${i}" title="Deixa rodando e não avisa mais no fim do mês" aria-label="Ignorar: ${esc(texto)}, ${esc(a.m.nome)}, ${platNome(a.p)}">Ignorar</button></span>`;
   return geral
     ? `<div class="sino-item com-marca ${a.nivel === "er" ? "er" : "at"}" role="group" data-sino="${i}"><span class="sino-logo" style="--cor:${esc(a.m.cor || "#4C5155")}">${quadroLogo(a.m)}</span><span><small><i aria-hidden="true"></i><b>${esc(a.m.nome)}</b> · ${platNome(a.p)}</small>${esc(texto)}${nomes}</span>${bt}</div>`
     : `<div class="sino-item ${a.nivel === "er" ? "er" : "at"}" role="group" data-sino="${i}"><i aria-hidden="true"></i><span><small>${platNome(a.p)}</small>${esc(texto)}${nomes}</span>${bt}</div>`;
@@ -2593,7 +2594,7 @@ function rodapeContinuas(m) {
   if (!m) return "";
   const L = ["meta", "google"].filter((p) => m[p]).flatMap((p) => (GEST[`${m.id}:${p}`]?.dados?.continuas?.ignoradas || []).map((c) => ({ ...c, p })));
   if (!L.length) return "";
-  return `<div class="sino-ign">Marcadas como contínuas (não avisam no fim do mês): ${L.map((c) => `<b>${esc(c.nome)}</b> (${c.p === "meta" ? "Meta" : "Google"}) <button type="button" data-cont="desfazer" data-marca-id="${esc(m.id)}" data-plat="${c.p}" data-camp="${esc(c.id)}" data-nome="${esc(c.nome)}">voltar a avisar</button>`).join(" · ")}</div>`;
+  return `<div class="sino-ign">Ignoradas (não avisam no fim do mês): ${L.map((c) => `<b>${esc(c.nome)}</b> (${c.p === "meta" ? "Meta" : "Google"}) <button type="button" data-cont="desfazer" data-marca-id="${esc(m.id)}" data-plat="${c.p}" data-camp="${esc(c.id)}" data-nome="${esc(c.nome)}">voltar a avisar</button>`).join(" · ")}</div>`;
 }
 // Finalizar (28/12, 11h04): o aviso some para a equipe toda neste mês. Volta se mudar o motivo (o worker decide).
 const FIN_VOLTA = { verba_definir: "Não avisa mais neste mês.", verba_passou: "Só volta se a verba mudar.", verba_ritmo: "Só volta se a verba mudar.", verba_diretoria: "Só volta se um dos dois valores mudar.", pagamento_caiu: "", saldo_registrar: "Não avisa mais neste mês.", saldo_baixo: "Volta depois da próxima recarga, se o saldo baixar de novo.", saldo_acabou: "Volta depois da próxima recarga, se o saldo acabar de novo.", site_fora: "Volta se o site ainda estiver fora na próxima verificação." };
@@ -2612,6 +2613,17 @@ function rodapeResolvidas(geral) {
   return `<details class="sino-fin sino-res"${resAberto ? " open" : ""}><summary>Resolvidas neste mês (${L.length})</summary><ul>${L.map((f) => `<li><span><b>${geral ? `${esc(f.m.nome)} · ` : ""}${platNome(f.p)}</b> · <time datetime="${esc(f.em)}">${quandoSP(f.em)}</time><br>${esc(f.texto)}<em>✓ ${esc(f.mudou)}</em></span></li>`).join("")}</ul></details>`;
 }
 $("sinoLista").addEventListener("toggle", (e) => { if (e.target.classList?.contains("sino-res")) resAberto = e.target.open; else if (e.target.classList?.contains("sino-fin")) finAberto = e.target.open; }, true);
+// Ignorar (31/12): deixa rodando e não avisa mais destas campanhas no fim do mês. Desfazer: "voltar a avisar" no sininho da marca
+$("sinoLista").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-ign-todas]"); if (!b) return;
+  e.stopImmediatePropagation(); e.stopPropagation();
+  const a = SINO[+b.dataset.ignTodas], L = a?.campanhas || []; if (!L.length) return;
+  const { m, p } = a, um = L.length === 1; fecharSino();
+  abrirJanelaG({ m, p, titulo: um ? "Ignorar esta campanha" : `Ignorar ${L.length} campanhas`,
+    corpo: `<p class="dica"><b>${esc(m.nome)}</b> (${platNome(p)}): ${um ? "a campanha continua" : "as campanhas continuam"} rodando e o painel não avisa mais ${um ? "dela" : "delas"} no fim do mês. Para desfazer, use "voltar a avisar" no sininho da marca.</p><ul class="ign-lista">${L.map((c) => `<li>${esc(c.nome)}</li>`).join("")}</ul>${um ? "" : `<p class="dica">Quer ignorar só algumas? Cancele e clique em "Pausar →": lá dá para escolher uma por uma.</p>`}`,
+    botao: um ? "Ignorar" : `Ignorar as ${L.length}`,
+    salvar: async () => { let r; for (const c of L) r = await postGestao(m, p, "/gestao/continuas", { id: c.id, nome: c.nome, acao: "ignorar" }); return r; } }); // uma de cada vez: todas gravam no mesmo registro
+});
 $("sinoLista").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-fin], [data-fin-volta]"); if (!b) return;
   e.stopImmediatePropagation(); e.stopPropagation();
