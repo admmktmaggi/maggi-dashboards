@@ -1050,6 +1050,50 @@ async function aplicarNoMeta(ctx, itens) {
   return R;
 }
 
+// ---------- Pausar campanhas pela notificação (31/12) ----------
+// Sempre com a senha da equipe. Só mexe no status da campanha, só em campanha desta conta, e confere lendo de novo.
+function conferirPausar(corpo) {
+  const L = Array.isArray(corpo?.itens) ? corpo.itens : [], ids = new Set();
+  if (!L.length || L.length > 60) throw new Error("Escolha de 1 a 60 campanhas por vez");
+  return L.map((x) => {
+    const id = String(x?.id || "");
+    if (!/^\d{1,25}$/.test(id) || ids.has(id)) throw new Error("Pedido inválido: campanha sem identificação ou repetida");
+    ids.add(id); return { id, nome: String(x?.nome || "").slice(0, 200) || id };
+  });
+}
+async function responderPausar(env, plat, codigo, itens, executar) {
+  const feitos = await executar(itens), certos = feitos.filter((x) => !x.erro), novas = certos.filter((x) => !x.ja); // ja = já estava pausada
+  let historico = true;
+  if (novas.length) { try { await gravarHistorico(env, `historico:${plat}:${codigo}`, { origem: "painel", acao: "pausar", titulo: novas.length === 1 ? "Campanha pausada" : `${novas.length} campanhas pausadas`, itens: feitos.filter((x) => !x.ja).map(({ id, ...x }) => x) }); } catch { historico = false; } }
+  if (certos.length) {
+    // a leitura reserva (usada quando a plataforma limita) também deixa de contar com elas
+    try {
+      const chave = `cru:${plat}:${codigo}`, g = await lerDash(env, chave), P = g?.corpo?.plano, ids = new Set(certos.map((x) => x.id)), nomes = new Set(certos.map((x) => x.nome));
+      if (P) { if (P.continuas) P.continuas = P.continuas.filter((c) => !ids.has(String(c.id))); P.itens = (P.itens || []).filter((x) => !(x.nomes || []).length || x.nomes.some((n) => !nomes.has(n))); await guardarDash(env, chave, g.corpo); }
+    } catch {}
+    await apagarDash(env, `res3:${plat === "google" ? "g" : "m"}:${codigo}`); if (plat === "google") await apagarDash(env, `base2:g:${codigo}`);
+  }
+  return { ok: certos.length === feitos.length, feitos: novas.length, itens: feitos, historico };
+}
+async function pausarNoMeta(ctx, itens) {
+  const lerUm = (x) => graph(ctx, x.id, { fields: "id,name,account_id,status,objective" }), A = {}; // objective: só campanha tem (conjunto e anúncio dão erro)
+  for (let i = 0; i < itens.length; i += 5) for (const o of await Promise.all(itens.slice(i, i + 5).map(lerUm))) A[o.id] = o;
+  for (const x of itens) { const o = A[x.id]; if (!o || String(o.account_id) !== String(ctx.conta)) throw new Error(`Não achei a campanha ${x.nome} nesta conta. Feche e abra a janela de novo.`); x.nome = o.name || x.nome; }
+  const um = async (x) => {
+    if (A[x.id].status === "PAUSED") return { ...x, ja: true };
+    try {
+      const r = await fetch(`https://graph.facebook.com/${META_API}/${x.id}`, { method: "POST", headers: { Authorization: `Bearer ${ctx.token}`, "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ status: "PAUSED" }) });
+      const j = await r.json().catch(() => ({})), e = j.error || {};
+      if (!r.ok || j.error) return { ...x, erro: [10, 200, 294].includes(e.code) ? "o token do Meta não tem permissão para alterar (ads_management)" : e.error_user_msg || e.message || `HTTP ${r.status}` };
+      const d = await lerUm(x).catch(() => null); // confere lendo de novo
+      return d && d.status !== "PAUSED" ? { ...x, erro: "continua ativa no Meta" } : x;
+    } catch (e) { return { ...x, erro: `sem resposta do Meta (${String(e.message || e)}): confira na plataforma` }; }
+  };
+  const R = []; for (let i = 0; i < itens.length; i += 5) R.push(...(await Promise.all(itens.slice(i, i + 5).map(um))));
+  if (R.every((x) => x.erro)) throw new Error(`O Meta não aceitou: ${R[0].erro}`);
+  return R;
+}
+
 async function continuasGestao(env, chave, corpo) {
   const id = String(corpo.id || "").replace(/[^\w-]/g, "").slice(0, 40), nome = String(corpo.nome || "").slice(0, 200), acao = corpo.acao;
   if (!id || !["ok", "ignorar", "desfazer"].includes(acao)) throw new Error("Pedido inválido");
@@ -1747,6 +1791,17 @@ async function gestao(request, env, url, ctxCf) {
       const itens = conferirAplicar(corpo);
       const ctx = { token: env.META_TOKEN, conta: String(cliente.meta_ads).replace(/\D/g, "") };
       return resposta(await responderAplicar(env, "meta", codigo, itens, (l) => aplicarNoMeta(ctx, l)));
+    } catch (e) { return resposta({ erro: String(e.message || e) }, 400); }
+  }
+  // Pausar campanhas (31/12): POST { itens: [{ id, nome }] } (já passou pela senha da equipe)
+  if (rota === "/gestao/pausar") {
+    if (!post) return resposta({ erro: "Use POST" }, 405);
+    if (!env.GESTAO_CHAVE) return resposta({ erro: "Crie a senha da equipe (GESTAO_CHAVE) neste worker" }, 403);
+    if (!env.DASH_DB) return resposta({ erro: "Ligue o banco D1 como DASH_DB neste worker" }, 500);
+    try {
+      const itens = conferirPausar(corpo);
+      const ctx = { token: env.META_TOKEN, conta: String(cliente.meta_ads).replace(/\D/g, "") };
+      return resposta(await responderPausar(env, "meta", codigo, itens, (l) => pausarNoMeta(ctx, l)));
     } catch (e) { return resposta({ erro: String(e.message || e) }, 400); }
   }
   if (rota === "/gestao/historico") return resposta({ itens: ((env.DASH_DB && (await kvLer(env, `historico:meta:${codigo}`).catch(() => null))) || []).filter((x, i, L) => L.findIndex((y) => y.id === x.id) === i).reverse() }, 200, { "Cache-Control": "no-store" });

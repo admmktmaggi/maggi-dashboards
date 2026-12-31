@@ -861,6 +861,52 @@ async function aplicarNoGoogle(ctx, itens) {
   return itens.map((x) => (D && Math.abs((D.get(x.id)?.valor ?? x.para) - x.para) >= 0.005 ? { ...x, erro: `na conta está ${brlG(D.get(x.id).valor)}` } : x));
 }
 
+// ---------- Pausar campanhas pela notificação (31/12) ----------
+// Sempre com a senha da equipe. Só mexe no status da campanha, só em campanha desta conta, e confere lendo de novo.
+function conferirPausar(corpo) {
+  const L = Array.isArray(corpo?.itens) ? corpo.itens : [], ids = new Set();
+  if (!L.length || L.length > 60) throw new Error("Escolha de 1 a 60 campanhas por vez");
+  return L.map((x) => {
+    const id = String(x?.id || "");
+    if (!/^\d{1,25}$/.test(id) || ids.has(id)) throw new Error("Pedido inválido: campanha sem identificação ou repetida");
+    ids.add(id); return { id, nome: String(x?.nome || "").slice(0, 200) || id };
+  });
+}
+async function responderPausar(env, plat, codigo, itens, executar) {
+  const feitos = await executar(itens), certos = feitos.filter((x) => !x.erro), novas = certos.filter((x) => !x.ja); // ja = já estava pausada
+  let historico = true;
+  if (novas.length) { try { await gravarHistorico(env, `historico:${plat}:${codigo}`, { origem: "painel", acao: "pausar", titulo: novas.length === 1 ? "Campanha pausada" : `${novas.length} campanhas pausadas`, itens: feitos.filter((x) => !x.ja).map(({ id, ...x }) => x) }); } catch { historico = false; } }
+  if (certos.length) {
+    // a leitura reserva (usada quando a plataforma limita) também deixa de contar com elas
+    try {
+      const chave = `cru:${plat}:${codigo}`, g = await lerDash(env, chave), P = g?.corpo?.plano, ids = new Set(certos.map((x) => x.id)), nomes = new Set(certos.map((x) => x.nome));
+      if (P) { if (P.continuas) P.continuas = P.continuas.filter((c) => !ids.has(String(c.id))); P.itens = (P.itens || []).filter((x) => !(x.nomes || []).length || x.nomes.some((n) => !nomes.has(n))); await guardarDash(env, chave, g.corpo); }
+    } catch {}
+    await apagarDash(env, `res3:${plat === "google" ? "g" : "m"}:${codigo}`); if (plat === "google") await apagarDash(env, `base2:g:${codigo}`);
+  }
+  return { ok: certos.length === feitos.length, feitos: novas.length, itens: feitos, historico };
+}
+async function pausarNoGoogle(ctx, itens) {
+  const ler = async () => new Map((await gaql(ctx, `SELECT campaign.id, campaign.name, campaign.status, campaign.resource_name FROM campaign WHERE campaign.id IN (${itens.map((x) => x.id).join(", ")})`)).map((r) => [String(r.campaign?.id), r.campaign]));
+  const A = await ler();
+  for (const x of itens) { const c = A.get(x.id); if (!c?.resourceName || c.status === "REMOVED") throw new Error(`Não achei a campanha ${x.nome} nesta conta. Feche e abra a janela de novo.`); x.nome = c.name || x.nome; }
+  const L = itens.filter((x) => A.get(x.id).status !== "PAUSED");
+  if (!L.length) return itens.map((x) => ({ ...x, ja: true }));
+  let falha = null;
+  try {
+    const r = await fetch(`https://googleads.googleapis.com/${API_VERSAO}/customers/${ctx.conta}/campaigns:mutate`, {
+      method: "POST", headers: { Authorization: `Bearer ${ctx.token}`, "login-customer-id": MCC_ID, "Content-Type": "application/json" },
+      body: JSON.stringify({ partialFailure: true, operations: L.map((x) => ({ updateMask: "status", update: { resourceName: A.get(x.id).resourceName, status: "PAUSED" } })) }),
+    });
+    const j = await r.json().catch(() => ({})), e = (j.error || j.partialFailureError)?.details?.flatMap((d) => d.errors || [])[0];
+    if (!r.ok || j.partialFailureError) falha = e?.message || j.error?.message || j.partialFailureError?.message || `HTTP ${r.status}`;
+  } catch (e) { falha = `sem resposta do Google (${String(e.message || e)})`; }
+  // Vale o que está na conta, não o que a resposta disse
+  let D = null; try { D = await ler(); } catch {}
+  if (falha && (!D || !L.some((x) => D.get(x.id)?.status === "PAUSED"))) throw new Error(`O Google não aceitou: ${falha}`);
+  return itens.map((x) => (!L.includes(x) ? { ...x, ja: true } : D && D.get(x.id)?.status !== "PAUSED" ? { ...x, erro: falha || "continua ativa no Google" } : x));
+}
+
 async function continuasGestao(env, chave, corpo) {
   const id = String(corpo.id || "").replace(/[^\w-]/g, "").slice(0, 40), nome = String(corpo.nome || "").slice(0, 200), acao = corpo.acao;
   if (!id || !["ok", "ignorar", "desfazer"].includes(acao)) throw new Error("Pedido inválido");
@@ -1678,6 +1724,17 @@ async function gestao(request, env, url, ctxCf) {
       const itens = conferirAplicar(corpo);
       const cred = JSON.parse(env.GOOGLE_ADS_CREDENTIALS || "{}"), ctx = { token: await pegarToken(cred), conta: cliente.google_ads.replace(/\D/g, "") };
       return resposta(await responderAplicar(env, "google", codigo, itens, (l) => aplicarNoGoogle(ctx, l)));
+    } catch (e) { return resposta({ erro: String(e.message || e) }, 400); }
+  }
+  // Pausar campanhas (31/12): POST { itens: [{ id, nome }] } (já passou pela senha da equipe)
+  if (rota === "/gestao/pausar") {
+    if (!post) return resposta({ erro: "Use POST" }, 405);
+    if (!env.GESTAO_CHAVE) return resposta({ erro: "Crie a senha da equipe (GESTAO_CHAVE) neste worker" }, 403);
+    if (!env.DASH_DB) return resposta({ erro: "Ligue o banco D1 como DASH_DB neste worker" }, 500);
+    try {
+      const itens = conferirPausar(corpo);
+      const cred = JSON.parse(env.GOOGLE_ADS_CREDENTIALS || "{}"), ctx = { token: await pegarToken(cred), conta: cliente.google_ads.replace(/\D/g, "") };
+      return resposta(await responderPausar(env, "google", codigo, itens, (l) => pausarNoGoogle(ctx, l)));
     } catch (e) { return resposta({ erro: String(e.message || e) }, 400); }
   }
   if (rota === "/gestao/historico") return resposta({ itens: ((env.DASH_DB && (await kvLer(env, `historico:google:${codigo}`).catch(() => null))) || []).filter((x, i, L) => L.findIndex((y) => y.id === x.id) === i).reverse() }, 200, { "Cache-Control": "no-store" });
